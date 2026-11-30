@@ -5,7 +5,7 @@
   <p class="lead">{{ .Params.intro }}</p>
   <a class="btn" href="#choose-video">Choose your video session</a></div>
   <div class="reels">
-  {{ range .Params.reels }}{{ $r := cond (eq .file "home") (site.Home.Resources.GetMatch "reel.mp4") ($.Resources.GetMatch .file) }}{{ $title := .title }}{{ with $r }}
+  {{ range .Params.reels }}{{ $r := $.Resources.GetMatch .file }}{{ if eq .file "home" }}{{ $r = site.Home.Resources.GetMatch "reel.mp4" }}{{ else if in (slice "solo" "couple" "friends") .file }}{{ with site.GetPage (printf "/%s" .file) }}{{ $r = .Resources.GetMatch "reel.mp4" }}{{ end }}{{ end }}{{ $title := .title }}{{ with $r }}
     <figure class="reel-it"><div class="reel"><video src="{{ .RelPermalink }}" muted loop playsinline preload="metadata" controls></video></div>{{ with $title }}<figcaption>{{ . }}</figcaption>{{ end }}</figure>
   {{ end }}{{ end }}
   </div>
