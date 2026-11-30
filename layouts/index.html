@@ -25,18 +25,24 @@
 
 <section class="sec"><div class="wrap">
   <h2>Choose your session</h2>
-  <div class="grid3">
+  <div class="sess-wrap">
+  <div class="sess-list">
   {{ range $i, $t := .Params.types }}
     {{ $pt := dict }}{{ range (site.GetPage "/prices").Params.types }}{{ if eq .title $t.title }}{{ $pt = . }}{{ end }}{{ end }}
-    <a class="card" href="/{{ $t.anchor | default (lower $t.title) }}/">
-      {{ partial "art-img.html" (dict "res" ($.Resources.GetMatch $t.image) "rd" "3x2" "rm" "4x5" "alt" $t.title "sizes_d" "33vw" "focus_m" $t.focus_mobile "focus_d" $t.focus_desktop "focus_dy" $t.focus_desktop_y "zoom_d" $t.zoom_desktop "focus_my" $t.focus_mobile_y "zoom_m" $t.zoom_mobile) }}
-      <h3>{{ $t.title }} <span class="arrow">→</span></h3>
+    <a class="card sess-row" href="/{{ $t.anchor | default (lower $t.title) }}/">
+      {{ partial "art-img.html" (dict "res" ($.Resources.GetMatch $t.image) "rd" "3x2" "rm" "1x1" "alt" $t.title "sizes_d" "25vw" "focus_m" $t.focus_mobile "focus_d" $t.focus_desktop "focus_dy" $t.focus_desktop_y "zoom_d" $t.zoom_desktop "focus_my" $t.focus_mobile_y "zoom_m" $t.zoom_mobile) }}
+      <div><h3>{{ $t.title }} <span class="arrow">→</span></h3>
       <p>{{ $t.text }}</p>
-      <p class="small"><strong>{{ $s := $pt.surfers | default (slice (add $i 1)) }}Photo {{ partial "price.html" (dict "list" $p.photo "surfers" $s "mode" "short") }} · Video {{ partial "price.html" (dict "list" $p.video "surfers" $s "mode" "short") }}</strong></p>
+      <p class="small"><strong>{{ $s := $pt.surfers | default (slice (add $i 1)) }}Photo {{ partial "price.html" (dict "list" $p.photo "surfers" $s "mode" "short") }} · Video {{ partial "price.html" (dict "list" $p.video "surfers" $s "mode" "short") }}</strong></p></div>
     </a>
   {{ end }}
-  </div>
   <div class="row"><a class="btn btn-o" href="/prices/">See all prices</a><a class="btn btn-o" href="/gift/">Gift a session</a></div>
+  </div>
+  {{ with site.GetPage "/reels" }}<a class="home-reel" href="{{ .RelPermalink }}" aria-label="See more video reels">
+    {{ partial "reel.html" site.Home }}
+    <span class="hr-cap"><b>Video sessions</b> An edited reel like this, plus all your clips · from {{ index $p.video 0 }}€<span class="hr-more">See more reels →</span></span>
+  </a>{{ end }}
+  </div>
 </div></section>
 
 <section class="sec"><div class="wrap">

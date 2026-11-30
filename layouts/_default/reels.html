@@ -1,0 +1,19 @@
+{{ define "main" }}
+{{ $p := site.Data.site.prices }}
+<section class="sec"><div class="wrap">
+  <h1>{{ .Title }}</h1>
+  <p class="lead">{{ .Params.intro }}</p>
+  <div class="reels">
+  {{ range .Params.reels }}{{ $r := cond (eq .file "home") (site.Home.Resources.GetMatch "reel.mp4") ($.Resources.GetMatch .file) }}{{ $title := .title }}{{ with $r }}
+    <figure class="reel-it"><div class="reel"><video src="{{ .RelPermalink }}" muted loop playsinline preload="metadata" controls></video></div>{{ with $title }}<figcaption>{{ . }}</figcaption>{{ end }}</figure>
+  {{ end }}{{ end }}
+  </div>
+</div></section>
+<section class="sec dark"><div class="wrap">
+  <h2>Want yours?</h2>
+  <p>Video session, one hour in the water: an edited reel like these plus all your clips. From {{ index $p.video 0 }}€ · Solo {{ index $p.video 0 }}€ · Couple {{ index $p.video 1 }}€ · Friends from {{ index $p.video 2 }}€.</p>
+  <a class="btn" href="{{ partial "wa.html" "Hi Flavio! I'd like to book a video session." }}">Book a video session</a> <a class="btn btn-o" href="/prices/">See all prices</a>
+</div></section>
+<script>/* i reel partono da soli quando sono sullo schermo, muti; si fermano quando escono */
+(()=>{const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting)v.play().catch(()=>{});else v.pause()}),{threshold:.6});document.querySelectorAll('.reels video').forEach(v=>io.observe(v))})();</script>
+{{ end }}

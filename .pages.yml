@@ -181,6 +181,20 @@ content:
       - { name: weight, label: Ordine, type: number }
       - { name: shoot, label: "È un surf + lifestyle shoot", type: boolean }
       - { name: kids, label: "Sessione con bambini (in Solo/Couple compare il link per i genitori)", type: boolean }
+  - name: reels
+    label: "Video reels (pagina Reels)"
+    type: file
+    path: content/reels/index.md
+    fields:
+      - { name: title, type: string }
+      - { name: intro, label: Testo iniziale, type: text }
+      - name: reels
+        label: "Reel (mp4 verticali messi nella cartella content/reels, massimo 25 MB l'uno; 'home' = il reel della home)"
+        type: object
+        list: true
+        fields:
+          - { name: file, label: "Nome file (es. couple-baleal.mp4)", type: string }
+          - { name: title, label: Titolo, type: string }
   - name: work
     label: Work (capitoli del portfolio)
     type: collection

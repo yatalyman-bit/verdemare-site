@@ -1,0 +1,9 @@
+---
+title: Video reels
+layout: reels
+seo_title: "Surf video reels from private sessions in Peniche"
+description: "Edited surf reels from private in-water video sessions in Peniche, Portugal. Every video session comes with an edited reel plus all the clips."
+intro: "Every video session comes with an edited reel of about a minute, ready for Instagram, plus all the clips of your waves."
+reels:   # file .mp4 verticali messi in content/reels/ (massimo 25 MB l'uno). "home" = il reel della home
+  - { file: home, title: "Solo session" }
+---
