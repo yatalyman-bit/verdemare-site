@@ -36,7 +36,8 @@ h1{font-family:Norwester,sans-serif;font-weight:400;color:var(--o);font-size:cla
 .fine .sel .cell .zoom{opacity:0;transition:opacity .15s}.fine .sel .cell:hover .zoom{opacity:1}
 .fine .cell{cursor:zoom-in}
 .sel .cell.on{outline:4px solid var(--o);outline-offset:-4px}.sel .cell.on .chk{background:var(--o);border-color:var(--o)}
-.sel .cell.on .chk::after{content:"✓";color:#fff;font-weight:700;display:grid;place-items:center;height:100%;font-size:14px}
+.ordered .cell.on{outline:4px solid var(--o);outline-offset:-4px}.ordered .cell.on .chk{display:block;background:var(--o);border-color:var(--o);cursor:default}
+.ordered .cell.on .chk::after,.sel .cell.on .chk::after{content:"✓";color:#fff;font-weight:700;display:grid;place-items:center;height:100%;font-size:14px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:none;gap:10px;align-items:center;justify-content:space-between;z-index:5}
 .bar.on{display:flex}
 /* lightbox */
@@ -96,7 +97,7 @@ const id = (location.pathname.match(/\/g\/([A-Za-z0-9]+)/) || [])[1];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // open session: chiave dell'ordine nel link (#o=…&k=…) o salvata su questo telefono
-let CRED = null;
+let CRED = null, CHANGE = null;
 try { const h = new URLSearchParams(location.hash.slice(1)); if (h.get("o") && h.get("k")) { CRED = { o: h.get("o"), k: h.get("k") }; localStorage.setItem("vm-open-" + (location.pathname.match(/\/g\/([A-Za-z0-9]+)/) || [])[1], JSON.stringify(CRED)); } } catch {}
 const credQ = () => CRED ? `?o=${encodeURIComponent(CRED.o)}&k=${encodeURIComponent(CRED.k)}` : "";
 const F = (kind, n) => `/api/g/${id}/f/${kind}/${encodeURIComponent(n)}` + (G && G.kind === "open" && ["web", "orig"].includes(kind) || (G && G.archived) ? credQ() : "");
@@ -388,15 +389,25 @@ function renderOpen() {
   document.addEventListener("contextmenu", e => { if (e.target.tagName === "IMG") e.preventDefault(); });
   let top = head;
   if (o && o.status === "new") {
-    top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${o.photos.length} photo${o.photos.length > 1 ? "s" : ""} · ${eur(o.total)}</strong> — waiting for payment.</p><p><strong>Pay now:</strong></p>${payChips(o.total, "Order " + o.id)}
+    top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${o.photos.length} photo${o.photos.length > 1 ? "s" : ""} · ${eur(o.total)}</strong> — waiting for payment.</p><p class="small">The photos marked ✓ below are in your order.</p><p><strong>Pay now:</strong></p>${payChips(o.total, "Order " + o.id)}
       <p class="small">As soon as I confirm the payment, your photos unlock right here. Keep this link.</p>
-      <div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent(`Hi Flavio! Order ${o.id} from ${G.client} ${G.title}: ${o.photos.length} photos, ${o.total}€. How do I pay?`)}">Message me on WhatsApp</a><button class="btn o" id="neworder">Pick different photos</button></div></div>`;
+      <div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent(`Hi Flavio! Order ${o.id} from ${G.client} ${G.title}: ${o.photos.length} photos, ${o.total}€. How do I pay?`)}">Message me on WhatsApp</a><button class="btn o" id="neworder">Change my order</button></div></div>`;
   } else {
     top += `<div class="panel"><p><strong>Find yourself and pick your photos.</strong> ${FINE ? "Click a photo to see it big and zoom in (mouse wheel or double-click). Click the circle to select it." : "Tap a photo to select it, ⤢ to see it big and zoom in."} Online until ${fmtDate(G.expires)}.</p><div class="tiers">${priceLine()}</div></div>`;
   }
   $("#app").innerHTML = top + gridHTML() + privateLine;
   bindGrid();
-  if (o && o.status === "new") { o.photos.forEach(n => sel.set(n, {})); document.querySelectorAll(".cell").forEach(c => { if (sel.has(G.files[+c.dataset.i].n)) c.classList.add("on"); }); $("#neworder").onclick = () => { try { localStorage.removeItem("vm-open-" + id); } catch {} CRED = null; history.replaceState(null, "", location.pathname); G.order = null; sel.clear(); renderOpen(); }; document.body.classList.add("sel"); return; }
+  const mark = () => document.querySelectorAll(".cell").forEach(c => c.classList.toggle("on", sel.has(G.files[+c.dataset.i].n)));
+  if (o && o.status === "new") {
+    // ordine in attesa: le sue foto hanno un ✓ fisso (non si cliccano), il clic su una foto la apre in grande
+    sel.clear(); o.photos.forEach(n => sel.set(n, {})); mark();
+    selecting = false; document.body.classList.remove("sel"); document.body.classList.add("ordered"); $("#selbar").classList.remove("on");
+    // "Change my order": si riparte dalle foto già scelte; il nuovo ordine sostituisce quello vecchio
+    $("#neworder").onclick = () => { CHANGE = { o: o.id, k: CRED && CRED.k }; G.order = null; document.body.classList.remove("ordered"); renderOpen(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    return;
+  }
+  document.body.classList.remove("ordered"); mark();
+  if (CHANGE) $("#app .panel").insertAdjacentHTML("beforeend", `<p class="small" style="margin-top:10px"><strong>Changing order ${esc(CHANGE.o)}.</strong> Add or remove photos, then Continue: the new order replaces the old one.</p>`);
   const sa = $("#selall"); sa.hidden = false;
   sa.onclick = () => { const all = G.files.filter(f => !isVid(f)); const every = all.every(f => sel.has(f.n));
     if (every) sel.clear(); else all.forEach(f => sel.set(f.n, {}));
@@ -429,10 +440,10 @@ function openCheckout() {
   $("#oof").onsubmit = async e => {
     e.preventDefault();
     const fd = Object.fromEntries(new FormData(e.target));
-    const r = await fetch(`/api/g/${id}/order`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...fd, photos: [...sel.keys()] }) });
+    const r = await fetch(`/api/g/${id}/order`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...fd, photos: [...sel.keys()], ...(CHANGE && CHANGE.k ? { replace: CHANGE } : {}) }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { $("#coerr").textContent = j.error || "Something went wrong. Please try again."; return; }
-    CRED = { o: j.id, k: j.k }; try { localStorage.setItem("vm-open-" + id, JSON.stringify(CRED)); } catch {}
+    CHANGE = null; CRED = { o: j.id, k: j.k }; try { localStorage.setItem("vm-open-" + id, JSON.stringify(CRED)); } catch {}
     const link = `${location.origin}/g/${id}#o=${j.id}&k=${j.k}`;
     history.replaceState(null, "", `#o=${j.id}&k=${j.k}`);
     const wa = `https://wa.me/${G.whatsapp}?text=${encodeURIComponent(`Hi Flavio! I've ordered ${j.count} photos from ${G.client} ${G.title} (order ${j.id}, ${j.total}€).`)}`;

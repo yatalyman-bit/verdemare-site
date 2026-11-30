@@ -1,4 +1,4 @@
-import { getGallery, siteData, json, needBindings, newId } from "../../../../lib/gallery.js";
+import { getGallery, getOrder, siteData, json, needBindings, newId } from "../../../../lib/gallery.js";
 import { ensureSchema } from "../../../../lib/access.js";
 import { openPrice } from "../../../../lib/openprice.js";
 
@@ -26,5 +26,10 @@ export async function onRequestPost({ env, params, request }) {
   await ensureSchema(env.DB);
   await env.DB.prepare("INSERT INTO open_orders (id, gallery, k, created, photos, total, name, contact, note) VALUES (?,?,?,?,?,?,?,?,?)")
     .bind(id, params.id, k, new Date().toISOString(), JSON.stringify(photos), total, name, contact, note).run();
+  // "Change my order": il nuovo ordine sostituisce quello vecchio, se non è ancora pagato
+  if (b.replace && typeof b.replace === "object") {
+    const old = await getOrder(env, params.id, String(b.replace.o || ""), String(b.replace.k || ""));
+    if (old && old.status === "new") await env.DB.prepare("UPDATE open_orders SET status = 'cancelled', note = ? WHERE id = ?").bind(clip(`${old.note ? old.note + " · " : ""}replaced by ${id}`, 400), old.id).run();
+  }
   return json({ ok: true, id, k, total, count: photos.length });
 }
