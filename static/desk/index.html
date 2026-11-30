@@ -238,7 +238,7 @@ $("#pickDir").onclick = async e => {
     try { const d = await showDirectoryPicker({ id: "vd-day", mode: "read" }); lastDir = d; addFiles(await walkDir(d)); } catch (err) { if (err.name !== "AbortError") alert(err.message); }
   } else $("#din").click();
 };
-$("#drop").onclick = () => $("#fin").click();
+$("#drop").onclick = e => { if (e.target.closest("button, input")) return; $("#fin").click(); }; // i clic dei pulsanti e degli input nascosti non devono riaprire la scelta dei file
 $("#fin").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
 $("#din").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
 const dz = $("#drop");
