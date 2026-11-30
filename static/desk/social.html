@@ -97,6 +97,7 @@ th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td select{min-width:130px}
 .empty{color:var(--muted);font-size:14px;padding:12px 0}
+.toast.undo{display:flex;gap:12px;align-items:center}.toast.undo button{background:var(--bg);color:var(--ink);border:0}
 .toast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:14px;z-index:20;max-width:calc(100vw - 32px)}
 details summary{cursor:pointer;font-weight:600}
 .split{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -244,7 +245,27 @@ function save(quiet){
 }
 function put(col,id,data){ S[col][id]={...data,_u:now()}; save(); route() }
 function patch(col,id,data){ if(!S[col][id]) return; S[col][id]={...S[col][id],...data,_u:now()}; save(); route() }
-function del(col,id){ delete S[col][id]; (S.meta.deleted=S.meta.deleted||{})[col+"/"+id]=now(); save(); route() }
+function del(col,id){ undoable("Eliminato", ()=>{ delete S[col][id]; (S.meta.deleted=S.meta.deleted||{})[col+"/"+id]=now(); save(); route() }) }
+/* Annulla: ogni azione che cambia più cose (eliminare, segnare pubblicato, pagato, follow-up…) si può annullare per 10 secondi */
+function undoable(label, fn){
+  const before={}; for(const c of COLS) before[c]=JSON.parse(JSON.stringify(S[c]||{})); const prof=JSON.stringify(S.profile||{});
+  fn();
+  undoToast(label, ()=>{
+    const t=now()+1;
+    for(const c of COLS){ const B=before[c], A=S[c];
+      for(const id of Object.keys(A)) if(!B[id]){ delete A[id]; S.meta.deleted[c+"/"+id]=t }
+      for(const id of Object.keys(B)) if(JSON.stringify(A[id])!==JSON.stringify(B[id])){ A[id]={...B[id],_u:t}; delete S.meta.deleted[c+"/"+id] } }
+    if(JSON.stringify(S.profile||{})!==prof) S.profile={...JSON.parse(prof),_u:t};
+    save(); route(); toast("Annullato");
+  });
+}
+function undoToast(msg, undo){
+  document.querySelectorAll(".toast.undo").forEach(x=>x.remove());
+  const t=document.createElement("div"); t.className="toast undo"; t.setAttribute("role","status");
+  t.innerHTML=`<span>${esc(msg)}</span> <button type="button" class="small">Annulla</button>`;
+  t.querySelector("button").onclick=()=>{ t.remove(); undo() };
+  document.body.appendChild(t); setTimeout(()=>t.remove(),10000);
+}
 const newId = p => p+"-"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 window.addEventListener("storage", e=>{ if(e.key===KEY){ const d=readLocal(); if(d){ apply(d); rerender() } } });
 
@@ -550,9 +571,9 @@ function vContatti(){
    <label>Data<input type="date" id="l-d" value="${today()}"></label></div>
    <label>Nota<input id="l-n" placeholder="Es. inviate 5 foto di Supertubos in low-res"></label>
    <div><button class="primary" type="submit">Registra</button></div></form>
-  <div class="panel"><h2>Storico</h2><div class="table-wrap"><table><thead><tr><th>Data</th><th>Account</th><th>Tipo</th><th>Esito</th><th>Nota</th></tr></thead><tbody>
+  <div class="panel"><h2>Storico</h2><div class="table-wrap"><table><thead><tr><th>Data</th><th>Account</th><th>Tipo</th><th>Esito</th><th>Nota</th><th></th></tr></thead><tbody>
    ${ev.map(e=>`<tr><td class="mono">${esc(e.date)}</td><td>${esc(S.targets[e.targetId]?.name||"?")}</td><td>${esc(e.kind)}${e.followed?' <span class="chip">follow-up</span>':""}</td>
-   <td><select data-oc="${e.id}" aria-label="Esito">${opts(OUTCOMES,e.outcome)}</select></td><td class="muted">${esc(e.note||"")}</td></tr>`).join("")||'<tr><td colspan="5" class="empty">Ancora nessun contatto. Segna un post come pubblicato dalla Coda o registra un DM qui sopra.</td></tr>'}
+   <td><select data-oc="${e.id}" aria-label="Esito">${opts(OUTCOMES,e.outcome)}</select></td><td class="muted">${esc(e.note||"")}</td><td><button class="small" data-ldel="${e.id}" title="Elimina questa riga">Elimina</button></td></tr>`).join("")||'<tr><td colspan="6" class="empty">Ancora nessun contatto. Segna un post come pubblicato dalla Coda o registra un DM qui sopra.</td></tr>'}
   </tbody></table></div></div></div>`;
 }
 
@@ -615,7 +636,7 @@ function vPartner(){
    <label>Note<textarea id="pt-notes">${esc(e.notes||"")}</textarea></label>
    <div class="row"><button class="primary" type="submit">${editP?"Salva modifiche":"Aggiungi"}</button>${editP?'<button type="button" id="pt-cancel">Annulla</button><button type="button" class="danger" id="pt-del">Elimina</button>':""}</div></form>
   ${bk.length?`<details class="panel"><summary>Tutte le sessioni registrate (${bk.length})</summary><div class="table-wrap"><table><thead><tr><th>Data</th><th>Da</th><th>Pacchetto</th><th class="num">Pacchetto</th><th class="num">Extra</th><th class="num">Comm.</th><th></th></tr></thead><tbody>
-   ${bk.sort((a,b)=>b.date.localeCompare(a.date)).map(b=>`<tr><td class="mono">${esc(b.date)}</td><td>${esc(S.partners[b.partnerId]?.name||"Diretto")}${b.client?`<br><span class="muted">${esc(b.client)}</span>`:""}</td><td>${esc(PACKAGES[b.package]?.[0]||b.package)}</td><td class="num">${eur(b.pkg)}</td><td class="num">${eur(b.extra)}</td><td class="num">${eur(b.commission)}</td><td><button class="small" data-bdel="${b.id}">Elimina</button></td></tr>`).join("")}
+   ${bk.sort((a,b)=>b.date.localeCompare(a.date)).map(b=>`<tr><td class="mono">${esc(b.date)}</td><td>${esc(S.partners[b.partnerId]?.name||"Diretto")}${b.client?`<br><span class="muted">${esc(b.client)}</span>`:""}</td><td>${esc(PACKAGES[b.package]?.[0]||b.package)}</td><td class="num">${eur(b.pkg)}</td><td class="num">${eur(b.extra)}</td><td class="num">${eur(b.commission)}${b.partnerId?`<br><button class="small" data-bpaid="${b.id}" title="Cambia lo stato della commissione">${b.paid?"Pagata ✓":"Da pagare"}</button>`:""}</td><td><button class="small" data-bdel="${b.id}">Elimina</button></td></tr>`).join("")}
   </tbody></table></div></details>`:""}
   </div>`;
 }
@@ -733,29 +754,30 @@ function bind(v){
     bindOut();
   }
   if(v==="coda"){
-    document.querySelectorAll("[data-pub]").forEach(b=>b.onclick=()=>{const p=S.posts[b.dataset.pub]; if(!p) return; const d=today();
+    document.querySelectorAll("[data-pub]").forEach(b=>b.onclick=()=>undoable("Segnato come pubblicato", ()=>{const p=S.posts[b.dataset.pub]; if(!p) return; const d=today();
       if(p.status==="inedita"){ for(const id of p.exclusiveTargets||[]) S.log[newId("l")]={targetId:id,kind:"email",date:d,outcome:"inviato",postId:p.id,note:"Proposta in esclusiva"} }
       else { for(const id of p.tagTargets||[]) S.log[newId("l")]={targetId:id,kind:"tag",date:d,outcome:"inviato",postId:p.id};
              for(const id of p.dmTargets||[]) S.log[newId("l")]={targetId:id,kind:"dm",date:d,outcome:"inviato",postId:p.id} }
       for(const id in S.log) if(!S.log[id].id) S.log[id].id=id;
-      toast(p.status==="inedita"?"Proposta registrata":"Pubblicato: tag e DM registrati");
-      patch("posts",p.id,{status:"pubblicato",publishedAt:d})});
+      patch("posts",p.id,{status:"pubblicato",publishedAt:d})}));
     document.querySelectorAll("[data-delpost]").forEach(b=>armDelete(b,()=>del("posts",b.dataset.delpost)));
   }
   if(v==="contatti"){
     document.querySelectorAll("[data-oc]").forEach(s=>s.onchange=()=>patch("log",s.dataset.oc,{outcome:s.value}));
-    document.querySelectorAll("[data-fu]").forEach(b=>b.onclick=()=>{const e=S.log[b.dataset.fu]; const id=newId("l"); S.log[e.id]={...e,followed:true};
-      S.log[id]={id,targetId:e.targetId,kind:e.kind,date:today(),outcome:"inviato",followed:true,note:"Follow-up"}; save(); toast("Follow-up registrato"); route()});
+    document.querySelectorAll("[data-fu]").forEach(b=>b.onclick=()=>undoable("Follow-up registrato", ()=>{const e=S.log[b.dataset.fu]; const id=newId("l"); S.log[e.id]={...e,followed:true,_u:now()};
+      S.log[id]={id,targetId:e.targetId,kind:e.kind,date:today(),outcome:"inviato",followed:true,note:"Follow-up",_u:now()}; save(); route()}));
+    document.querySelectorAll("[data-ldel]").forEach(b=>armDelete(b,()=>del("log",b.dataset.ldel)));
     $("#f-log").onsubmit=e=>{e.preventDefault(); if(!$("#l-t").value) return; const id=newId("l");
       put("log",id,{id,targetId:$("#l-t").value,kind:$("#l-k").value,date:$("#l-d").value||today(),outcome:"inviato",note:$("#l-n").value.trim()}); toast("Registrato")};
   }
   if(v==="partner"){
     document.querySelectorAll("[data-ph]").forEach(s=>s.onchange=()=>{const up={phase:s.value}; if(["contattato","incontro"].includes(s.value)) up.lastContact=today(); patch("partners",s.dataset.ph,up)});
-    document.querySelectorAll("[data-pc]").forEach(b=>b.onclick=()=>{const p=S.partners[b.dataset.pc]; patch("partners",p.id,{lastContact:today(),phase:p.phase==="dacontattare"?"contattato":p.phase}); toast("Registrato: follow-up tra 5 giorni")});
+    document.querySelectorAll("[data-pc]").forEach(b=>b.onclick=()=>undoable("Contatto registrato: follow-up tra 5 giorni", ()=>{const p=S.partners[b.dataset.pc]; patch("partners",p.id,{lastContact:today(),phase:p.phase==="dacontattare"?"contattato":p.phase})}));
     document.querySelectorAll("[data-pmsg]").forEach(b=>b.onclick=()=>{showMsg = showMsg===b.dataset.pmsg? null : b.dataset.pmsg; route()});
     document.querySelectorAll("[data-pedit]").forEach(b=>b.onclick=()=>{editP=b.dataset.pedit; route(); $("#f-pt").scrollIntoView({behavior:"smooth"})});
-    document.querySelectorAll("[data-paid]").forEach(b=>b.onclick=()=>{const [m,pid]=b.dataset.paid.split("|"); for(const k in S.bookings){const x=S.bookings[k]; if(x.partnerId===pid && month(x.date)===m) S.bookings[k]={...x,paid:true}} save(); toast("Commissione segnata come pagata"); route()});
+    document.querySelectorAll("[data-paid]").forEach(b=>b.onclick=()=>undoable("Commissione segnata come pagata", ()=>{const [m,pid]=b.dataset.paid.split("|"); for(const k in S.bookings){const x=S.bookings[k]; if(x.partnerId===pid && month(x.date)===m) S.bookings[k]={...x,paid:true,_u:now()}} save(); route()}));
     document.querySelectorAll("[data-bdel]").forEach(b=>armDelete(b,()=>del("bookings",b.dataset.bdel)));
+    document.querySelectorAll("[data-bpaid]").forEach(b=>b.onclick=()=>{const x=S.bookings[b.dataset.bpaid]; if(x) patch("bookings",x.id,{paid:!x.paid})});
     const hint=()=>{const p=S.partners[$("#k-p").value]; const a=+$("#k-a").value||0; $("#k-hint").textContent = p? `Commissione per ${p.name}: ${p.pct||0}% di ${eur(a)} = ${eur(a*(p.pct||0)/100)}. Gli extra restano tuoi.` : "Cliente diretto: nessuna commissione."};
     $("#k-pk").onchange=()=>{const pk=PACKAGES[$("#k-pk").value]; if(pk&&pk[1]) $("#k-a").value=pk[1]; hint()};
     $("#k-p").onchange=hint; $("#k-a").oninput=hint; hint();
@@ -808,9 +830,9 @@ function bind(v){
       try{ const d=JSON.parse(await f.text()); if(d.app!=="verdemare-desk") throw new Error("not ours");
         const t=now(); for(const c of COLS){ S[c]=d[c]||{}; for(const k in S[c]) S[c][k]={...S[c][k],_u:t} } S.profile={...(d.profile||{}),_u:t}; S.meta={...(d.meta||{}),lastExport:S.meta.lastExport,deleted:{}}; mergeSeed(); save(); toast("Backup importato"); route() }
       catch(err){ toast("Il file non è un backup di Verdemare Desk") } };
-    armDelete($("#reset"),()=>{ const t=now(), gone={}; for(const c of COLS) for(const id in S[c]) gone[c+"/"+id]=t;
+    armDelete($("#reset"),()=>undoable("Dati cancellati", ()=>{ const t=now(), gone={}; for(const c of COLS) for(const id in S[c]) gone[c+"/"+id]=t;
   S={targets:{},hashtags:{},log:{},posts:{},people:{},partners:{},bookings:{},profile:{},meta:{deleted:gone}}; mergeSeed();
-  for(const c of COLS) for(const id in S[c]) S[c][id]={...S[c][id],_u:t+1}; S.profile={...S.profile,_u:t+1}; save(); toast("Dati cancellati"); route() });
+  for(const c of COLS) for(const id in S[c]) S[c][id]={...S[c][id],_u:t+1}; S.profile={...S.profile,_u:t+1}; save(); route() }));
     const pe=$("#persist"); if(navigator.storage&&navigator.storage.persisted){ navigator.storage.persisted().then(ok=>{ pe.textContent = ok? "Il browser tiene questi dati al sicuro e non li cancella da solo." : "Il browser potrebbe cancellare i dati se manca spazio: installa l'app e fai backup regolari." }) }
   }
 }

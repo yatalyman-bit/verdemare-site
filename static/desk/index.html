@@ -138,6 +138,7 @@ td .row button{padding:6px 10px;font-size:12px}
 <section id="t-galleries">
   <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Gallery</h2><button class="ghost" id="grefresh" type="button">Aggiorna</button></div>
   <p class="note" style="margin-bottom:10px">Quando il cliente paga, premi <b>Segna pagata</b>: le foto si sbloccano subito sullo stesso link. Le gallery scadute si cancellano da sole.</p>
+  <div class="card" id="usage" style="margin-bottom:12px" hidden></div>
   <div id="glist"><p class="note">Caricamento…</p></div>
 </section>
 
@@ -185,7 +186,7 @@ for (const [k, id] of Object.entries(F)) $("#" + id).addEventListener("input", e
   try { localStorage.setItem("vd-wm", JSON.stringify(S)); } catch {}
   clearTimeout(pvTimer); pvTimer = setTimeout(preview, 120);
 });
-$("#reset").onclick = () => { S = { ...DEF }; fillSettings(); try { localStorage.removeItem("vd-wm"); } catch {} preview(); };
+$("#reset").onclick = () => { if (!confirm("Riporto il watermark ai valori originali di fotowm? Le tue modifiche al watermark si perdono.")) return; S = { ...DEF }; fillSettings(); try { localStorage.removeItem("vd-wm"); } catch {} preview(); };
 
 /* ---------- file ---------- */
 let items = []; // {file, kind:'p'|'v', name, thumbURL}
@@ -247,7 +248,7 @@ function refreshList() {
 $("#selAll").onclick = () => { items.forEach(i => i.off = false); refreshList(); };
 $("#selNone").onclick = () => { items.forEach(i => i.off = true); refreshList(); };
 $("#selDrop").onclick = () => { const n = items.filter(i => i.off).length; if (!confirm(`Tolgo dalla lista le ${n} non selezionate?`)) return; items.filter(i => i.off).forEach(i => i.url && URL.revokeObjectURL(i.url)); items = items.filter(i => !i.off); cur = 0; refreshList(); };
-$("#clear").onclick = () => { items.forEach(i => i.url && URL.revokeObjectURL(i.url)); items = []; cur = 0; lastDir = null; refreshList(); };
+$("#clear").onclick = () => { if (items.length && !confirm(`Tolgo tutte le ${items.length} foto dalla lista? (Le foto sul computer non vengono toccate.)`)) return; items.forEach(i => i.url && URL.revokeObjectURL(i.url)); items = []; cur = 0; lastDir = null; refreshList(); };
 $("#pickFiles").onclick = e => { e.stopPropagation(); $("#fin").click(); };
 
 /* Cartella ricordata: con Chrome/Edge Studio tiene il "puntatore" alla cartella della giornata,
@@ -540,21 +541,25 @@ function showLink(id, client, openTitle) {
 /* ---------- gestione gallery ---------- */
 const d = s => s ? new Date(s).toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }) : "";
 const eur2 = v => (Math.round(v * 100) % 100 ? v.toFixed(2) : String(Math.round(v))) + "€";
-const mb = b => b > 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB";
+const mb = b => b >= 1e9 ? (b / 1e9).toFixed(1).replace(/\.0$/, "").replace(".", ",") + " GB" : b >= 1e6 ? Math.round(b / 1e6) + " MB" : b > 0 ? Math.max(1, Math.round(b / 1e3)) + " KB" : "0 MB";
 async function loadGalleries() {
   const box = $("#glist");
   try {
-    const list = await api("galleries/");
+    const [list, use] = await Promise.all([api("galleries/"), api("usage").catch(() => null)]);
+    if (use) {
+      const pct = Math.min(100, use.total / use.free * 100), u = $("#usage"); u.hidden = false;
+      u.innerHTML = `<div class="row" style="justify-content:space-between"><strong>Spazio usato su Cloudflare: ${mb(use.total)} di ${mb(use.free)} gratis</strong><span class="note">${pct < 0.1 && use.total ? "<0,1" : pct.toFixed(1).replace(".", ",")}%</span></div><div class="prog" style="margin-top:8px"><i style="width:${Math.max(pct, use.total ? 0.5 : 0)}%;${pct > 80 ? "background:var(--o)" : ""}"></i></div><p class="note" style="margin-top:6px">Oltre i 10 GB si paga circa 0,015 $ al GB al mese. Le gallery scadute si cancellano da sole e liberano spazio.</p>`;
+    }
     if (!list.length) { box.innerHTML = `<p class="note">Nessuna gallery. Creane una dalla scheda Studio.</p>`; return; }
+    const iso = s => s ? new Date(s).toISOString().slice(0, 10) : "";
     box.innerHTML = `<table><thead><tr><th>Cliente</th><th>Stato</th><th>File</th><th>Scade</th><th></th></tr></thead><tbody>${list.map(g => `
-      <tr data-id="${g.id}"><td><strong>${esc(g.client)}</strong><br><span class="note">${esc(g.title)} · ${d(g.created)}</span></td>
+      <tr data-id="${g.id}"><td><strong>${esc(g.client)}</strong><br><span class="note">${esc(g.title)} · ${d(g.created)}</span><br><button data-a="edit" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica nome e titolo</button>${g.kind === "open" ? `<br><label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-listed ${g.listed ? "checked" : ""}> In "Find your photos"</label>` : ""}</td>
       <td>${!g.ready ? '<span class="pill w">Incompleta</span>' : g.kind === "open" ? `<span class="pill w">Open session</span><br><span class="note">${g.orders} ordini${g.pruned ? " · solo foto pagate" : ""}</span>` : g.paid ? '<span class="pill y">Pagata</span>' : `<span class="pill n">Da pagare</span><br><button data-a="due" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cambia il saldo">${g.due ? "Saldo " + eur2(g.due / 100) : "Metti il saldo"}</button>`}</td>
-      <td>${g.count}${g.zip_size ? " · zip " + mb(g.zip_size) : ""}</td><td>${d(g.expires)}</td>
+      <td>${g.count} file${use && use.by[g.id] ? `<br><strong>${mb(use.by[g.id])}</strong>` : ""}</td><td><input type="date" data-exp value="${iso(g.expires)}" min="${iso(new Date().toISOString())}" style="max-width:150px" aria-label="Scadenza"><br><span class="note">cambia la data per allungare o accorciare</span></td>
       <td><div class="row">
         ${g.kind === "open" ? "" : `<button data-a="paid" ${g.paid ? 'class="ghost"' : ""}>${g.paid ? "Segna non pagata" : "Segna pagata"}</button>`}
         <button data-a="copy" class="ghost">Copia link</button>
         <button data-a="wa" class="ghost">WhatsApp</button>
-        <button data-a="ext" class="ghost">+30 giorni</button>
         <button data-a="del" class="red">Elimina</button></div></td></tr>`).join("")}</tbody></table>`;
     box.querySelectorAll("button[data-a]").forEach(b => b.onclick = async () => {
       const tr = b.closest("tr"), id = tr.dataset.id, g = list.find(x => x.id === id);
@@ -562,15 +567,22 @@ async function loadGalleries() {
       if (a === "copy") { await navigator.clipboard.writeText(galleryURL(id)); b.textContent = "Copiato ✓"; return; }
       if (a === "wa" && g.kind === "open") { open("https://wa.me/?text=" + encodeURIComponent(openText(g.client, g.title, galleryURL(id))), "_blank"); return; }
       if (a === "wa") { const msg = g.paid ? `Hi ${g.client}! Payment received, thank you 🙏 Your photos are now unlocked in full quality:\n${galleryURL(id)}` : waText(g.client, galleryURL(id)); open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); return; }
+      if (a === "edit") { const c = prompt("Nome del cliente (o spot):", g.client); if (c === null || !c.trim()) return; const t = prompt("Titolo:", g.title || ""); if (t === null) return; try { await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ client: c.trim(), title: t.trim() }) }); } catch (e) { alert(e.message); } loadGalleries(); return; }
       if (a === "due") { const v = prompt(`Saldo da pagare per ${g.client} (€). Il cliente lo vede nella gallery. 0 = nessun importo.`, g.due ? String(g.due / 100) : ""); if (v === null) return; const n = Math.max(0, parseFloat(String(v).replace(",", ".")) || 0); try { await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ due: n }) }); } catch (e) { alert(e.message); } loadGalleries(); return; }
       if (a === "del" && !confirm(`Eliminare per sempre la gallery di ${g.client} e tutti i suoi file? Non si può annullare.`)) return;
       b.disabled = true;
       try {
         if (a === "paid") await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ paid: !g.paid }) });
-        if (a === "ext") await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ extend_days: 30 }) });
         if (a === "del") await api(`galleries/${id}`, { method: "DELETE" });
       } catch (e) { alert(e.message); }
       loadGalleries();
+    });
+    box.querySelectorAll("input[data-exp]").forEach(inp => inp.onchange = async () => {
+      if (!inp.value) return;
+      try { await api(`galleries/${inp.closest("tr").dataset.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ expires: inp.value }) }); inp.nextElementSibling.nextElementSibling.textContent = "Scadenza salvata ✓"; } catch (e) { alert(e.message); loadGalleries(); }
+    });
+    box.querySelectorAll("input[data-listed]").forEach(cb => cb.onchange = async () => {
+      try { await api(`galleries/${cb.closest("tr").dataset.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ listed: cb.checked }) }); } catch (e) { alert(e.message); cb.checked = !cb.checked; }
     });
   } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
 }
@@ -585,15 +597,16 @@ async function loadOpen() {
     const nw = list.filter(o => o.status === "new").length; $("#newop").textContent = nw ? `(${nw})` : "";
     if (!list.length) { box.innerHTML = `<p class="note">Nessun ordine per ora. Pubblica una open session dalla scheda Studio (Tipo: Open session).</p>`; return; }
     box.innerHTML = `<table><thead><tr><th>Ordine</th><th>Foto scelte</th><th>Chi</th><th>Stato</th></tr></thead><tbody>${list.map(o => `
-      <tr data-id="${esc(o.id)}"><td><strong>${esc(o.id)}</strong><br><span class="note">${d(o.created)} · ${esc(o.gclient || "gallery eliminata")} ${esc(o.gtitle || "")}</span><br><strong>${o.photos.length} foto · ${o.total}€</strong></td>
+      <tr data-id="${esc(o.id)}"><td><strong>${esc(o.id)}</strong><br><span class="note">${d(o.created)} · ${esc(o.gclient || "gallery eliminata")} ${esc(o.gtitle || "")}</span><br><strong>${o.photos.length} foto · ${o.total}€</strong><br><button type="button" class="ghost" data-price style="margin-top:4px;font-size:12px;padding:4px 8px">Cambia prezzo</button>${o.removed && o.removed.length && o.status !== "paid" ? `<br><button type="button" class="ghost" data-restore style="margin-top:4px;font-size:12px;padding:4px 8px">↩ Rimetti ${o.removed.length === 1 ? "la foto tolta" : `le ${o.removed.length} foto tolte`}</button>` : ""}</td>
       <td><div class="ophotos">${o.photos.map(n => `<span><img loading="lazy" src="/api/g/${esc(o.gallery)}/f/thumb/${encodeURIComponent(n.replace(/\.[^.]+$/, "") + ".jpg")}" alt="${esc(n)}" title="${esc(n)}" onerror="this.outerHTML='<span class=note style=display:block;width:56px;font-size:10px;word-break:break-all>'+this.alt+'</span>'">${o.status === "new" ? `<button type="button" data-rm="${esc(n)}" title="Togli questa foto">✕</button>` : ""}</span>`).join("")}</div></td>
       <td>${esc(o.name)}<br><span class="note">${esc(o.contact)}</span>${o.note ? `<br><em>${esc(o.note)}</em>` : ""}</td>
       <td>${o.status === "new" ? `<button type="button" data-up>📤 Carica le foto e sblocca</button><br><button type="button" class="ghost" data-st="cancelled" style="margin-top:6px">Annulla</button>`
-          : o.status === "paid" ? `<span class="pill y">Pagato</span><br><span class="note">${d(o.paid)}</span><br><button type="button" class="ghost" data-up style="margin-top:6px">Ricarica le foto</button>`
+          : o.status === "paid" ? `<span class="pill y">Pagato</span><br><span class="note">${d(o.paid)}</span><br><button type="button" class="ghost" data-up style="margin-top:6px">Ricarica le foto</button><br><button type="button" class="ghost" data-st="new" style="margin-top:6px">Segna da pagare</button>`
           : `<span class="pill n">Annullato</span><br><button type="button" class="ghost" data-st="new" style="margin-top:6px">Riapri</button>`}<br><button type="button" class="ghost" data-names style="margin-top:6px;font-size:12px;padding:6px 10px">Copia i nomi dei file</button><div class="note" data-msg></div></td></tr>`).join("")}</tbody></table>
       <input type="file" id="opdir" webkitdirectory hidden>`;
     box.querySelectorAll("button[data-st]").forEach(b => b.onclick = async () => {
-      if (b.dataset.st === "cancelled" && !confirm("Annullare questo ordine?")) return;
+      if (b.dataset.st === "cancelled" && !confirm("Annullare questo ordine? (Puoi riaprirlo dopo.)")) return;
+      if (b.dataset.st === "new" && b.closest("tr").querySelector(".pill.y") && !confirm("Rimettere l'ordine come da pagare? Il surfista non potrà più scaricare le foto finché non lo segni di nuovo pagato.")) return;
       try { await api("open-orders/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: b.closest("tr").dataset.id, status: b.dataset.st }) }); } catch (e) { alert(e.message); }
       loadOpen();
     });
@@ -648,6 +661,17 @@ async function loadOpen() {
       const o = list.find(x => x.id === b.closest("tr").dataset.id);
       const g = await api(`galleries/${o.gallery}`); const orig = Object.fromEntries((g.files || []).map(f => [f.n, f.o || f.n]));
       await navigator.clipboard.writeText(o.photos.map(n => (orig[n] || n).split("/").pop()).join(" ")); b.textContent = "Nomi copiati ✓";
+    });
+    box.querySelectorAll("button[data-restore]").forEach(b => b.onclick = async () => {
+      try { await api("open-orders/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: b.closest("tr").dataset.id, restore: true }) }); } catch (e) { alert(e.message); }
+      loadOpen();
+    });
+    box.querySelectorAll("button[data-price]").forEach(b => b.onclick = async () => {
+      const o = list.find(x => x.id === b.closest("tr").dataset.id);
+      const v = prompt(`Prezzo dell'ordine ${o.id} in € (ora ${o.total}€). Il surfista vede il nuovo prezzo.`, String(o.total)); if (v === null) return;
+      const n = Math.round(parseFloat(String(v).replace(",", "."))); if (!(n >= 0)) return alert("Prezzo non valido.");
+      try { await api("open-orders/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: o.id, total: n }) }); } catch (e) { alert(e.message); }
+      loadOpen();
     });
     box.querySelectorAll("button[data-rm]").forEach(b => b.onclick = async () => {
       try { await api("open-orders/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: b.closest("tr").dataset.id, remove: [b.dataset.rm] }) }); } catch (e) { alert(e.message); }

@@ -6,26 +6,36 @@ import { openPrice } from "../../../../lib/openprice.js";
 export async function onRequestGet({ env }) {
   if (!env.DB) return json({ error: "Database non collegato." }, 503);
   await ensureSchema(env.DB);
-  const { results } = await env.DB.prepare("SELECT o.id, o.gallery, o.created, o.photos, o.total, o.name, o.contact, o.note, o.status, o.paid, g.client AS gclient, g.title AS gtitle FROM open_orders o LEFT JOIN galleries g ON g.id = o.gallery ORDER BY o.created DESC LIMIT 500").all();
-  return json((results || []).map(r => ({ ...r, photos: JSON.parse(r.photos || "[]") })));
+  const { results } = await env.DB.prepare("SELECT o.id, o.gallery, o.created, o.photos, o.removed, o.total, o.name, o.contact, o.note, o.status, o.paid, g.client AS gclient, g.title AS gtitle FROM open_orders o LEFT JOIN galleries g ON g.id = o.gallery ORDER BY o.created DESC LIMIT 500").all();
+  return json((results || []).map(r => ({ ...r, photos: JSON.parse(r.photos || "[]"), removed: JSON.parse(r.removed || "[]") })));
 }
 
-// PATCH {id, status?: new|paid|cancelled, remove?: [foto]} — togliere foto ricalcola il prezzo.
+// PATCH {id, status?: new|paid|cancelled, remove?: [foto], restore?: true, total?: €} — togliere/rimettere foto ricalcola il prezzo.
 export async function onRequestPatch({ env, request }) {
   if (!env.DB) return json({ error: "Database non collegato." }, 503);
   let b; try { b = await request.json(); } catch { return json({ error: "JSON non valido." }, 400); }
   const o = await env.DB.prepare("SELECT * FROM open_orders WHERE id = ?").bind(String(b.id || "")).first();
   if (!o) return json({ error: "Ordine non trovato." }, 404);
-  let photos = JSON.parse(o.photos || "[]"), total = o.total, status = o.status, paid = o.paid;
+  let photos = JSON.parse(o.photos || "[]"), removed = JSON.parse(o.removed || "[]"), total = o.total, status = o.status, paid = o.paid;
+  const reprice = async () => { const site = await siteData(env, request.url); total = openPrice(photos.length, (site.open && site.open.tiers) || []); };
   if (Array.isArray(b.remove) && b.remove.length) {
+    removed = [...new Set([...removed, ...photos.filter(n => b.remove.includes(n))])];
     photos = photos.filter(n => !b.remove.includes(n));
-    const site = await siteData(env, request.url);
-    total = openPrice(photos.length, (site.open && site.open.tiers) || []);
+    await reprice();
+  }
+  if (b.restore) {   // rimette le foto tolte per sbaglio
+    photos = [...photos, ...removed.filter(n => !photos.includes(n))]; removed = [];
+    await reprice();
+  }
+  if ("total" in b) {   // prezzo deciso a mano (sconto, accordo): vale finché non togli o rimetti foto
+    const t = Math.round(+b.total);
+    if (!(t >= 0 && t <= 100000)) return json({ error: "Prezzo non valido." }, 400);
+    total = t;
   }
   if (b.status) {
     if (!["new", "paid", "cancelled"].includes(b.status)) return json({ error: "Stato non valido." }, 400);
     status = b.status; paid = status === "paid" ? (paid || new Date().toISOString()) : null;
   }
-  await env.DB.prepare("UPDATE open_orders SET photos = ?, total = ?, status = ?, paid = ? WHERE id = ?").bind(JSON.stringify(photos), total, status, paid, o.id).run();
-  return json({ ok: true, photos, total, status });
+  await env.DB.prepare("UPDATE open_orders SET photos = ?, removed = ?, total = ?, status = ?, paid = ? WHERE id = ?").bind(JSON.stringify(photos), JSON.stringify(removed), total, status, paid, o.id).run();
+  return json({ ok: true, photos, removed, total, status });
 }
