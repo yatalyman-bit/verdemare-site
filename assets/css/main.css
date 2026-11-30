@@ -71,7 +71,7 @@ p{margin:0 0 1em;max-width:62ch}
   .about-top{grid-template-columns:1fr 2fr}
   .about-top .fig{max-width:340px}
   .grid3{grid-template-columns:repeat(3,1fr)}
-  .steps{grid-template-columns:repeat(4,1fr)}
+  .steps{grid-template-columns:repeat(3,1fr)}
   .steps li{padding:52px 14px 14px}.steps li::before{left:14px}
   .hero img{aspect-ratio:2/1}
   .hero-slide img{aspect-ratio:auto;height:calc(100svh - 65px);min-height:560px}
