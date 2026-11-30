@@ -79,7 +79,7 @@ footer{padding:30px 16px;color:var(--muted);font-size:.8rem;text-align:center}
 <header class="top"><img src="/logo-240.png" alt=""><b>VERDEMARE</b></header>
 <main class="wrap" id="app"><p class="msg">Loading your session…</p></main>
 
-<div class="bar" id="selbar"><span id="selcount">0 selected</span><span class="row" style="flex-wrap:nowrap"><button class="btn o" id="selall" hidden>Select all</button><button class="btn o" id="selcancel">Cancel</button><button class="btn" id="selgo" disabled>Continue</button></span></div>
+<div class="bar" id="selbar"><span id="selcount">0 selected</span><span class="row" style="flex-wrap:nowrap"><button class="btn o" id="selcancel">Cancel</button><button class="btn" id="selgo" disabled>Continue</button></span></div>
 
 <div id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <button class="x" id="lbx" aria-label="Close">×</button>
@@ -151,7 +151,7 @@ function render() {
     <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F("thumb", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>`;
   $("#grid").onclick = e => {
     const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i;
-    if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c);
+    if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c, e.shiftKey);
     open(i);
   };
   $("#grid").onkeydown = e => { if (e.key === "Enter") e.target.closest(".cell")?.click(); };
@@ -271,8 +271,16 @@ addEventListener("mouseup", () => mpan = null);
 /* ---------- prints ---------- */
 function startSelect() { selecting = true; document.body.classList.add("sel"); $("#selbar").classList.add("on"); count(); window.scrollTo({ top: $("#grid").offsetTop - 70, behavior: "smooth" }); }
 function stopSelect() { selecting = false; document.body.classList.remove("sel"); $("#selbar").classList.remove("on"); }
-function toggle(i, c) {
+let LAST = null;
+function toggle(i, c, shift) {
   const f = G.files[i]; if (isVid(f)) return;
+  if (shift && LAST !== null && LAST !== i) {
+    const on = sel.has(G.files[LAST].n), [a, b] = LAST < i ? [LAST, i] : [i, LAST];
+    for (let k = a; k <= b; k++) { const g = G.files[k]; if (isVid(g)) continue; if (on) sel.set(g.n, mode === "open" ? {} : { size: G.prints[0].id, qty: 1 }); else sel.delete(g.n); }
+    document.querySelectorAll(".cell").forEach(x => x.classList.toggle("on", sel.has(G.files[+x.dataset.i].n)));
+    LAST = i; return count();
+  }
+  LAST = i;
   if (sel.has(f.n)) { sel.delete(f.n); c && c.classList.remove("on"); } else { sel.set(f.n, mode === "open" ? {} : { size: G.prints[0].id, qty: 1 }); c && c.classList.add("on"); }
   count();
 }
@@ -289,7 +297,6 @@ function count() {
     }
     $("#selcount").innerHTML = `<b>${n} selected${n ? " · " + eur(p) : ""}</b><br><span class="small">${hint}</span>`;
   } else $("#selcount").innerHTML = `<b>${sel.size} selected</b><br><span class="small">${FINE ? "click a photo to enlarge" : "⤢ to enlarge"}</span>`;
-  if (mode === "open") { const all = G.files.filter(f => !isVid(f)); $("#selall").textContent = all.length && all.every(f => sel.has(f.n)) ? "Deselect all" : "Select all"; }
   $("#selgo").disabled = !sel.size;
 }
 const isAllPrice = p => { const a = (G.tiers || []).find(t => !t.photos); return a && p === a.price; };
@@ -393,7 +400,7 @@ function renderOpen() {
       <p class="small">As soon as I confirm the payment, your photos unlock right here. Keep this link.</p>
       <div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent(`Hi Flavio! Order ${o.id} from ${G.client} ${G.title}: ${o.photos.length} photos, ${o.total}€. How do I pay?`)}">Message me on WhatsApp</a><button class="btn o" id="neworder">Change my order</button></div></div>`;
   } else {
-    top += `<div class="panel"><p><strong>Find yourself and pick your photos.</strong> ${FINE ? "Click a photo to see it big and zoom in (mouse wheel or double-click). Click the circle to select it." : "Tap a photo to select it, ⤢ to see it big and zoom in."} Online until ${fmtDate(G.expires)}.</p><div class="tiers">${priceLine()}</div></div>`;
+    top += `<div class="panel"><p><strong>Find yourself and pick your photos.</strong> ${FINE ? "Click a photo to see it big and zoom in (mouse wheel or double-click). Click the circle to select it; Shift+click selects all the photos in between." : "Tap a photo to select it, ⤢ to see it big and zoom in."} Pick only the photos where you are: I check every order before unlocking it. Online until ${fmtDate(G.expires)}.</p><div class="tiers">${priceLine()}</div></div>`;
   }
   $("#app").innerHTML = top + gridHTML() + privateLine;
   bindGrid();
@@ -408,10 +415,6 @@ function renderOpen() {
   }
   document.body.classList.remove("ordered"); mark();
   if (CHANGE) $("#app .panel").insertAdjacentHTML("beforeend", `<p class="small" style="margin-top:10px"><strong>Changing order ${esc(CHANGE.o)}.</strong> Add or remove photos, then Continue: the new order replaces the old one.</p>`);
-  const sa = $("#selall"); sa.hidden = false;
-  sa.onclick = () => { const all = G.files.filter(f => !isVid(f)); const every = all.every(f => sel.has(f.n));
-    if (every) sel.clear(); else all.forEach(f => sel.set(f.n, {}));
-    document.querySelectorAll(".cell").forEach(c => c.classList.toggle("on", sel.has(G.files[+c.dataset.i].n))); count(); };
   selecting = true; document.body.classList.add("sel"); $("#selbar").classList.add("on"); $("#selcancel").textContent = "Clear"; $("#selcancel").onclick = () => { sel.clear(); document.querySelectorAll(".cell.on").forEach(c => c.classList.remove("on")); count(); }; count();
 }
 function gridHTML() {
@@ -419,7 +422,7 @@ function gridHTML() {
     <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F("thumb", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>`;
 }
 function bindGrid() {
-  $("#grid").onclick = e => { const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i; if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c); open(i); };
+  $("#grid").onclick = e => { const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i; if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c, e.shiftKey); open(i); };
   $("#grid").onkeydown = e => { if (e.key === "Enter") e.target.closest(".cell")?.click(); };
 }
 function openCheckout() {

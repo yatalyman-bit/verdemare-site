@@ -181,3 +181,10 @@ p{margin:0 0 1em;max-width:62ch}
 .note-box{border-left:4px solid var(--orange);background:#fff6ef;padding:14px 18px;border-radius:0 10px 10px 0}.note-box p{margin:0}
 .dark h2{color:#fff}
 @media (min-width:760px){.steps4{grid-template-columns:repeat(4,1fr)}}
+.voucher-ex{margin:0;display:grid;gap:10px;justify-items:start}.voucher-mock{position:relative}
+.v-ex{position:absolute;top:14px;right:-8px;background:var(--orange);color:#fff;font-weight:700;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;padding:4px 12px;border-radius:4px 0 0 4px;transform:rotate(0)}
+.gift-f{display:grid;grid-template-columns:1fr;gap:12px;max-width:720px}.gift-f label{display:grid;gap:4px;font-weight:600;font-size:.9rem}
+.gift-f select,.gift-f input{font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.gift-tot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 16px;border-radius:12px;background:var(--light)}.gift-tot b{font-size:1.6rem}
+.gift-f .chips{display:flex;flex-wrap:wrap;gap:8px}.gift-f .chip{display:inline-block;padding:9px 14px;border:1.5px solid var(--line);border-radius:99px;text-decoration:none;color:var(--ink);background:#fff}
+@media (min-width:760px){.gift-f{grid-template-columns:1fr 1fr}.gift-f .wide{grid-column:1/-1}}

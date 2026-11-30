@@ -48,10 +48,10 @@ open:          # OPEN SESSION: vendita delle foto della giornata. Link solo tuo 
     - { photos: 1, price: 10 }
     - { photos: 4, price: 20 }
     - { photos: 0, price: 30 }
-payments:       # come pagare. url vuoto = solo il nome; quando hai i link mettili qui
-  - { name: PayPal, url: "" }
-  - { name: Revolut, url: "" }
-  - { name: Wise, url: "" }
+payments:       # come pagare. url vuoto = solo il nome. PayPal e Wise si aprono con l'importo già scritto
+  - { name: PayPal, url: "https://www.paypal.me/FlavioVerde89" }
+  - { name: Revolut, url: "https://revolut.me/verdemare" }
+  - { name: Wise, url: "https://wise.com/pay/me/flaviov524" }
   - { name: Cash, url: "", note: if you see me at the beach }
 shipping: 6     # spedizione stampe, per ordine (Europa e Regno Unito)
 steps:
