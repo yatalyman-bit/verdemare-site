@@ -64,7 +64,6 @@ content:
             fields:
               - { name: photos, label: Numero di foto, type: number }
               - { name: price, label: Prezzo €, type: number }
-          - { name: extra, label: "Ogni foto in più oltre il pacchetto più grande (€, 0 = niente). Il prezzo di 'tutte' fa da tetto", type: number }
       - name: payments
         label: Metodi di pagamento
         type: object
