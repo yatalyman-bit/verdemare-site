@@ -1,7 +1,8 @@
-{{- /* Pagina servizio generica: Work with me, Surf kids, Surf weddings.
+{{- /* Pagina servizio generica: Work with me, Surf weddings (theme: wedding = stile a parte).
   Front matter: image, image_alt, cta {label,msg}, blocks [{title,text,image,bullets}], how {title, items[{title,text}]},
   prices [{label,value}], note. */ -}}
 {{ define "main" }}
+{{ with .Params.theme }}<div class="theme-{{ . }}">{{ end }}
 {{ $wa := partial "wa.html" (.Params.cta.msg | default "Hi Flavio!") }}
 <section class="sec"><div class="wrap grid2">
   <div>
@@ -51,4 +52,5 @@
   {{ with .Params.cta.text }}<p>{{ . }}</p>{{ end }}
   <a class="btn" href="{{ $wa }}">{{ .Params.cta.label | default "Talk to me on WhatsApp" }}</a>
 </div></section>
+{{ with .Params.theme }}</div>{{ end }}
 {{ end }}

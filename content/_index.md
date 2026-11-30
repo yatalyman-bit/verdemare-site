@@ -38,14 +38,9 @@ types:
     focus_desktop: 50
     focus_desktop_y: 50
     zoom_desktop: 100
-  - title: Kids
-    anchor: kids
-    text: Your kids surfing, you on the beach.
-    price: kids
-  - title: Weddings
-    anchor: weddings
-    text: Your day, in the water too.
-    price: request
+wedding_kicker: "Weddings & elopements"
+wedding_title: "Surf weddings"
+wedding_text: "Your day, in the water too. Photo and film of a wedding or an elopement by the sea, from the beach to the lineup."
 me_title: "Hi, I'm Flavio"
 me_text: "Surfer for twenty years, filmmaker by background, now I shoot from inside the water in Peniche. I'll be out there with you, close to every wave you catch."
 video: reel.mp4   # il reel della home: lo usa anche la pagina Solo (reel: home)

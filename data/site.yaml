@@ -21,9 +21,6 @@ prices:
     - 160
   shoot: 80     # "Surf + lifestyle shoot": shooting fuori e dentro l'acqua, in aggiunta alla sessione foto (per gruppo)
   shoot_minutes: 30
-  kids_min: 45      # SURF KIDS (pagina nascosta per ora): durata in minuti
-  kids_one: 50      # 1 bambino
-  kids_two: 80      # 2 fratelli
   extra_hour: 50   # tempo extra: si vende a mezz'ore (metà di questo prezzo ogni 30 min)
   travel: 25
   commission: 15%
