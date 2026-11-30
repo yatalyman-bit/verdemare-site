@@ -16,7 +16,7 @@
 
 {{ range $i, $b := .Params.blocks }}
 <section class="sec {{ if modBool $i 2 }}light{{ end }}"><div class="wrap grid2 {{ if not (modBool $i 2) }}flip{{ end }}">
-  {{ with $b.image }}{{ with $.Resources.GetMatch . }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" $b.title "sizes" "(min-width: 760px) 50vw, 100vw") }}{{ end }}{{ else }}<div class="ph-img"><span>Photo coming soon</span></div>{{ end }}
+  {{ with and $b.image ($.Resources.GetMatch $b.image) }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" $b.title "sizes" "(min-width: 760px) 50vw, 100vw") }}{{ else }}<div class="ph-img"><span>Photo coming soon</span></div>{{ end }}
   <div>
     {{ with $b.tag }}<p class="kicker">{{ . }}</p>{{ end }}
     <h2>{{ $b.title }}</h2>

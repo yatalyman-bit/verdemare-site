@@ -1,11 +1,13 @@
 {{ define "main" }}
 {{ $d := site.Data.site }}
 <section class="sec"><div class="wrap">
+  <div class="grid2 fyp-top"><div>
   <h1>{{ .Title }}</h1>
   <p>{{ .Params.intro }}</p>
   <p class="muted small">{{ .Params.note }}</p>
   {{ with $d.open.tiers }}{{ $packs := sort (where . "photos" "gt" 0) "photos" }}{{ $all := where . "photos" 0 }}{{ $x := $d.open.extra | default 0 }}
   <div class="tiers-site">{{ $prev := 1 }}{{ range $packs }}<span><b>{{ if eq .photos 1 }}1 photo{{ else if and $x (lt $prev .photos) }}{{ $prev }}–{{ .photos }} photos{{ else }}{{ .photos }} photos{{ end }}</b> {{ .price }}€</span>{{ $prev = add .photos 1 }}{{ end }}{{ if $x }}<span><b>Each extra photo</b> +{{ $x }}€</span>{{ end }}{{ range $all }}<span><b>All your photos</b> {{ if $x }}max {{ end }}{{ .price }}€</span>{{ end }}</div>{{ end }}
+  </div>{{ with site.Home.Resources.GetMatch "hero-13.jpg" }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" "Surfer in the barrel, shot from the water" "sizes" "(min-width: 760px) 50vw, 100vw") }}{{ end }}</div>
   <div id="days" class="days" aria-live="polite"><p class="muted">Loading…</p></div>
   <template id="empty"><p>{{ .Params.empty }} <a href="https://instagram.com/{{ $d.instagram }}">@{{ $d.instagram }}</a></p></template>
 </div></section>

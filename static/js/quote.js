@@ -27,6 +27,8 @@
     if (!fromPick && !GROUP[name].includes(f.svc.value)) { f.querySelector(`input[name=svc][value=${GROUP[name][0]}]`).checked = true; calc(); }
   }
   tabs.forEach(t => t.addEventListener("click", () => setTab(t.dataset.tab)));
+  // arrivando da un link ".../#video" (es. dalla pagina Reels) si apre subito la scheda Video
+  if (location.hash === "#video" && tabs.length) { setTab("video"); requestAnimationFrame(() => document.getElementById("choose").scrollIntoView()); }
   f.addEventListener("change", e => { if (e.target.name === "svc") setTab(GROUP.photo.includes(e.target.value) ? "photo" : "video", true); });
   const rsAll = document.querySelector(".rs-all");
   if (rsAll) rsAll.addEventListener("click", () => { document.querySelector(".rs-grid").classList.add("rs-open"); rsAll.remove(); window.vmGalleryLayout && window.vmGalleryLayout(); });

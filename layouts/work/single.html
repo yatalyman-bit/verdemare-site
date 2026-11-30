@@ -8,25 +8,38 @@
 {{ with .Params.films }}
   {{ range $i, $f := . }}
   <section class="sec {{ if modBool $i 2 }}{{ else }}light{{ end }}" id="{{ $f.id }}"><div class="wrap">
-    <p class="kicker">Film</p><h2>{{ $f.title }}</h2>{{ with $f.subtitle }}<p class="lead">{{ . }}</p>{{ end }}
     {{ $yt := "" }}{{ with $f.youtube }}{{ $m := findRESubmatch `(?:youtu\.be/|v=|embed/|shorts/)([A-Za-z0-9_-]{11})` . 1 }}{{ with $m }}{{ $yt = index (index . 0) 1 }}{{ end }}{{ end }}
-    {{ if $yt }}<div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/{{ $yt }}?rel=0" title="{{ $f.title }}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
-    {{ else }}{{ with $.Resources.GetMatch $f.poster }}<div class="film-poster">{{ partial "img.html" (dict "res" . "alt" (printf "%s, film poster" $f.title) "sizes" "(min-width: 760px) 420px, 80vw") }}<p class="muted small">Coming soon</p></div>{{ end }}{{ end }}
-    {{ with $f.text }}<p>{{ . }}</p>{{ end }}
-    {{ with $f.credits }}<p class="muted small">{{ . }}</p>{{ end }}
-    {{ with $f.crew }}<p><a href="/work/crew/">More from this project in CREW →</a></p>{{ end }}
+    {{ $info := printf "<p class=\"kicker\">Film</p><h2>%s</h2>" $f.title }}
+    {{ if $yt }}
+      {{ $info | safeHTML }}{{ with $f.subtitle }}<p class="lead">{{ . }}</p>{{ end }}
+      <div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/{{ $yt }}?rel=0" title="{{ $f.title }}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+      {{ with $f.text }}<p>{{ . }}</p>{{ end }}{{ with $f.credits }}<p class="muted small">{{ . }}</p>{{ end }}
+      {{ with $f.crew }}<p><a href="/work/crew/">More from this project in CREW →</a></p>{{ end }}
+    {{ else }}
+      <div class="grid2 film">
+        {{ with $.Resources.GetMatch $f.poster }}<div class="film-poster">{{ partial "img.html" (dict "res" . "alt" (printf "%s, film poster" $f.title) "sizes" "(min-width: 760px) 420px, 80vw") }}</div>{{ end }}
+        <div>{{ $info | safeHTML }}{{ with $f.subtitle }}<p class="lead">{{ . }}</p>{{ end }}
+          <p class="kicker" style="margin-top:14px">Coming soon</p>
+          {{ with $f.text }}<p>{{ . }}</p>{{ end }}{{ with $f.credits }}<p class="muted small">{{ . }}</p>{{ end }}
+          {{ with $f.crew }}<p><a href="/work/crew/">More from this project in CREW →</a></p>{{ end }}</div>
+      </div>
+    {{ end }}
   </div></section>
   {{ end }}
 {{ end }}
 {{ with .Params.projects }}
   {{ range $i, $p := . }}
-  <section class="sec {{ if modBool $i 2 }}{{ else }}light{{ end }}"><div class="wrap">
+  {{ $imgs := sort ($.Resources.Match (printf "%s/*" $p.dir)) "Name" }}
+  <section class="sec {{ if modBool $i 2 }}{{ else }}light{{ end }}"><div class="wrap{{ if eq (len $imgs) 1 }} grid2 proj1{{ end }}">
+    <div>
     {{ with $p.tag }}<p class="kicker">{{ . }}</p>{{ end }}<h2>{{ $p.title }}</h2>
     {{ with $p.text }}<p>{{ . }}</p>{{ end }}
     {{ with $p.film }}{{ $fid := . }}{{ $fp := site.GetPage "/work/films" }}{{ range $fp.Params.films }}{{ if eq .id $fid }}<p><a class="btn btn-o" href="{{ $fp.RelPermalink }}#{{ .id }}">▶ Watch the film: {{ .title }}</a></p>{{ end }}{{ end }}{{ end }}
-    <div class="jg">
-      {{ range sort ($.Resources.Match (printf "%s/*" $p.dir)) "Name" }}<div class="jg-i">{{ partial "img.html" (dict "res" . "alt" (printf "%s · %s" $.Title $p.title) "sizes" "(min-width: 760px) 60vw, 100vw") }}</div>{{ end }}
     </div>
+    {{ if eq (len $imgs) 1 }}{{ range $imgs }}<div class="proj1-img">{{ partial "img.html" (dict "res" . "alt" (printf "%s · %s" $.Title $p.title) "sizes" "(min-width: 760px) 50vw, 100vw") }}</div>{{ end }}
+    {{ else }}<div class="jg">
+      {{ range $imgs }}<div class="jg-i">{{ partial "img.html" (dict "res" . "alt" (printf "%s · %s" $.Title $p.title) "sizes" "(min-width: 760px) 60vw, 100vw") }}</div>{{ end }}
+    </div>{{ end }}
   </div></section>
   {{ end }}
 {{ else }}

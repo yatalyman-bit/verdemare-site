@@ -48,7 +48,7 @@
 </div></section>
 {{ end }}
 
-<section class="sec light" id="choose"><div class="wrap narrow">
+<section class="sec light" id="choose"><div class="wrap pq"><div class="pq-c">
   <h2>Photo or video?</h2>
   <p>One hour in the water{{ if gt $n 1 }}, prices for the whole group{{ end }}.</p>
   <div class="tabs-pv" role="tablist">
@@ -85,9 +85,9 @@
       <button class="btn btn-o pick" type="button" data-svc="clips">Choose clips only</button>
     </div>
   </div>
-</div></section>
+</div>
 
-<section class="sec" id="quote"><div class="wrap narrow">
+<div class="pq-q" id="quote">
   <h2>Your quote</h2>
   <form class="quote" id="q" onsubmit="return false">
     <fieldset><legend>Session</legend>
@@ -123,7 +123,7 @@
       <p class="small muted">50% deposit to book, the rest after you see the preview. We pick the day together from the forecast.</p>
     </div>
   </form>
-</div></section>
+</div></div></section>
 <script type="application/json" id="q-data">{{ dict "group" $group "prices" $p "wa" (string site.Data.site.whatsapp) | jsonify | safeJS }}</script>
 <script src="/js/quote.js" defer></script>
 

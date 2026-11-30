@@ -16,8 +16,8 @@
     <a class="card type" href="/{{ .anchor }}/"><h3>{{ .title }} <span class="arrow">→</span></h3><p>{{ .text }}</p><p class="muted small">Photo {{ partial "price.html" (dict "list" $p.photo "surfers" .surfers "mode" "short") }} · Video {{ partial "price.html" (dict "list" $p.video "surfers" .surfers "mode" "short") }}</p></a>
   {{ end }}</div>
 </div></section>
-<section class="sec" id="buy"><div class="wrap">
-  <h2>Buy a gift voucher</h2>
+<section class="sec" id="buy"><div class="wrap gift-grid">
+  <div><h2>Buy a gift voucher</h2>
   <form class="gift-f" id="giftf" novalidate>
     <label>Who surfs<select name="n"><option value="1">1 person (Solo)</option><option value="2">2 people (Couple)</option><option value="3">3 people (Friends)</option><option value="4">4 people (Friends)</option></select></label>
     <label>Session<select name="k"><option value="photo">Surf photos · 1 hour</option><option value="shoot">Surf + lifestyle shoot · 1h30</option><option value="video">Video: edited reel + all clips · 1 hour</option><option value="clips">Video: clips only · 1 hour</option></select></label>
@@ -26,10 +26,10 @@
     <label class="wide">Message on the voucher (optional)<input name="msg" maxlength="140" placeholder="Happy birthday, see you in the water!"></label>
     <div class="gift-tot wide"><span id="gsum"></span><b id="gtot"></b></div>
     <div class="wide" id="gpay"></div>
-  </form>
+  </form></div>
+  <aside class="gift-terms"><h3>Good to know</h3><ul class="list">{{ range .Params.terms }}<li>{{ . }}</li>{{ end }}</ul></aside>
   <script type="application/json" id="g-data">{{ dict "prices" site.Data.site.prices "payments" site.Data.site.payments "whatsapp" site.Data.site.whatsapp | jsonify | safeJS }}</script>
 </div></section>
-<section class="sec light"><div class="wrap"><h2>Good to know</h2><ul class="list">{{ range .Params.terms }}<li>{{ . }}</li>{{ end }}</ul></div></section>
 <section class="sec dark"><div class="wrap"><h2>Ready to make someone's day?</h2><p>Choose the session, pay, and the voucher is in your inbox the same day.</p><a class="btn" href="#buy">Buy a gift voucher</a></div></section>
 <script src="/js/gift.js" defer></script>
 {{ end }}

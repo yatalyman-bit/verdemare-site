@@ -37,17 +37,14 @@
     </a>
   {{ end }}
   <div class="row"><a class="btn btn-o" href="/prices/">See all prices</a><a class="btn btn-o" href="/gift/">Gift a session</a></div>
+  {{ partial "perks.html" "What you get only with me · in every photo session" }}
+  <p class="perks-more">Want more? Add a <a href="/solo/#choose">surf + lifestyle shoot</a>: 30 more minutes, in and out of the water · +{{ $p.shoot }}€</p>
   </div>
   {{ with site.GetPage "/reels" }}<a class="home-reel" href="{{ .RelPermalink }}" aria-label="See more video reels">
     {{ partial "reel.html" site.Home }}
     <span class="hr-cap"><b>Video sessions</b> An edited reel like this, plus all your clips · from {{ index $p.video 0 }}€<span class="hr-more">See more reels →</span></span>
   </a>{{ end }}
   </div>
-</div></section>
-
-<section class="sec"><div class="wrap">
-  {{ partial "perks.html" "What you get only with me · in every photo session" }}
-  <p class="perks-more">Want more? Add a <a href="/solo/#choose">surf + lifestyle shoot</a>: 30 more minutes, in and out of the water · +{{ $p.shoot }}€</p>
 </div></section>
 
 <section class="sec light"><div class="wrap">
@@ -76,7 +73,7 @@
 
 <section class="sec light"><div class="wrap">
   <h2>My work</h2>
-  <div class="grid3">
+  <div class="grid3 mw">
   {{ range first 3 (where site.RegularPages "Section" "work").ByWeight }}
     <a class="card" href="{{ .RelPermalink }}">{{ partial "img.html" (dict "res" (.Resources.GetMatch (.Params.cover | default "*")) "ratio" "3x2" "alt" .Title "sizes" "(min-width: 760px) 33vw, 100vw") }}<h3>{{ .Title }}</h3></a>
   {{ end }}

@@ -14,6 +14,8 @@
     while (i < items.length) {
       let n = Math.min(pat[k++ % pat.length], items.length - i);
       if (n === 1 && ratio(items[i]) < 1 && i + 1 < items.length) n = 2;   // una verticale da sola sarebbe enorme: la accoppio
+      if (n === 1 && W / ratio(items[i]) > cap && i + 1 < items.length) n = 2;   // da sola non riempirebbe la larghezza: la accoppio
+      if (items.length - (i + n) === 1) n++;   // non lascio una foto da sola nell'ultima riga
       const row = items.slice(i, i + n); i += n;
       const H = Math.min(cap, (W - GAP * (n - 1)) / row.reduce((a, e) => a + ratio(e), 0));
       const r = document.createElement("div"); r.className = "jg-row";
