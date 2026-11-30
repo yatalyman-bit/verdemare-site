@@ -12,8 +12,17 @@
   {{ range .Resources.Match "*.mp4" }}<video src="{{ .RelPermalink }}" controls playsinline preload="metadata"></video>{{ end }}
 </div></section>
 <section class="sec dark"><div class="wrap">
+{{ if .Params.shoot }}{{ $p := site.Data.site.prices }}
+  <h2>Want a shoot like this?</h2>
+  <p>Surf photos plus {{ $p.shoot_minutes }} minutes of lifestyle shoot, in and out of the water · 1h30 · +{{ $p.shoot }}€ on any photo session.</p>
+  <div class="grid3 shoot-pick">{{ range $i, $t := site.Home.Params.types }}{{ $n := add $i 1 }}
+    <a class="shoot-opt" href="/{{ $t.anchor }}/#shoot"><b>{{ $t.title }}</b><span>{{ if eq $i 2 }}from {{ end }}{{ add (index $p.photo $i) $p.shoot }}€</span><small>Get your quote →</small></a>
+  {{ end }}</div>
+  <p class="other"><a href="{{ partial "wa.html" "Hi Flavio! I'd like a surf + lifestyle shoot." }}">Ask me on WhatsApp</a> · <a href="/prices/">All prices</a></p>
+{{ else }}
   <h2>Want yours?</h2>
   <a class="btn" href="{{ partial "wa.html" (printf "Hi Flavio! I'd like info on a %s session." $type) }}">Book a {{ $type }} session</a>
   <p class="other"><a href="/{{ $type }}/">More {{ $type }} sessions</a> · <a href="/prices/">All prices</a></p>
+{{ end }}
 </div></section>
 {{ end }}

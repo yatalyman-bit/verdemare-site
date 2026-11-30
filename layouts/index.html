@@ -38,7 +38,7 @@
   {{ end }}
   <div class="row"><a class="btn btn-o" href="/prices/">See all prices</a><a class="btn btn-o" href="/gift/">Gift a session</a></div>
   {{ partial "perks.html" "What you get only with me · in every photo session" }}
-  <p class="perks-more">Want more? Add a <a href="/solo/#choose">surf + lifestyle shoot</a>: 30 more minutes, in and out of the water · +{{ $p.shoot }}€</p>
+  <p class="perks-more">{{ $ex := index (where (where site.RegularPages "Section" "real-sessions") "Params.shoot" true) 0 }}Want more? Add a <a href="{{ with $ex }}{{ .RelPermalink }}{{ else }}/solo/#shoot{{ end }}">surf + lifestyle shoot</a>: 30 more minutes, in and out of the water · +{{ $p.shoot }}€</p>
   </div>
   {{ with site.GetPage "/reels" }}<a class="home-reel" href="{{ .RelPermalink }}" aria-label="See more video reels">
     {{ partial "reel.html" site.Home }}
