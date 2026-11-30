@@ -16,7 +16,7 @@ export async function onRequestGet({ env, params, request }) {
     return json({
       ...base, archived: !!g.pruned, paid: false,
       files: files.map(f => ({ n: f.n, t: f.t, w: f.w, h: f.h, z: f.z ? 1 : 0 })),
-      tiers: (site.open && site.open.tiers) || [], payments: site.payments || [], kept_days: (site.open && site.open.kept_days) || 30,
+      tiers: (site.open && site.open.tiers) || [], extra: (site.open && site.open.extra) || 0, payments: site.payments || [], kept_days: (site.open && site.open.kept_days) || 30,
       order: order ? { id: order.id, status: order.status, photos: order.photos, total: order.total, paid: order.paid } : null,
     }, 200, { "X-Robots-Tag": "noindex" });
   }

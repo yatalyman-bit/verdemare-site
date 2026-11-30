@@ -71,6 +71,8 @@ form.f input,form.f select,form.f textarea{padding:10px;border:1px solid var(--l
 footer{padding:30px 16px;color:var(--muted);font-size:.8rem;text-align:center}
 .prog{height:4px;background:var(--line);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--o);transition:width .2s}
 .due{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.05)}.due b{font-size:1.5rem}
+.chip.pay{text-decoration:none}.chip.pay b{font-weight:700}
+.linkbtn{background:none;border:0;padding:0 4px;color:var(--o);text-decoration:underline;cursor:pointer;font:inherit}
 </style></head>
 <body>
 <header class="top"><img src="/logo-240.png" alt=""><b>VERDEMARE</b></header>
@@ -133,7 +135,7 @@ function render() {
   let top = `<h1>Hi ${esc(G.client)}</h1><p class="sub">${esc(G.title)}${G.title ? " · " : ""}${count} · available until ${fmtDate(G.expires)}</p>`;
   if (!G.paid) {
     top += `<div class="panel"><p><strong>These are watermarked previews.</strong> Open a photo and pinch (or double-tap) to zoom in and check the details. No need to save the previews: as soon as the balance is paid, your photos unlock here in full quality, ready to save.</p>
-      ${G.due ? `<p class="due"><span>Balance to pay</span><b>${eur(money(G.due))}</b></p><p class="small">Pay with:</p>${payChips()}
+      ${G.due ? `<p class="due"><span>Balance to pay</span><b>${eur(money(G.due))}</b></p><p><strong>Pay now:</strong></p>${payChips(G.due, "Verdemare · " + G.client)}
       <p class="small">Paid? Let me know and your photos unlock here, on this same link.</p>
       <div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! I've paid the balance of " + eur(money(G.due)) + " for my gallery (" + G.client + ") with: ")}">I've paid: tell Flavio</a></div>`
       : `<div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! I've seen my gallery (" + G.client + "). How do I pay the balance?")}">Pay the balance</a></div>`}</div>`;
@@ -275,9 +277,15 @@ function toggle(i, c) {
 }
 function count() {
   if (mode === "open") {
-    const n = sel.size, p = openPrice(n, G.tiers);
-    let hint = "⤢ to enlarge";
-    if (n) { let m = n + 1; while (m < n + 10 && openPrice(m, G.tiers) === p && !isAllPrice(p)) m++; if (m - 1 > n) hint = `Add ${m - 1 - n} more for free`; else if (isAllPrice(p)) hint = "Price for all your photos: pick as many as you like"; }
+    const n = sel.size, p = openPrice(n, G.tiers, G.extra);
+    let hint = FINE ? "click a photo to enlarge" : "⤢ to enlarge";
+    if (n) {
+      let m = n + 1; while (m < n + 10 && openPrice(m, G.tiers, G.extra) === p && !isAllPrice(p)) m++;
+      const nx = openPrice(n + 1, G.tiers, G.extra);
+      if (m - 1 > n) hint = `Add ${m - 1 - n} more for free`;
+      else if (isAllPrice(p)) hint = "That's the max price: add as many of yours as you like";
+      else if (nx > p && nx - p <= (G.extra || 0)) hint = `Add 1 more for ${eur(money(nx - p))}`;
+    }
     $("#selcount").innerHTML = `<b>${n} selected${n ? " · " + eur(p) : ""}</b><br><span class="small">${hint}</span>`;
   } else $("#selcount").innerHTML = `<b>${sel.size} selected</b><br><span class="small">${FINE ? "click a photo to enlarge" : "⤢ to enlarge"}</span>`;
   if (mode === "open") { const all = G.files.filter(f => !isVid(f)); $("#selall").textContent = all.length && all.every(f => sel.has(f.n)) ? "Deselect all" : "Select all"; }
@@ -337,11 +345,30 @@ async function checkout() {
   draw(); $("#co").classList.add("on"); document.body.style.overflow = "hidden";
 }
 /* ---------- OPEN SESSION: il surfista sceglie e compra le sue foto ---------- */
-function payChips() {
-  return `<div class="chips">${(G.payments || []).map(p => p.url ? `<a class="chip" href="${esc(/^https?:/.test(p.url) ? p.url : "https://" + p.url)}" target="_blank" rel="noopener">${esc(p.name)}</a>` : `<span class="chip" title="${esc(p.note || "")}">${esc(p.name)}${p.note ? ` <small>(${esc(p.note)})</small>` : ""}</span>`).join("")}</div>`;
+// Metodi di pagamento. Con importo: PayPal.me si apre con la cifra già scritta (/23EUR), Wise con ?amount=&currency=&description=,
+// Revolut.me non accetta la cifra nel link: il cliente la scrive (gliela mostriamo). Senza link: solo il nome (es. Cash).
+function payHref(p, amount, ref) {
+  let u = /^https?:/.test(p.url) ? p.url : "https://" + p.url;
+  if (!amount) return u;
+  const amt = money(amount);
+  if (/paypal\.(me|com\/paypalme)/i.test(u)) return u.replace(/[?#].*$/, "").replace(/\/+$/, "") + "/" + amt + "EUR";
+  if (/wise\.com|transferwise\.com/i.test(u)) return u + (u.includes("?") ? "&" : "?") + "amount=" + amt + "&currency=EUR" + (ref ? "&description=" + encodeURIComponent(ref) : "");
+  return u;
 }
+function payChips(amount, ref) {
+  const ps = G.payments || [];
+  const chips = ps.map(p => p.url
+    ? `<a class="chip pay" href="${esc(payHref(p, amount, ref))}" target="_blank" rel="noopener"><b>${esc(p.name)}</b>${amount ? ` · ${/revolut/i.test(p.url) ? "enter " : ""}${eur(money(amount))}` : ""}</a>`
+    : `<span class="chip" title="${esc(p.note || "")}">${esc(p.name)}${p.note ? ` <small>(${esc(p.note)})</small>` : ""}</span>`).join("");
+  return `<div class="chips">${chips}</div>${ref && ps.some(p => p.url) ? `<p class="small">In the payment note write: <b>${esc(ref)}</b> <button type="button" class="linkbtn" data-copy="${esc(ref)}">copy</button></p>` : ""}`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-copy]"); if (!b) return; navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy); b.textContent = "copied ✓"; });
 function priceLine() {
-  return (G.tiers || []).map(t => `<span><b>${t.photos ? t.photos + " photo" + (t.photos > 1 ? "s" : "") : "All your photos"}</b> ${eur(t.price)}</span>`).join("");
+  const packs = (G.tiers || []).filter(t => t.photos > 0).sort((a, b) => a.photos - b.photos), all = (G.tiers || []).find(t => !t.photos);
+  const lab = (t, i) => { const prev = i ? packs[i - 1].photos + 1 : 1; return t.photos === 1 ? "1 photo" : prev < t.photos ? `${prev}–${t.photos} photos` : `${t.photos} photos`; };
+  return packs.map((t, i) => `<span><b>${lab(t, i)}</b> ${eur(t.price)}</span>`).join("")
+    + (G.extra ? `<span><b>Each extra photo</b> +${eur(G.extra)}</span>` : "")
+    + (all ? `<span><b>All your photos</b> ${G.extra ? "max " : ""}${eur(all.price)}</span>` : "");
 }
 function renderOpen() {
   mode = "open";
@@ -361,7 +388,7 @@ function renderOpen() {
   document.addEventListener("contextmenu", e => { if (e.target.tagName === "IMG") e.preventDefault(); });
   let top = head;
   if (o && o.status === "new") {
-    top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${o.photos.length} photo${o.photos.length > 1 ? "s" : ""} · ${eur(o.total)}</strong> — waiting for payment.</p><p class="small">Pay with:</p>${payChips()}
+    top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${o.photos.length} photo${o.photos.length > 1 ? "s" : ""} · ${eur(o.total)}</strong> — waiting for payment.</p><p><strong>Pay now:</strong></p>${payChips(o.total, "Order " + o.id)}
       <p class="small">As soon as I confirm the payment, your photos unlock right here. Keep this link.</p>
       <div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent(`Hi Flavio! Order ${o.id} from ${G.client} ${G.title}: ${o.photos.length} photos, ${o.total}€. How do I pay?`)}">Message me on WhatsApp</a><button class="btn o" id="neworder">Pick different photos</button></div></div>`;
   } else {
@@ -385,7 +412,7 @@ function bindGrid() {
   $("#grid").onkeydown = e => { if (e.key === "Enter") e.target.closest(".cell")?.click(); };
 }
 function openCheckout() {
-  const n = sel.size, total = openPrice(n, G.tiers);
+  const n = sel.size, total = openPrice(n, G.tiers, G.extra);
   $("#cobox").innerHTML = `<h2>Your photos</h2>
     <div class="mini">${[...sel.keys()].slice(0, 12).map(k => { const f = G.files.find(x => x.n === k); return `<img src="${F("thumb", thumbName(f))}" alt="">`; }).join("")}${n > 12 ? `<span>+${n - 12}</span>` : ""}</div>
     <div class="tot" style="font-size:1.2rem"><span>${n} photo${n > 1 ? "s" : ""}</span><span>${eur(total)}</span></div>
@@ -394,8 +421,7 @@ function openCheckout() {
       <label>Instagram or WhatsApp<input name="contact" required placeholder="@yourname or +351…"></label>
       <label>Note (optional)<input name="note"></label>
       <input class="hp" name="website" tabindex="-1" autocomplete="off">
-      <p class="small">Pay with:</p>${payChips()}
-      <p class="small">After you send the order I confirm the payment and your photos unlock on this page, in full quality and without watermark.</p>
+      <p class="small">Send the order, then pay right away with ${(G.payments || []).map(p => esc(p.name)).join(", ").replace(/, ([^,]*)$/, " or $1")}. As soon as I see the payment, your photos unlock on this page, in full quality and without watermark.</p>
       <div class="row"><button class="btn" type="submit">Send order</button><button class="btn o" type="button" id="coback">Back</button></div>
       <p class="small" id="coerr" style="color:#a2361b"></p>
     </form>`;
@@ -411,7 +437,7 @@ function openCheckout() {
     history.replaceState(null, "", `#o=${j.id}&k=${j.k}`);
     const wa = `https://wa.me/${G.whatsapp}?text=${encodeURIComponent(`Hi Flavio! I've ordered ${j.count} photos from ${G.client} ${G.title} (order ${j.id}, ${j.total}€).`)}`;
     $("#cobox").innerHTML = `<h2>Order sent ✓</h2><p>Order <strong>${esc(j.id)}</strong> · ${j.count} photos · <strong>${eur(j.total)}</strong></p>
-      <p class="small">Pay with:</p>${payChips()}
+      <p><strong>Pay now:</strong></p>${payChips(j.total, "Order " + j.id)}
       <p>As soon as I confirm the payment, your photos unlock at this link. <strong>Save it</strong> (it works on any device):</p>
       <input readonly value="${esc(link)}" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px">
       <div class="row" style="margin-top:12px"><button class="btn o" id="cpl">Copy link</button><a class="btn" href="${wa}">Tell me on WhatsApp</a>${G.instagram ? `<a class="btn o" href="https://ig.me/m/${esc(G.instagram)}" target="_blank" rel="noopener">or on Instagram</a>` : ""}</div>`;

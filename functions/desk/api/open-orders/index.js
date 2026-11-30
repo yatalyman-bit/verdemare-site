@@ -17,7 +17,7 @@ export async function onRequestPatch({ env, request }) {
   const o = await env.DB.prepare("SELECT * FROM open_orders WHERE id = ?").bind(String(b.id || "")).first();
   if (!o) return json({ error: "Ordine non trovato." }, 404);
   let photos = JSON.parse(o.photos || "[]"), removed = JSON.parse(o.removed || "[]"), total = o.total, status = o.status, paid = o.paid;
-  const reprice = async () => { const site = await siteData(env, request.url); total = openPrice(photos.length, (site.open && site.open.tiers) || []); };
+  const reprice = async () => { const site = await siteData(env, request.url); total = openPrice(photos.length, (site.open && site.open.tiers) || [], (site.open && site.open.extra) || 0); };
   if (Array.isArray(b.remove) && b.remove.length) {
     removed = [...new Set([...removed, ...photos.filter(n => b.remove.includes(n))])];
     photos = photos.filter(n => !b.remove.includes(n));

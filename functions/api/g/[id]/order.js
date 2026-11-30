@@ -20,7 +20,7 @@ export async function onRequestPost({ env, params, request }) {
   const name = clip(b.name, 120), contact = clip(b.contact, 160), note = clip(b.note, 400);
   if (!name || !contact) return json({ error: "Please add your name and your Instagram or WhatsApp." }, 400);
   const site = await siteData(env, request.url);
-  const total = openPrice(photos.length, (site.open && site.open.tiers) || []);
+  const total = openPrice(photos.length, (site.open && site.open.tiers) || [], (site.open && site.open.extra) || 0);
   if (!isFinite(total)) return json({ error: "Prices not set." }, 500);
   const id = newId(8), k = newId(24);
   await ensureSchema(env.DB);
