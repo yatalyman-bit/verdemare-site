@@ -71,7 +71,7 @@ p{margin:0 0 1em;max-width:62ch}
   .about-top{grid-template-columns:1fr 2fr}
   .about-top .fig{max-width:340px}
   .grid3{grid-template-columns:repeat(3,1fr)}
-  .steps{grid-template-columns:repeat(5,1fr)}
+  .steps{grid-template-columns:repeat(4,1fr)}
   .steps li{padding:52px 14px 14px}.steps li::before{left:14px}
   .hero img{aspect-ratio:2/1}
   .hero-slide img{aspect-ratio:auto;height:calc(100svh - 65px);min-height:560px}
@@ -188,3 +188,8 @@ p{margin:0 0 1em;max-width:62ch}
 .gift-tot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 16px;border-radius:12px;background:var(--light)}.gift-tot b{font-size:1.6rem}
 .gift-f .chips{display:flex;flex-wrap:wrap;gap:8px}.gift-f .chip{display:inline-block;padding:9px 14px;border:1.5px solid var(--line);border-radius:99px;text-decoration:none;color:var(--ink);background:#fff}
 @media (min-width:760px){.gift-f{grid-template-columns:1fr 1fr}.gift-f .wide{grid-column:1/-1}}
+.perks-more{margin:12px 0 0;font-size:.95rem}.perks-more a{color:var(--orange);font-weight:600}
+.me{align-items:center}.me img,.me .ph-img{border-radius:12px;width:100%}
+.sess .ph-img{aspect-ratio:3/2;border-radius:0}
+@media (max-width:759px){.sess .ph-img{aspect-ratio:4/5}}
+@media (min-width:760px){.grid3.sess{grid-template-columns:repeat(6,1fr)}.grid3.sess>.card{grid-column:span 2}.grid3.sess>.card:nth-child(n+4){grid-column:span 3}.grid3.sess>.card:nth-child(n+4) .ph-img{aspect-ratio:2/1}}

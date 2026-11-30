@@ -35,14 +35,6 @@ content:
           - { name: id, label: "Codice (non cambiare, es. 20x30)", type: string }
           - { name: label, label: Nome visibile, type: string }
           - { name: price, label: Prezzo €, type: number }
-      - name: testimonials
-        label: "Testimonianze (pagina Work with me)"
-        type: object
-        list: true
-        fields:
-          - { name: name, label: Nome, type: string }
-          - { name: role, label: "Ruolo, azienda", type: string }
-          - { name: text, label: Frase, type: text }
       - name: perks
         label: "Le chicche (incluse in ogni sessione foto, in evidenza sul sito)"
         type: object

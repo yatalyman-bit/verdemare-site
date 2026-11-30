@@ -55,10 +55,8 @@ payments:       # come pagare. url vuoto = solo il nome. PayPal e Wise si aprono
   - { name: Cash, url: "", note: if you see me at the beach }
 shipping: 6     # spedizione stampe, per ordine (Europa e Regno Unito)
 steps:
-  - Message me on WhatsApp
+  - Message me on WhatsApp and book with a 50% deposit
   - We pick the best day from the forecast
-  - 50% deposit to book
-  - We shoot
-  - You see a preview, pay the rest, get the full files
+  - We shoot, in the water with you
+  - You get your online gallery, pay the balance from there and download everything
 
-testimonials: []   # frasi firmate: - { name: "Nome", role: "Ruolo, azienda", text: "..." }  (compaiono nella pagina Work with me)

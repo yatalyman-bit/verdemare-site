@@ -11,7 +11,6 @@ cta:
   msg: "Hi Flavio! I'd like to talk about a project."
   title: Tell me about your project
   text: "A few lines are enough: who you are, what you need, when and where. I'll come back to you with ideas and a quote."
-testimonials: true
 blocks:
   - title: Brands & local businesses
     tag: Surf brands · shapers · shops · apparel

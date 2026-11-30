@@ -19,27 +19,29 @@
     <h1>{{ .Params.hero_title }}</h1>
     <p>{{ .Params.hero_text }} From&nbsp;{{ index $p.photo 0 }}€.</p>
     <a class="btn" href="{{ partial "wa.html" "" }}">Book on WhatsApp</a>
-    <a class="btn btn-o" href="/prices/">See prices</a>
+    <a class="btn btn-o" href="/prices/">See all prices</a>
   </div>
 </section>
 
 <section class="sec"><div class="wrap">
   <h2>Choose your session</h2>
-  <div class="grid3">
+  <div class="grid3 sess">
   {{ range $i, $t := .Params.types }}
     {{ $pt := dict }}{{ range (site.GetPage "/prices").Params.types }}{{ if eq .title $t.title }}{{ $pt = . }}{{ end }}{{ end }}
     <a class="card" href="/{{ $t.anchor | default (lower $t.title) }}/">
-      {{ partial "art-img.html" (dict "res" ($.Resources.GetMatch $t.image) "rd" "3x2" "rm" "4x5" "alt" $t.title "sizes_d" "33vw" "focus_m" $t.focus_mobile "focus_d" $t.focus_desktop "focus_dy" $t.focus_desktop_y "zoom_d" $t.zoom_desktop "focus_my" $t.focus_mobile_y "zoom_m" $t.zoom_mobile) }}
+      {{ with and $t.image ($.Resources.GetMatch $t.image) }}{{ partial "art-img.html" (dict "res" . "rd" "3x2" "rm" "4x5" "alt" $t.title "sizes_d" "33vw" "focus_m" $t.focus_mobile "focus_d" $t.focus_desktop "focus_dy" $t.focus_desktop_y "zoom_d" $t.zoom_desktop "focus_my" $t.focus_mobile_y "zoom_m" $t.zoom_mobile) }}{{ else }}<div class="ph-img">Photo coming soon</div>{{ end }}
       <h3>{{ $t.title }} <span class="arrow">→</span></h3>
-      <p>{{ $t.text }}</p><p class="small"><strong>Photo {{ partial "price.html" (dict "list" $p.photo "surfers" ($pt.surfers | default (slice (add $i 1))) "mode" "short") }}</strong></p>
+      <p>{{ $t.text }}</p>
+      <p class="small"><strong>{{ if eq $t.price "kids" }}{{ $p.kids_min }} min · from {{ $p.kids_one }}€{{ else if eq $t.price "request" }}Price on request{{ else }}{{ $s := $pt.surfers | default (slice (add $i 1)) }}Photo {{ partial "price.html" (dict "list" $p.photo "surfers" $s "mode" "short") }} · Video {{ partial "price.html" (dict "list" $p.video "surfers" $s "mode" "short") }}{{ end }}</strong></p>
     </a>
   {{ end }}
   </div>
-  <a class="btn btn-o" href="/prices/">All prices</a>
+  <div class="row"><a class="btn btn-o" href="/prices/">See all prices</a><a class="btn btn-o" href="/gift/">Gift a session</a></div>
 </div></section>
 
 <section class="sec"><div class="wrap">
   {{ partial "perks.html" "What you get only with me · in every photo session" }}
+  <p class="perks-more">Want more? Add a <a href="/solo/#choose">surf + lifestyle shoot</a>: 30 more minutes, in and out of the water · +{{ $p.shoot }}€</p>
 </div></section>
 
 <section class="sec light"><div class="wrap">
@@ -47,11 +49,12 @@
   {{ partial "steps.html" . }}
 </div></section>
 
-<section class="sec"><div class="wrap grid2 video-sec">
-  {{ partial "reel.html" . }}
-  <div><h2>{{ .Params.video_title }}</h2><p>{{ .Params.video_text }}</p>
-  <a class="btn btn-o" href="/prices/">See prices</a></div>
+{{ with site.GetPage "/about" }}
+<section class="sec"><div class="wrap grid2 me">
+  {{ with .Resources.GetMatch .Params.image }}{{ partial "img.html" (dict "res" . "ratio" "4x3" "alt" "Flavio in the water with his camera" "sizes" "(min-width: 760px) 50vw, 100vw") }}{{ else }}<div class="ph-img">Photo coming soon</div>{{ end }}
+  <div><h2>{{ $.Params.me_title }}</h2><p>{{ $.Params.me_text }}</p><a class="btn btn-o" href="/about/">About me</a></div>
 </div></section>
+{{ end }}
 
 <section class="sec light"><div class="wrap">
   <h2>My work</h2>

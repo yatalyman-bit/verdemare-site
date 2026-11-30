@@ -1,6 +1,6 @@
 {{- /* Pagina servizio generica: Work with me, Surf kids, Surf weddings.
   Front matter: image, image_alt, cta {label,msg}, blocks [{title,text,image,bullets}], how {title, items[{title,text}]},
-  prices [{label,value}], note, testimonials (true = mostra quelle di data/site.yaml se ci sono). */ -}}
+  prices [{label,value}], note. */ -}}
 {{ define "main" }}
 {{ $wa := partial "wa.html" (.Params.cta.msg | default "Hi Flavio!") }}
 <section class="sec"><div class="wrap grid2">
@@ -41,12 +41,6 @@
 </div></section>
 {{ end }}
 
-{{ if .Params.testimonials }}{{ with site.Data.site.testimonials }}
-<section class="sec"><div class="wrap">
-  <h2>What people say</h2>
-  <div class="grid3 quotes">{{ range . }}<blockquote><p>“{{ .text }}”</p><footer><strong>{{ .name }}</strong>{{ with .role }}<br><span class="muted small">{{ . }}</span>{{ end }}</footer></blockquote>{{ end }}</div>
-</div></section>
-{{ end }}{{ end }}
 
 {{ with .Params.note }}
 <section class="sec"><div class="wrap narrow"><div class="note-box">{{ partial "prices-text.html" . | markdownify }}</div></div></section>
