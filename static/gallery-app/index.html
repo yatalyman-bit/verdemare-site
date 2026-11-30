@@ -36,6 +36,9 @@ h1{font-family:Norwester,sans-serif;font-weight:400;color:var(--o);font-size:cla
 .fine .sel .cell .zoom{opacity:0;transition:opacity .15s}.fine .sel .cell:hover .zoom{opacity:1}
 .fine .cell{cursor:zoom-in}
 .sel .cell.on{outline:4px solid var(--o);outline-offset:-4px}.sel .cell.on .chk{background:var(--o);border-color:var(--o)}
+body.day .cell .chk{display:block}body.day .cell .chk::after{content:"♡";color:#fff;display:grid;place-items:center;height:100%;font-size:15px;line-height:1}
+body.day .cell.on .chk::after{content:"♥"}.fine body.day .cell .chk::after{font-size:19px}
+.step{font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--o);margin:0 0 4px}
 .ordered .cell.on{outline:4px solid var(--o);outline-offset:-4px}.ordered .cell.on .chk{display:block;background:var(--o);border-color:var(--o);cursor:default}
 .ordered .cell.on .chk::after,.sel .cell.on .chk::after{content:"✓";color:#fff;font-weight:700;display:grid;place-items:center;height:100%;font-size:14px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:none;gap:10px;align-items:center;justify-content:space-between;z-index:5}
@@ -74,6 +77,7 @@ footer{padding:30px 16px;color:var(--muted);font-size:.8rem;text-align:center}
 .due{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.05)}.due b{font-size:1.5rem}
 .chip.pay{text-decoration:none}.chip.pay b{font-weight:700}
 .linkbtn{background:none;border:0;padding:0 4px;color:var(--o);text-decoration:underline;cursor:pointer;font:inherit}
+[hidden]{display:none!important}
 </style></head>
 <body>
 <header class="top"><img src="/logo-240.png" alt=""><b>VERDEMARE</b></header>
@@ -98,6 +102,10 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // open session: chiave dell'ordine nel link (#o=…&k=…) o salvata su questo telefono
 let CRED = null, CHANGE = null;
+// Open session in due passi: 1) "day" = tutta la gallery del giorno, il surfista segna con ♡ le foto dove c'è lui (MINE);
+// 2) "mine" = solo le sue foto: lì sceglie cosa comprare (anche "tutte le mie"). Niente "seleziona tutte" sulla gallery del giorno.
+let VIEW = "day", MINE = new Set();
+const saveMine = () => { try { localStorage.setItem("vm-mine-" + id, JSON.stringify([...MINE])); } catch {} };
 try { const h = new URLSearchParams(location.hash.slice(1)); if (h.get("o") && h.get("k")) { CRED = { o: h.get("o"), k: h.get("k") }; localStorage.setItem("vm-open-" + (location.pathname.match(/\/g\/([A-Za-z0-9]+)/) || [])[1], JSON.stringify(CRED)); } } catch {}
 const credQ = () => CRED ? `?o=${encodeURIComponent(CRED.o)}&k=${encodeURIComponent(CRED.k)}` : "";
 const F = (kind, n) => `/api/g/${id}/f/${kind}/${encodeURIComponent(n)}` + (G && G.kind === "open" && ["web", "orig"].includes(kind) || (G && G.archived) ? credQ() : "");
@@ -151,7 +159,7 @@ function render() {
     <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F("thumb", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>`;
   $("#grid").onclick = e => {
     const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i;
-    if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c, e.shiftKey);
+    if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c);
     open(i);
   };
   $("#grid").onkeydown = e => { if (e.key === "Enter") e.target.closest(".cell")?.click(); };
@@ -199,7 +207,9 @@ function show() {
   const a = $("#lbact"); a.innerHTML = "";
   if (selecting && !isVid(f)) {
     const b = document.createElement("button"); b.className = "btn" + (sel.has(f.n) ? "" : " o");
-    b.textContent = sel.has(f.n) ? "Selected ✓" : (mode === "open" ? "Select" : "Select for print");
+    const day = mode === "open" && VIEW === "day", on = day ? MINE.has(f.n) : sel.has(f.n);
+    b.className = "btn" + (on ? "" : " o");
+    b.textContent = day ? (on ? "♥ That's me" : "♡ That's me") : on ? "Selected ✓" : (mode === "open" ? "Select" : "Select for print");
     b.onclick = () => { toggle(idx, document.querySelector(`.cell[data-i="${idx}"]`)); show(); }; a.appendChild(b);
   } else if (G.paid) {
     const b = document.createElement("button"); b.className = "btn"; b.textContent = "Save";
@@ -271,20 +281,22 @@ addEventListener("mouseup", () => mpan = null);
 /* ---------- prints ---------- */
 function startSelect() { selecting = true; document.body.classList.add("sel"); $("#selbar").classList.add("on"); count(); window.scrollTo({ top: $("#grid").offsetTop - 70, behavior: "smooth" }); }
 function stopSelect() { selecting = false; document.body.classList.remove("sel"); $("#selbar").classList.remove("on"); }
-let LAST = null;
-function toggle(i, c, shift) {
+function toggle(i, c) {
   const f = G.files[i]; if (isVid(f)) return;
-  if (shift && LAST !== null && LAST !== i) {
-    const on = sel.has(G.files[LAST].n), [a, b] = LAST < i ? [LAST, i] : [i, LAST];
-    for (let k = a; k <= b; k++) { const g = G.files[k]; if (isVid(g)) continue; if (on) sel.set(g.n, mode === "open" ? {} : { size: G.prints[0].id, qty: 1 }); else sel.delete(g.n); }
-    document.querySelectorAll(".cell").forEach(x => x.classList.toggle("on", sel.has(G.files[+x.dataset.i].n)));
-    LAST = i; return count();
+  if (mode === "open" && VIEW === "day") {
+    if (MINE.has(f.n)) { MINE.delete(f.n); sel.delete(f.n); c && c.classList.remove("on"); } else { MINE.add(f.n); c && c.classList.add("on"); }
+    saveMine(); return count();
   }
-  LAST = i;
   if (sel.has(f.n)) { sel.delete(f.n); c && c.classList.remove("on"); } else { sel.set(f.n, mode === "open" ? {} : { size: G.prints[0].id, qty: 1 }); c && c.classList.add("on"); }
   count();
 }
 function count() {
+  if (mode === "open" && VIEW === "day") {
+    const n = [...MINE].filter(k => G.files.some(f => f.n === k)).length;
+    $("#selcount").innerHTML = `<b>♥ ${n} photo${n === 1 ? "" : "s"} of you</b><br><span class="small">${n ? "Found them all? See your photos" : FINE ? "Click ♡ on the photos where you are" : "Tap the photos where you are"}</span>`;
+    $("#selgo").textContent = "My photos →"; $("#selgo").disabled = !n; return;
+  }
+  if (mode === "open") $("#selgo").textContent = "Continue";
   if (mode === "open") {
     const n = sel.size, p = openPrice(n, G.tiers, G.extra);
     let hint = FINE ? "click a photo to enlarge" : "⤢ to enlarge";
@@ -292,7 +304,7 @@ function count() {
       let m = n + 1; while (m < n + 10 && openPrice(m, G.tiers, G.extra) === p && !isAllPrice(p)) m++;
       const nx = openPrice(n + 1, G.tiers, G.extra);
       if (m - 1 > n) hint = `Add ${m - 1 - n} more for free`;
-      else if (isAllPrice(p)) hint = "That's the max price: add as many of yours as you like";
+      else if (isAllPrice(p)) hint = n >= MINE.size ? "Best price: all your photos" : `Same price for all ${MINE.size} of yours`;
       else if (nx > p && nx - p <= (G.extra || 0)) hint = `Add 1 more for ${eur(money(nx - p))}`;
     }
     $("#selcount").innerHTML = `<b>${n} selected${n ? " · " + eur(p) : ""}</b><br><span class="small">${hint}</span>`;
@@ -301,7 +313,9 @@ function count() {
 }
 const isAllPrice = p => { const a = (G.tiers || []).find(t => !t.photos); return a && p === a.price; };
 $("#selcancel").onclick = stopSelect;
-$("#selgo").onclick = () => mode === "open" ? openCheckout() : checkout();
+$("#selgo").onclick = () => mode === "open" ? (VIEW === "day" ? goMine() : openCheckout()) : checkout();
+function goMine() { VIEW = "mine"; for (const k of [...sel.keys()]) if (!MINE.has(k)) sel.delete(k); if (!sel.size) MINE.forEach(k => sel.set(k, {})); renderOpen(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+function goDay() { VIEW = "day"; renderOpen(); window.scrollTo({ top: 0, behavior: "smooth" }); }
 
 async function checkout() {
   const countries = (await (await fetch(`/api/g/${id}/print`)).json()).countries;
@@ -380,6 +394,7 @@ function priceLine() {
 }
 function renderOpen() {
   mode = "open";
+  if (!renderOpen.loaded) { renderOpen.loaded = true; try { JSON.parse(localStorage.getItem("vm-mine-" + id) || "[]").forEach(n => { if (G.files.some(f => f.n === n)) MINE.add(n); }); } catch {} }
   const o = G.order;
   document.title = `${G.client} · Verdemare`;
   const head = `<h1>${esc(G.client)}</h1><p class="sub">${esc(G.title)}</p>`;
@@ -399,30 +414,42 @@ function renderOpen() {
     top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${o.photos.length} photo${o.photos.length > 1 ? "s" : ""} · ${eur(o.total)}</strong> — waiting for payment.</p><p class="small">The photos marked ✓ below are in your order.</p><p><strong>Pay now:</strong></p>${payChips(o.total, "Order " + o.id)}
       <p class="small">As soon as I confirm the payment, your photos unlock right here. Keep this link.</p>
       <div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent(`Hi Flavio! Order ${o.id} from ${G.client} ${G.title}: ${o.photos.length} photos, ${o.total}€. How do I pay?`)}">Message me on WhatsApp</a><button class="btn o" id="neworder">Change my order</button></div></div>`;
+  } else if (VIEW === "mine") {
+    const n = MINE.size;
+    top += `<div class="panel"><p class="step">Step 2 of 2</p><p><strong>Your photos (${n}).</strong> Choose the ones you want: all of them, or just a few. ${FINE ? "Click a photo to see it big, click the circle to select or unselect it." : "Tap to select or unselect, ⤢ to see it big."}</p><div class="tiers">${priceLine()}</div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="allmine">All my photos · ${eur(openPrice(n, G.tiers, G.extra))}</button><button class="btn o" id="backday">← Find more of me</button></div></div>`;
   } else {
-    top += `<div class="panel"><p><strong>Find yourself and pick your photos.</strong> ${FINE ? "Click a photo to see it big and zoom in (mouse wheel or double-click). Click the circle to select it; Shift+click selects all the photos in between." : "Tap a photo to select it, ⤢ to see it big and zoom in."} Pick only the photos where you are: I check every order before unlocking it. Online until ${fmtDate(G.expires)}.</p><div class="tiers">${priceLine()}</div></div>`;
+    top += `<div class="panel"><p class="step">Step 1 of 2</p><p><strong>Find yourself.</strong> ${FINE ? "Click ♡ on every photo where you are (click the photo to see it big and zoom in)." : "Tap every photo where you are (⤢ to see it big and zoom in)."} They go into <b>My photos</b>, where you choose what to buy. Online until ${fmtDate(G.expires)}.</p><div class="tiers">${priceLine()}</div></div>`;
   }
-  $("#app").innerHTML = top + gridHTML() + privateLine;
+  const gm = !(o && o.status === "new") && VIEW === "mine" ? MINE : null;
+  $("#app").innerHTML = top + gridHTML(gm) + privateLine;
+  document.body.classList.toggle("day", !(o && o.status === "new") && VIEW === "day");
   bindGrid();
-  const mark = () => document.querySelectorAll(".cell").forEach(c => c.classList.toggle("on", sel.has(G.files[+c.dataset.i].n)));
+  const mark = () => document.querySelectorAll(".cell").forEach(c => c.classList.toggle("on", (document.body.classList.contains("day") ? MINE : sel).has(G.files[+c.dataset.i].n)));
   if (o && o.status === "new") {
     // ordine in attesa: le sue foto hanno un ✓ fisso (non si cliccano), il clic su una foto la apre in grande
     sel.clear(); o.photos.forEach(n => sel.set(n, {})); mark();
     selecting = false; document.body.classList.remove("sel"); document.body.classList.add("ordered"); $("#selbar").classList.remove("on");
     // "Change my order": si riparte dalle foto già scelte; il nuovo ordine sostituisce quello vecchio
-    $("#neworder").onclick = () => { CHANGE = { o: o.id, k: CRED && CRED.k }; G.order = null; document.body.classList.remove("ordered"); renderOpen(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    $("#neworder").onclick = () => { CHANGE = { o: o.id, k: CRED && CRED.k }; G.order = null; o.photos.forEach(n => MINE.add(n)); saveMine(); VIEW = "mine"; document.body.classList.remove("ordered"); renderOpen(); window.scrollTo({ top: 0, behavior: "smooth" }); };
     return;
   }
   document.body.classList.remove("ordered"); mark();
   if (CHANGE) $("#app .panel").insertAdjacentHTML("beforeend", `<p class="small" style="margin-top:10px"><strong>Changing order ${esc(CHANGE.o)}.</strong> Add or remove photos, then Continue: the new order replaces the old one.</p>`);
-  selecting = true; document.body.classList.add("sel"); $("#selbar").classList.add("on"); $("#selcancel").textContent = "Clear"; $("#selcancel").onclick = () => { sel.clear(); document.querySelectorAll(".cell.on").forEach(c => c.classList.remove("on")); count(); }; count();
+  selecting = true; document.body.classList.add("sel"); $("#selbar").classList.add("on");
+  $("#selcancel").hidden = VIEW === "day"; $("#selcancel").textContent = "Clear"; $("#selcancel").onclick = () => { sel.clear(); document.querySelectorAll(".cell.on").forEach(c => c.classList.remove("on")); count(); };
+  if (VIEW === "mine") {
+    $("#allmine").onclick = () => { MINE.forEach(k => sel.set(k, {})); mark(); count(); };
+    $("#backday").onclick = goDay;
+  }
+  count();
 }
-function gridHTML() {
-  return `<div class="grid" id="grid">${G.files.map((f, i) => `
+function gridHTML(only) {
+  return `<div class="grid" id="grid">${G.files.map((f, i) => only && !only.has(f.n) ? "" : `
     <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F("thumb", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>`;
 }
 function bindGrid() {
-  $("#grid").onclick = e => { const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i; if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c, e.shiftKey); open(i); };
+  $("#grid").onclick = e => { const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i; if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c); open(i); };
   $("#grid").onkeydown = e => { if (e.key === "Enter") e.target.closest(".cell")?.click(); };
 }
 function openCheckout() {
