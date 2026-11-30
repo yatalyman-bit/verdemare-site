@@ -189,9 +189,23 @@ content:
         list: true
         fields:
           - { name: title, type: string }
+          - { name: tag, label: "Etichetta (es. Brand, Surf school · Italy)", type: string }
           - { name: dir, label: Cartella delle foto, type: string }
           - { name: cols, label: "Colonne su computer (1-3)", type: number }
           - { name: text, type: text }
+          - { name: film, label: "Film collegato (id, es. sea-child)", type: string }
+      - name: films
+        label: Film (solo FILMS)
+        type: object
+        list: true
+        fields:
+          - { name: id, label: "Id (minuscolo, senza spazi)", type: string }
+          - { name: title, type: string }
+          - { name: subtitle, type: string }
+          - { name: poster, label: Locandina (nome file), type: string }
+          - { name: youtube, label: "Link YouTube (anche non in elenco)", type: string }
+          - { name: text, type: text }
+          - { name: credits, type: string }
   - name: gift
     label: Gift (buono regalo)
     type: file
