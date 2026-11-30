@@ -65,6 +65,7 @@ form.f input,form.f select,form.f textarea{padding:10px;border:1px solid var(--l
 .locked img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 footer{padding:30px 16px;color:var(--muted);font-size:.8rem;text-align:center}
 .prog{height:4px;background:var(--line);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--o);transition:width .2s}
+.due{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.05)}.due b{font-size:1.5rem}
 </style></head>
 <body>
 <header class="top"><img src="/logo-240.png" alt=""><b>VERDEMARE</b></header>
@@ -102,6 +103,7 @@ const canShareFiles = (() => { try { return !!(navigator.canShare && navigator.c
 const fmtDate = s => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 const fmtSize = b => b > 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(b / 1e6)) + " MB";
 const eur = n => n + "€";
+const money = v => (Math.round(v * 100) % 100 ? (+v).toFixed(2) : String(Math.round(v)));
 
 async function load() {
   if (!id) return fail("This link is not complete.");
@@ -123,7 +125,10 @@ function render() {
   let top = `<h1>Hi ${esc(G.client)}</h1><p class="sub">${esc(G.title)}${G.title ? " · " : ""}${count} · available until ${fmtDate(G.expires)}</p>`;
   if (!G.paid) {
     top += `<div class="panel"><p><strong>These are watermarked previews.</strong> Open a photo and pinch (or double-tap) to zoom in and check the details. No need to save the previews: as soon as the balance is paid, your photos unlock here in full quality, ready to save.</p>
-      <div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! I've seen my gallery (" + G.client + "). How do I pay the balance?")}">Pay the balance</a></div></div>`;
+      ${G.due ? `<p class="due"><span>Balance to pay</span><b>${eur(money(G.due))}</b></p><p class="small">Pay with:</p>${payChips()}
+      <p class="small">Paid? Let me know and your photos unlock here, on this same link.</p>
+      <div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! I've paid the balance of " + eur(money(G.due)) + " for my gallery (" + G.client + ") with: ")}">I've paid: tell Flavio</a></div>`
+      : `<div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! I've seen my gallery (" + G.client + "). How do I pay the balance?")}">Pay the balance</a></div>`}</div>`;
   } else {
     top += `<div class="panel">
       ${canShareFiles ? `<div class="row"><button class="btn" id="saveall">Save all photos to my phone</button></div><div id="savebox" class="row"></div>` : ""}

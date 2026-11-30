@@ -7,7 +7,7 @@ export async function onRequestGet({ env, request }) {
   await ensureSchema(env.DB);
   const site = await siteData(env, request.url);
   await cleanup(env, (site.open && site.open.kept_days) || 30);
-  const { results } = await env.DB.prepare("SELECT g.id, g.client, g.title, g.created, g.expires, g.paid, g.ready, g.zip_size, g.files, g.kind, g.pruned, (SELECT COUNT(*) FROM open_orders o WHERE o.gallery = g.id) AS orders FROM galleries g ORDER BY g.created DESC").all();
+  const { results } = await env.DB.prepare("SELECT g.id, g.client, g.title, g.created, g.expires, g.paid, g.due, g.ready, g.zip_size, g.files, g.kind, g.pruned, (SELECT COUNT(*) FROM open_orders o WHERE o.gallery = g.id) AS orders FROM galleries g ORDER BY g.created DESC").all();
   return json((results || []).map(r => ({ ...r, files: undefined, count: JSON.parse(r.files || "[]").length, paid: !!r.paid, ready: !!r.ready, pruned: !!r.pruned })));
 }
 
@@ -21,7 +21,8 @@ export async function onRequestPost({ env, request }) {
   const id = newId(20), now = new Date();
   await ensureSchema(env.DB);
   const listed = kind === "open" && b.listed !== false ? 1 : 0;   // open session: compare nella pagina "Find your photos" del sito
-  await env.DB.prepare("INSERT INTO galleries (id, client, title, created, expires, kind, listed) VALUES (?,?,?,?,?,?,?)")
-    .bind(id, client, title, now.toISOString(), new Date(now.getTime() + days * 864e5).toISOString(), kind, listed).run();
+  const due = kind === "open" ? 0 : Math.max(0, Math.min(1e6, Math.round((+b.due || 0) * 100)));   // saldo in centesimi
+  await env.DB.prepare("INSERT INTO galleries (id, client, title, created, expires, kind, listed, due) VALUES (?,?,?,?,?,?,?,?)")
+    .bind(id, client, title, now.toISOString(), new Date(now.getTime() + days * 864e5).toISOString(), kind, listed, due).run();
   return json({ id });
 }

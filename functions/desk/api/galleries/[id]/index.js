@@ -14,6 +14,7 @@ export async function onRequestPatch({ env, params, request }) {
   let b; try { b = await request.json(); } catch { return json({ error: "JSON non valido." }, 400); }
   const sets = [], vals = [];
   if ("paid" in b) { sets.push("paid = ?"); vals.push(b.paid ? 1 : 0); }
+  if ("due" in b) { sets.push("due = ?"); vals.push(Math.max(0, Math.min(1e6, Math.round((+b.due || 0) * 100)))); }
   if ("listed" in b) { sets.push("listed = ?"); vals.push(b.listed ? 1 : 0); }
   if ("ready" in b) { sets.push("ready = ?"); vals.push(b.ready ? 1 : 0); }
   if ("zip_size" in b) { sets.push("zip_size = ?"); vals.push(Math.max(0, parseInt(b.zip_size) || 0)); }

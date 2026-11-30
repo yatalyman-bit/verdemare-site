@@ -23,6 +23,7 @@ export async function onRequestGet({ env, params, request }) {
   if (g.expired) return json({ error: "This gallery has expired." }, 410);
   return json({
     ...base, paid: !!g.paid,
+    due: g.paid ? 0 : (g.due || 0) / 100, payments: g.paid ? [] : (site.payments || []),
     zip: g.paid ? g.zip_size : 0,
     files: g.files.map(f => ({ n: f.n, t: f.t, w: f.w, h: f.h, z: f.z ? 1 : 0, s: g.paid ? f.s : undefined })),
     prints: site.prints || [], shipping: site.shipping || 0,
