@@ -3,9 +3,6 @@ title: Surf kids
 seo_title: "Surf photos of your kids · private sessions in Peniche"
 description: "Private surf photo sessions for kids in Peniche. You watch from the beach, I'm in the water with them."
 layout: service
-noindex: true          # pagina nascosta: togli questa riga quando ci sono le foto
-build:
-  list: never
 kicker: For parents
 image: hero.jpg
 image_alt: Kid surfing a small wave

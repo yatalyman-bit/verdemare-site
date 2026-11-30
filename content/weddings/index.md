@@ -3,9 +3,6 @@ title: Surf weddings
 seo_title: "Surf wedding & elopement photographer · Portugal"
 description: "Surf weddings and elopements in Portugal: photo and film, in the water and on the beach, by a surf photographer with a background in film."
 layout: service
-noindex: true          # pagina nascosta: togli questa riga quando ci sono le foto
-build:
-  list: never
 kicker: Weddings & elopements · photo and film
 image: hero.jpg
 image_alt: Couple in wedding clothes with surfboards on the beach

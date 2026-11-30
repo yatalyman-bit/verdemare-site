@@ -41,6 +41,16 @@ enableRobotsTXT = true
     parent = "sessions"
     weight = 3
   [[menus.main]]
+    name = "Kids"
+    pageRef = "/kids"
+    parent = "sessions"
+    weight = 4
+  [[menus.main]]
+    name = "Weddings"
+    pageRef = "/weddings"
+    parent = "sessions"
+    weight = 5
+  [[menus.main]]
     name = "Prices"
     pageRef = "/prices"
     weight = 2

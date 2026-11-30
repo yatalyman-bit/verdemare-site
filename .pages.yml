@@ -253,7 +253,7 @@ content:
     path: content/kids/index.md
     fields:
       - { name: title, type: string }
-      - { name: noindex, label: "Nascosta (togli la spunta quando ci sono le foto)", type: boolean }
+      - { name: noindex, label: "Nascosta da Google", type: boolean }
       - { name: kicker, type: string }
       - { name: image, label: Foto principale (nome file), type: string }
       - { name: body, label: Testo iniziale, type: rich-text }
@@ -284,7 +284,7 @@ content:
     path: content/weddings/index.md
     fields:
       - { name: title, type: string }
-      - { name: noindex, label: "Nascosta (togli la spunta quando ci sono le foto)", type: boolean }
+      - { name: noindex, label: "Nascosta da Google", type: boolean }
       - { name: kicker, type: string }
       - { name: image, label: Foto principale (nome file), type: string }
       - { name: body, label: Testo iniziale, type: rich-text }
