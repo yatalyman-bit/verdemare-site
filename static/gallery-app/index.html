@@ -30,6 +30,11 @@ h1{font-family:Norwester,sans-serif;font-weight:400;color:var(--o);font-size:cla
 .cell .chk{display:none;position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.25);box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .cell .zoom{display:none;position:absolute;bottom:6px;right:6px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:15px}
 .sel .cell .chk,.sel .cell .zoom{display:block}
+.fine .sel .cell .chk{width:34px;height:34px;top:8px;left:8px;cursor:pointer;transition:transform .15s}
+.fine .sel .cell .chk:hover{transform:scale(1.12);background:rgba(0,0,0,.45)}
+.fine .sel .cell.on .chk::after{font-size:18px}
+.fine .sel .cell .zoom{opacity:0;transition:opacity .15s}.fine .sel .cell:hover .zoom{opacity:1}
+.fine .cell{cursor:zoom-in}
 .sel .cell.on{outline:4px solid var(--o);outline-offset:-4px}.sel .cell.on .chk{background:var(--o);border-color:var(--o)}
 .sel .cell.on .chk::after{content:"✓";color:#fff;font-weight:700;display:grid;place-items:center;height:100%;font-size:14px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:none;gap:10px;align-items:center;justify-content:space-between;z-index:5}
@@ -98,6 +103,9 @@ const isVid = f => f.t === "v";
 const thumbName = f => isVid(f) ? f.n.replace(/\.[^.]+$/, "") + ".jpg" : f.n.replace(/\.[^.]+$/, "") + ".jpg";
 let G = null, idx = 0, selecting = false, mode = "print";
 const sel = new Map(); // n -> {size, qty}
+// computer (mouse): clic sulla foto = la apre in grande (zoom con rotella/doppio clic), clic sul cerchio = seleziona. Telefono: tocco = seleziona, ⤢ = apre.
+const FINE = matchMedia("(hover: hover) and (pointer: fine)").matches;
+if (FINE) document.documentElement.classList.add("fine");
 
 const canShareFiles = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] })); } catch { return false; } })();
 const fmtDate = s => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -140,7 +148,7 @@ function render() {
     <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F("thumb", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>`;
   $("#grid").onclick = e => {
     const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i;
-    if (selecting && !e.target.closest(".zoom")) return toggle(i, c);
+    if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c);
     open(i);
   };
   $("#grid").onkeydown = e => { if (e.key === "Enter") e.target.closest(".cell")?.click(); };
@@ -183,7 +191,7 @@ function show() {
   if (isVid(f) && G.paid) { m = document.createElement("video"); m.src = F("orig", f.n); m.controls = true; m.playsInline = true; }
   else { m = document.createElement("img"); m.alt = f.n; m.src = G.paid ? F("web", f.n) : F("prev", thumbName(f)); }
   st.prepend(m); resetZ();
-  if (!isVid(f) && !show.hinted) { show.hinted = true; const h = document.createElement("div"); h.className = "zhint"; h.textContent = "Pinch or double-tap to zoom"; st.appendChild(h); setTimeout(() => h.style.opacity = 0, 2200); setTimeout(() => h.remove(), 2800); }
+  if (!isVid(f) && !show.hinted) { show.hinted = true; const h = document.createElement("div"); h.className = "zhint"; h.textContent = FINE ? "Scroll or double-click to zoom" : "Pinch or double-tap to zoom"; st.appendChild(h); setTimeout(() => h.style.opacity = 0, 2200); setTimeout(() => h.remove(), 2800); }
   $("#lbinfo").textContent = `${idx + 1} / ${G.files.length}`;
   const a = $("#lbact"); a.innerHTML = "";
   if (selecting && !isVid(f)) {
@@ -271,7 +279,7 @@ function count() {
     let hint = "⤢ to enlarge";
     if (n) { let m = n + 1; while (m < n + 10 && openPrice(m, G.tiers) === p && !isAllPrice(p)) m++; if (m - 1 > n) hint = `Add ${m - 1 - n} more for free`; else if (isAllPrice(p)) hint = "Price for all your photos: pick as many as you like"; }
     $("#selcount").innerHTML = `<b>${n} selected${n ? " · " + eur(p) : ""}</b><br><span class="small">${hint}</span>`;
-  } else $("#selcount").innerHTML = `<b>${sel.size} selected</b><br><span class="small">⤢ to enlarge</span>`;
+  } else $("#selcount").innerHTML = `<b>${sel.size} selected</b><br><span class="small">${FINE ? "click a photo to enlarge" : "⤢ to enlarge"}</span>`;
   $("#selgo").disabled = !sel.size;
 }
 const isAllPrice = p => { const a = (G.tiers || []).find(t => !t.photos); return a && p === a.price; };
@@ -356,7 +364,7 @@ function renderOpen() {
       <p class="small">As soon as I confirm the payment, your photos unlock right here. Keep this link.</p>
       <div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent(`Hi Flavio! Order ${o.id} from ${G.client} ${G.title}: ${o.photos.length} photos, ${o.total}€. How do I pay?`)}">Message me on WhatsApp</a><button class="btn o" id="neworder">Pick different photos</button></div></div>`;
   } else {
-    top += `<div class="panel"><p><strong>Find yourself and pick your photos.</strong> Tap a photo to select it, ⤢ to see it big. Online until ${fmtDate(G.expires)}.</p><div class="tiers">${priceLine()}</div></div>`;
+    top += `<div class="panel"><p><strong>Find yourself and pick your photos.</strong> ${FINE ? "Click a photo to see it big and zoom in (mouse wheel or double-click). Click the circle to select it." : "Tap a photo to select it, ⤢ to see it big and zoom in."} Online until ${fmtDate(G.expires)}.</p><div class="tiers">${priceLine()}</div></div>`;
   }
   $("#app").innerHTML = top + gridHTML() + privateLine;
   bindGrid();
@@ -368,7 +376,7 @@ function gridHTML() {
     <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F("thumb", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>`;
 }
 function bindGrid() {
-  $("#grid").onclick = e => { const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i; if (selecting && !e.target.closest(".zoom")) return toggle(i, c); open(i); };
+  $("#grid").onclick = e => { const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i; if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c); open(i); };
   $("#grid").onkeydown = e => { if (e.key === "Enter") e.target.closest(".cell")?.click(); };
 }
 function openCheckout() {
