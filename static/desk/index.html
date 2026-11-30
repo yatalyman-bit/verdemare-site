@@ -82,7 +82,7 @@ td .row button{padding:6px 10px;font-size:12px}
       <input type="file" id="fin" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,.mov,.mp4,.jpg,.jpeg,.png" hidden>
       <input type="file" id="din" webkitdirectory hidden>
     </div>
-    <div class="card"><div class="row" style="justify-content:space-between"><strong id="cnt">Nessun file</strong><button class="ghost" id="clear" type="button" hidden>Svuota</button></div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><strong id="cnt">Nessun file</strong><button class="ghost" id="clear" type="button" hidden>Svuota</button></div><span class="note" id="srcdir"></span></div>
     <details class="card" open><summary><strong>Watermark</strong> <span class="note">(come fotowm)</span></summary>
       <div class="set" style="margin-top:10px">
         <label class="full">Testo<input id="s_text"></label>
@@ -209,6 +209,7 @@ function addFiles(list) {
     if (same.has(key)) { dup++; continue; }   // stessa foto scelta due volte: non la aggiungo di nuovo
     same.add(key);
     let name = safe(file.name), b = base(name), ext = name.slice(b.length), i = 2;
+    if (!b.replace(/[_\s.]/g, "")) { b = "foto"; name = b + (ext || ".jpg"); }   // nome vuoto o solo simboli: diamo un nome leggibile
     while (seen.has(b.toLowerCase())) { b = base(safe(file.name)) + "-" + i++; }
     seen.add(b.toLowerCase()); name = b + ext;
     items.push({ file, kind, name, src: file._path || file.webkitRelativePath || file.name });
@@ -221,11 +222,15 @@ function addFiles(list) {
   if (msg.length) alert(msg.join("\n\n"));
 }
 const chosen = () => items.filter(i => !i.off);
+let lastDir = null;
+// cartella da cui arrivano le foto (il browser dà solo il nome, non il percorso completo, e non può aprire Esplora file)
+const srcFolder = () => { if (lastDir && lastDir.name) return lastDir.name; const f = items.find(i => (i.src || "").includes("/")); return f ? f.src.split("/")[0] : ""; };
 function counts() {
   const c = chosen(), p = c.filter(i => i.kind === "p").length, v = c.length - p, off = items.length - c.length;
   $("#cnt").textContent = !items.length ? "Nessun file" : (c.length ? [p && `${p} foto`, v && `${v} video`].filter(Boolean).join(" · ") : "Nessuna selezionata") + (off ? ` · ${off} escluse` : "");
   $("#selinfo").textContent = off ? `${c.length} di ${items.length} selezionate: si pubblicano solo quelle con la spunta.` : `Tutte selezionate. Togli la spunta a quelle da non pubblicare.`;
   $("#selDrop").hidden = !off;
+  const fd = srcFolder(); $("#srcdir").textContent = items.length ? (fd ? `Dalla cartella "${fd}" del tuo computer` : "Scelte una per una dal tuo computer") : ""; 
   $("#saveDir").disabled = !p; $("#publish").disabled = !c.length;
 }
 function refreshList() {
@@ -248,12 +253,11 @@ function refreshList() {
 $("#selAll").onclick = () => { items.forEach(i => i.off = false); refreshList(); };
 $("#selNone").onclick = () => { items.forEach(i => i.off = true); refreshList(); };
 $("#selDrop").onclick = () => { const n = items.filter(i => i.off).length; if (!confirm(`Tolgo dalla lista le ${n} non selezionate?`)) return; items.filter(i => i.off).forEach(i => i.url && URL.revokeObjectURL(i.url)); items = items.filter(i => !i.off); cur = 0; refreshList(); };
-$("#clear").onclick = () => { if (items.length && !confirm(`Tolgo tutte le ${items.length} foto dalla lista? (Le foto sul computer non vengono toccate.)`)) return; items.forEach(i => i.url && URL.revokeObjectURL(i.url)); items = []; cur = 0; lastDir = null; refreshList(); };
+$("#clear").onclick = () => { if (items.length && !confirm(`Svuoto questa lista di ${items.length} foto?\n\nNon si cancella niente dal computer: i file restano dove sono${srcFolder() ? `, nella cartella "${srcFolder()}"` : ""}.`)) return; items.forEach(i => i.url && URL.revokeObjectURL(i.url)); items = []; cur = 0; lastDir = null; refreshList(); };
 $("#pickFiles").onclick = e => { e.stopPropagation(); $("#fin").click(); };
 
 /* Cartella ricordata: con Chrome/Edge Studio tiene il "puntatore" alla cartella della giornata,
    così per sbloccare un ordine prende da solo gli originali. Si salva solo su questo computer. */
-let lastDir = null;
 async function walkDir(dir, prefix = "") {
   const out = [];
   for await (const [nm, h] of dir.entries()) {

@@ -76,7 +76,7 @@ footer{padding:30px 16px;color:var(--muted);font-size:.8rem;text-align:center}
 <header class="top"><img src="/logo-240.png" alt=""><b>VERDEMARE</b></header>
 <main class="wrap" id="app"><p class="msg">Loading your session…</p></main>
 
-<div class="bar" id="selbar"><span id="selcount">0 selected</span><span class="row" style="flex-wrap:nowrap"><button class="btn o" id="selcancel">Cancel</button><button class="btn" id="selgo" disabled>Continue</button></span></div>
+<div class="bar" id="selbar"><span id="selcount">0 selected</span><span class="row" style="flex-wrap:nowrap"><button class="btn o" id="selall" hidden>Select all</button><button class="btn o" id="selcancel">Cancel</button><button class="btn" id="selgo" disabled>Continue</button></span></div>
 
 <div id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <button class="x" id="lbx" aria-label="Close">×</button>
@@ -280,6 +280,7 @@ function count() {
     if (n) { let m = n + 1; while (m < n + 10 && openPrice(m, G.tiers) === p && !isAllPrice(p)) m++; if (m - 1 > n) hint = `Add ${m - 1 - n} more for free`; else if (isAllPrice(p)) hint = "Price for all your photos: pick as many as you like"; }
     $("#selcount").innerHTML = `<b>${n} selected${n ? " · " + eur(p) : ""}</b><br><span class="small">${hint}</span>`;
   } else $("#selcount").innerHTML = `<b>${sel.size} selected</b><br><span class="small">${FINE ? "click a photo to enlarge" : "⤢ to enlarge"}</span>`;
+  if (mode === "open") { const all = G.files.filter(f => !isVid(f)); $("#selall").textContent = all.length && all.every(f => sel.has(f.n)) ? "Deselect all" : "Select all"; }
   $("#selgo").disabled = !sel.size;
 }
 const isAllPrice = p => { const a = (G.tiers || []).find(t => !t.photos); return a && p === a.price; };
@@ -369,6 +370,10 @@ function renderOpen() {
   $("#app").innerHTML = top + gridHTML() + privateLine;
   bindGrid();
   if (o && o.status === "new") { o.photos.forEach(n => sel.set(n, {})); document.querySelectorAll(".cell").forEach(c => { if (sel.has(G.files[+c.dataset.i].n)) c.classList.add("on"); }); $("#neworder").onclick = () => { try { localStorage.removeItem("vm-open-" + id); } catch {} CRED = null; history.replaceState(null, "", location.pathname); G.order = null; sel.clear(); renderOpen(); }; document.body.classList.add("sel"); return; }
+  const sa = $("#selall"); sa.hidden = false;
+  sa.onclick = () => { const all = G.files.filter(f => !isVid(f)); const every = all.every(f => sel.has(f.n));
+    if (every) sel.clear(); else all.forEach(f => sel.set(f.n, {}));
+    document.querySelectorAll(".cell").forEach(c => c.classList.toggle("on", sel.has(G.files[+c.dataset.i].n))); count(); };
   selecting = true; document.body.classList.add("sel"); $("#selbar").classList.add("on"); $("#selcancel").textContent = "Clear"; $("#selcancel").onclick = () => { sel.clear(); document.querySelectorAll(".cell.on").forEach(c => c.classList.remove("on")); count(); }; count();
 }
 function gridHTML() {

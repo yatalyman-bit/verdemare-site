@@ -167,7 +167,8 @@ p{margin:0 0 1em;max-width:62ch}
 /* Find your photos: separato dal menu, con icona e pallino verde quando ci sono sessioni online */
 .fyp{display:none;align-items:center;gap:6px;margin-left:4px;padding:7px 12px;border:1.5px dashed var(--line);border-radius:99px;font-weight:600;font-size:.88rem;text-decoration:none;color:var(--ink);white-space:nowrap;position:relative}
 .fyp:hover,.fyp[aria-current]{border-color:var(--orange);color:var(--orange)}
-.live{width:8px;height:8px;border-radius:50%;background:#2fb35a;box-shadow:0 0 0 3px rgba(47,179,90,.2);display:inline-block}
+.live{width:8px;height:8px;border-radius:50%;background:#2fb35a;box-shadow:0 0 0 0 rgba(47,179,90,.7);display:inline-block;animation:live 1.6s ease-out infinite}
+@keyframes live{0%{box-shadow:0 0 0 0 rgba(47,179,90,.7);opacity:1}50%{opacity:.55}70%{box-shadow:0 0 0 9px rgba(47,179,90,0)}100%{box-shadow:0 0 0 0 rgba(47,179,90,0);opacity:1}}
 .live[hidden]{display:none}
 @media (min-width:760px){.fyp{display:inline-flex}}@media (max-width:1099px){.fyp .t{display:none}.fyp .live{position:absolute;top:2px;right:2px}}
 .burger nav a.m-fyp{background:var(--dark);color:#fff;border-radius:10px;padding:12px 14px;margin:4px 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:0}
