@@ -22,13 +22,13 @@ blocks:
       - In-water angles most crews can't get
       - Small team, quick to move with the conditions
   - title: Hotels & surf houses
-    tag: Content for your website and social media
+    tag: Content for your socials · shot from the water
     image: hotels.jpg
-    text: "Your guests in the water, your spot, the life around the surf. The kind of content that makes people want to book, shot from where the action is."
+    text: "Content for your socials, shot from the water: your guests surfing, your spot, your surf lessons. Price on request."
     bullets:
-      - Guests surfing, from the water
-      - The beach, the lineup, the moments around the session
-      - Short reels for Instagram
+      - Your guests surfing, from inside the water
+      - Your spot and your surf lessons, seen from the lineup
+      - Photos and short reels for Instagram
     link:
       label: "Also: sessions for your guests →"
       url: /partners/

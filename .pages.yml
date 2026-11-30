@@ -81,7 +81,13 @@ content:
     fields:
       - { name: hero_title, label: Titolo, type: string }
       - { name: hero_text, label: Sottotitolo, type: string }
-      - { name: hero_focus_mobile, label: "Foto H1 su telefono: posizione del surfer (0 sinistra – 100 destra)", type: number }
+      - name: hero_images
+        label: "Foto in alto (ne esce una a caso a ogni visita)"
+        type: object
+        list: true
+        fields:
+          - { name: image, label: "Foto orizzontale (nome file, es. hero-01.jpg)", type: string }
+          - { name: focus_mobile, label: "Su telefono: posizione del surfer (0 sinistra – 100 destra)", type: number }
       - name: types
         label: Tipi di sessione
         type: object

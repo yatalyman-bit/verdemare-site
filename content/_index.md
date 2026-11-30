@@ -6,6 +6,14 @@ hero_image: H1.jpg
 hero_anchor_desktop: Center   # Center, Left, Right, Top, Bottom, TopLeft…: quale parte della foto tenere
 hero_anchor_mobile: Center
 hero_focus_mobile: 40          # telefono: dove sta il surfer, da 0 (bordo sinistro) a 100 (bordo destro)
+hero_images:   # la foto in alto cambia a ogni visita, scelta a caso tra queste
+  - { image: hero-01.jpg, focus_mobile: 55 }
+  - { image: hero-02.jpg, focus_mobile: 70 }
+  - { image: hero-05.jpg, focus_mobile: 55 }
+  - { image: hero-07.jpg, focus_mobile: 62 }
+  - { image: hero-08.jpg, focus_mobile: 42 }
+  - { image: hero-09.jpg, focus_mobile: 62 }
+  - { image: hero-10.jpg, focus_mobile: 58 }
 hero_title: Private surf sessions
 hero_text: In-water photo and video in Peniche.
 types:
