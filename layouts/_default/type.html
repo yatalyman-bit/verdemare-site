@@ -73,12 +73,12 @@
     <div class="pv-media">{{ partial "reel.html" . }}</div>
     <p class="small muted" style="margin:0">Choose one of the two:</p>
     <div class="opt">
-      <div class="opt-h"><strong>Edited reel + all clips</strong><span class="pv-price">{{ partial "price.html" (dict "list" $p.video "surfers" $t.surfers "mode" "big") }}</span></div>
+      <div class="opt-h"><strong>Edited reel + all clips · 1 hour</strong><span class="pv-price">{{ partial "price.html" (dict "list" $p.video "surfers" $t.surfers "mode" "big") }}</span></div>
       <p>I edit a reel of about 1 minute{{ if gt $n 1 }} with all of you{{ end }}, ready to post. You also get every clip of your waves.</p>
       <button class="btn btn-o pick" type="button" data-svc="video">Choose reel + clips</button>
     </div>
     <div class="opt">
-      <div class="opt-h"><strong>Clips only, no edit</strong><span class="pv-price">{{ partial "price.html" (dict "list" $p.clips "surfers" $t.surfers "mode" "big") }}</span></div>
+      <div class="opt-h"><strong>Clips only, no edit · 1 hour</strong><span class="pv-price">{{ partial "price.html" (dict "list" $p.clips "surfers" $t.surfers "mode" "big") }}</span></div>
       <p>Every clip of your waves, as filmed. No reel: you edit them yourself.</p>
       <button class="btn btn-o pick" type="button" data-svc="clips">Choose clips only</button>
     </div>
