@@ -5,7 +5,7 @@
   <p>{{ .Params.intro }}</p>
   <p class="muted small">{{ .Params.note }}</p>
   {{ with $d.open.tiers }}{{ $packs := sort (where . "photos" "gt" 0) "photos" }}{{ $all := where . "photos" 0 }}{{ $x := $d.open.extra | default 0 }}
-  <div class="tiers-site">{{ $prev := 1 }}{{ range $packs }}<span><b>{{ if eq .photos 1 }}1 photo{{ else if lt $prev .photos }}{{ $prev }}–{{ .photos }} photos{{ else }}{{ .photos }} photos{{ end }}</b> {{ .price }}€</span>{{ $prev = add .photos 1 }}{{ end }}{{ if $x }}<span><b>Each extra photo</b> +{{ $x }}€</span>{{ end }}{{ range $all }}<span><b>All your photos</b> {{ if $x }}max {{ end }}{{ .price }}€</span>{{ end }}</div>{{ end }}
+  <div class="tiers-site">{{ $prev := 1 }}{{ range $packs }}<span><b>{{ if eq .photos 1 }}1 photo{{ else if and $x (lt $prev .photos) }}{{ $prev }}–{{ .photos }} photos{{ else }}{{ .photos }} photos{{ end }}</b> {{ .price }}€</span>{{ $prev = add .photos 1 }}{{ end }}{{ if $x }}<span><b>Each extra photo</b> +{{ $x }}€</span>{{ end }}{{ range $all }}<span><b>All your photos</b> {{ if $x }}max {{ end }}{{ .price }}€</span>{{ end }}</div>{{ end }}
   <div id="days" class="days" aria-live="polite"><p class="muted">Loading…</p></div>
   <template id="empty"><p>{{ .Params.empty }} <a href="https://instagram.com/{{ $d.instagram }}">@{{ $d.instagram }}</a></p></template>
 </div></section>

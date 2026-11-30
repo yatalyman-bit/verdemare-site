@@ -47,8 +47,8 @@ open:          # OPEN SESSION: vendita delle foto della giornata. Link solo tuo 
   tiers:          # prezzi: photos 0 = tutte le tue foto
     - { photos: 1, price: 10 }
     - { photos: 4, price: 20 }
-    - { photos: 0, price: 35 }
-  extra: 3        # oltre il pacchetto più grande, ogni foto in più costa questo (0 = niente). "photos 0" fa da tetto massimo
+    - { photos: 0, price: 30 }
+  extra: 0        # oltre il pacchetto più grande, ogni foto in più costa questo (0 = niente). "photos 0" fa da tetto massimo
 payments:       # come pagare. url vuoto = solo il nome; quando hai i link mettili qui
   - { name: PayPal, url: "" }
   - { name: Revolut, url: "" }

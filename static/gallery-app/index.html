@@ -365,7 +365,7 @@ function payChips(amount, ref) {
 document.addEventListener("click", e => { const b = e.target.closest("[data-copy]"); if (!b) return; navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy); b.textContent = "copied ✓"; });
 function priceLine() {
   const packs = (G.tiers || []).filter(t => t.photos > 0).sort((a, b) => a.photos - b.photos), all = (G.tiers || []).find(t => !t.photos);
-  const lab = (t, i) => { const prev = i ? packs[i - 1].photos + 1 : 1; return t.photos === 1 ? "1 photo" : prev < t.photos ? `${prev}–${t.photos} photos` : `${t.photos} photos`; };
+  const lab = (t, i) => { const prev = i ? packs[i - 1].photos + 1 : 1; return t.photos === 1 ? "1 photo" : G.extra && prev < t.photos ? `${prev}–${t.photos} photos` : `${t.photos} photos`; };
   return packs.map((t, i) => `<span><b>${lab(t, i)}</b> ${eur(t.price)}</span>`).join("")
     + (G.extra ? `<span><b>Each extra photo</b> +${eur(G.extra)}</span>` : "")
     + (all ? `<span><b>All your photos</b> ${G.extra ? "max " : ""}${eur(all.price)}</span>` : "");
