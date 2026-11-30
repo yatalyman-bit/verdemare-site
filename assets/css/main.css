@@ -234,5 +234,5 @@ p{margin:0 0 1em;max-width:62ch}
 @media (min-width:960px){.gift-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.gift-terms{margin-top:62px}}
 .fyp-top{align-items:center}.fyp-top img{border-radius:12px}
 .reels-top{display:grid;gap:28px}
-@media (min-width:860px){.reels-top{grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start}.reels-top .reels{margin-top:0;grid-template-columns:repeat(auto-fill,minmax(200px,240px))}}
+@media (min-width:860px){.reels-top{grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start}.reels-top .reels{margin-top:0;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 .proj1{align-items:center}.proj1-img img{max-height:560px;width:auto;max-width:100%;margin:0 auto;display:block}
