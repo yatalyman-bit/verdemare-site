@@ -240,3 +240,15 @@ p{margin:0 0 1em;max-width:62ch}
 .hr-cap b{font-family:Norwester,sans-serif;font-size:1.5rem;color:var(--orange);font-weight:400;letter-spacing:.02em}
 .hr-more{color:var(--orange);font-weight:700}
 @media (max-width:859px){.home-reel{background:var(--light);margin:12px -16px 0;padding:32px 16px 36px;border-radius:0}.hr-cap b{font-size:1.9rem}.home-reel .hr-more{display:inline-block;border:2px solid var(--orange);border-radius:99px;padding:10px 20px;margin-top:6px}}
+/* Prenotazione */
+.book-grid{display:grid;gap:32px}.book-grid .quote fieldset{margin-bottom:14px}
+.bk-you label{display:grid;gap:4px;margin:8px 0;font-weight:600;font-size:.9rem}.bk-you input{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.bk-dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bk-sum{background:var(--light)}.bk-dep{border-top:0;color:var(--orange)}.bk-sum .btn{width:100%;margin-top:8px}
+.bk-done{max-width:640px}.bk-st{margin:18px 0}
+.pay-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pay-chip{display:inline-block;padding:10px 16px;border:1.5px solid var(--line);border-radius:99px;text-decoration:none;color:var(--ink);background:#fff}.pay-chip:hover{border-color:var(--orange)}
+.pay-done{background:#e8f5ec;border-radius:10px;padding:12px 14px;font-weight:600}
+.linkbtn{background:none;border:0;padding:0 4px;color:var(--orange);text-decoration:underline;cursor:pointer;font:inherit}
+.hp{position:absolute;left:-9999px}
+@media (min-width:900px){.book-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.bk-sum{position:sticky;top:90px;align-self:start}.bk-done{grid-column:1/-1}}
+.quote .bk-you label{border:0;padding:0;background:none;display:grid;width:100%}.bk-you input{width:100%;box-sizing:border-box}

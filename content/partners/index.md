@@ -7,7 +7,7 @@ build:
 image: P1.jpg
 points:
   - title: Nothing to manage
-    text: "Guests book directly with me on WhatsApp. Your staff only point them to the poster: the QR code takes them to my photos and prices."
+    text: "Guests book and pay the deposit online, directly with me. Your staff only point them to the poster: the QR code takes them to my photos, prices and booking."
   - title: Commission on every paid session
     text: "{commission}, paid monthly, with a list of the bookings."
   - title: One price for everyone

@@ -6,7 +6,7 @@ import { openPrice } from "../../../../lib/openprice.js";
 export async function onRequestGet({ env }) {
   if (!env.DB) return json({ error: "Database non collegato." }, 503);
   await ensureSchema(env.DB);
-  const { results } = await env.DB.prepare("SELECT o.id, o.gallery, o.created, o.photos, o.removed, o.total, o.name, o.contact, o.note, o.status, o.paid, g.client AS gclient, g.title AS gtitle FROM open_orders o LEFT JOIN galleries g ON g.id = o.gallery ORDER BY o.created DESC LIMIT 500").all();
+  const { results } = await env.DB.prepare("SELECT o.id, o.gallery, o.created, o.photos, o.removed, o.total, o.name, o.contact, o.note, o.status, o.paid, o.claimed, o.claimed_how, g.client AS gclient, g.title AS gtitle FROM open_orders o LEFT JOIN galleries g ON g.id = o.gallery ORDER BY o.created DESC LIMIT 500").all();
   return json((results || []).map(r => ({ ...r, photos: JSON.parse(r.photos || "[]"), removed: JSON.parse(r.removed || "[]") })));
 }
 

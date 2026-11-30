@@ -63,12 +63,13 @@ td .row button{padding:6px 10px;font-size:12px}
 @media(max-width:760px){table,thead,tbody,tr,td{display:block}thead{display:none}tr{border-bottom:6px solid var(--bg)}td{border:0;padding:6px 12px}}
 .ophotos{display:flex;flex-wrap:wrap;gap:4px}.ophotos span{position:relative}.ophotos img{width:56px;height:56px;object-fit:cover;border-radius:6px;display:block}.ophotos button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;padding:0;border-radius:50%;font-size:11px;background:#a2361b}
 .log{font-size:12px;color:var(--mut);max-height:120px;overflow:auto;white-space:pre-wrap}
+.pill.claim{background:#fff3c4;color:#7a5b00}
 </style></head>
 <body>
 <div class="top">
   <span class="brand">Verdemare Studio</span>
   <div class="tabs" role="tablist">
-    <button data-t="studio" class="on">Studio</button><button data-t="galleries">Gallery</button><button data-t="orders">Stampe <span id="newo"></span></button><button data-t="open">Open <span id="newop"></span></button>
+    <button data-t="studio" class="on">Studio</button><button data-t="galleries">Gallery</button><button data-t="orders">Stampe <span id="newo"></span></button><button data-t="open">Open <span id="newop"></span></button><button data-t="bookings">Prenotazioni <span id="newbk"></span></button>
   </div>
   <a class="tl" href="voucher.html">🎁 Buono</a><a class="tl" href="social.html">📱 Desk</a><span class="spacer"></span>
 </div>
@@ -102,6 +103,8 @@ td .row button{padding:6px 10px;font-size:12px}
     <div class="card" style="display:grid;gap:10px">
       <strong>Solo watermark</strong>
       <button id="saveDir" type="button" disabled>Salva le foto con watermark</button>
+      <button id="showSaved" type="button" class="ghost" hidden>📂 Dove sono le foto salvate</button>
+      <span class="note" id="savedWhere"></span>
       <p class="note" id="saveNote">Scegli una cartella: le foto vengono salvate lì con lo stesso nome.</p>
     </div>
   </div>
@@ -149,6 +152,13 @@ td .row button{padding:6px 10px;font-size:12px}
   <div id="oplist"><p class="note">Caricamento…</p></div>
 </section>
 
+<!-- ============ PRENOTAZIONI ============ -->
+<section id="t-bookings">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Prenotazioni e buoni</h2><button class="ghost" id="bkrefresh" type="button">Aggiorna</button></div>
+  <p class="note" style="margin-bottom:10px">Arrivano dal sito: chi prenota paga il 50% di acconto, chi compra un buono paga tutto. 1) Quando vedi il pagamento → <b>Acconto ricevuto</b> (o <b>Pagato</b> per i buoni) e scrivigli per scegliere il giorno. 2) Fissato il giorno, mettilo nella data: il cliente lo vede sul suo link. 3) Dopo la sessione → <b>📤 Pubblica la gallery</b>: nome e saldo sono già compilati.</p>
+  <div id="bklist"><p class="note">Caricamento…</p></div>
+</section>
+
 <!-- ============ ORDINI ============ -->
 <section id="t-orders">
   <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Ordini di stampe</h2><button class="ghost" id="orefresh" type="button">Aggiorna</button></div>
@@ -170,6 +180,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   if (b.dataset.t === "galleries") loadGalleries();
   if (b.dataset.t === "orders") loadOrders();
   if (b.dataset.t === "open") loadOpen();
+  if (b.dataset.t === "bookings") loadBookings();
 });
 
 /* ---------- impostazioni (stessi valori di fotowm) ---------- */
@@ -384,6 +395,7 @@ $("#saveDir").onclick = async () => {
   const btn = $("#saveDir"), label = btn.textContent;
   let dir = null;
   if (window.showDirectoryPicker) { try { dir = await showDirectoryPicker({ mode: "readwrite", id: "vd-wm" }); } catch { return; } }
+  const tag = ($("#g_client").value.trim() || "foto").replace(/[^\w-]+/g, "-").slice(0, 40), zipName = `watermark-${tag}-${new Date().toISOString().slice(0, 10)}.zip`;
   btn.disabled = true;
   const outs = [];
   for (let i = 0; i < photos.length; i++) {
@@ -394,9 +406,35 @@ $("#saveDir").onclick = async () => {
     if (dir) { const fh = await dir.getFileHandle(name, { create: true }); const ws = await fh.createWritable(); await ws.write(blob); await ws.close(); }
     else outs.push({ name, input: blob });
   }
-  if (!dir) { const z = await downloadZip(outs).blob(); const a = document.createElement("a"); a.href = URL.createObjectURL(z); a.download = "watermark.zip"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
+  if (dir) { SAVED = { dir, n: photos.length }; try { await idbSet("wm-saved", dir); } catch {} }
+  else SAVED = { zip: zipName, n: photos.length };
+  showSavedInfo();
+  if (!dir) { const z = await downloadZip(outs).blob(); const a = document.createElement("a"); a.href = URL.createObjectURL(z); a.download = zipName; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
   btn.textContent = `Fatto ✓ (${photos.length})`; setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2500);
 };
+
+// Dove sono finite le foto con watermark. Il browser non può aprire Esplora file:
+// con Chrome/Edge si apre la finestra "Apri file" già dentro quella cartella (da lì si possono anche cancellare);
+// con Brave/Firefox sono un .zip nella cartella Download.
+let SAVED = null;
+try { const s = JSON.parse(localStorage.getItem("vd-wm-saved") || "null"); if (s && s.zip) SAVED = s; } catch {}
+function showSavedInfo() {
+  if (!SAVED) return;
+  if (SAVED.zip) { try { localStorage.setItem("vd-wm-saved", JSON.stringify(SAVED)); } catch {} }
+  $("#showSaved").hidden = false;
+  $("#savedWhere").textContent = SAVED.dir ? `Ultime: nella cartella "${SAVED.dir.name}"` : `Ultime: Download → ${SAVED.zip}`;
+}
+$("#showSaved").onclick = async () => {
+  let dir = SAVED && SAVED.dir;
+  if (!dir && window.showOpenFilePicker) { try { dir = await idbGet("wm-saved"); } catch {} }
+  if (dir && window.showOpenFilePicker) {
+    try { await showOpenFilePicker({ startIn: dir, multiple: true }); } catch {}
+    return;
+  }
+  alert(`Le foto con watermark sono nel file ${SAVED && SAVED.zip ? SAVED.zip : "watermark-….zip"}, nella cartella Download.\n\nSu Windows: premi Win+E, a sinistra clicca "Download". Da lì puoi aprirlo o cancellarlo (tasto destro → Elimina).\n\nCon Chrome o Edge invece le salvo in una cartella che scegli tu, e questo pulsante la apre.`);
+};
+showSavedInfo();
+if (!SAVED && window.showOpenFilePicker) idbGet("wm-saved").then(d => { if (d) { SAVED = { dir: d }; showSavedInfo(); } }).catch(() => {});
 
 /* ---------- API ---------- */
 let STOP = false;
@@ -558,7 +596,7 @@ async function loadGalleries() {
     const iso = s => s ? new Date(s).toISOString().slice(0, 10) : "";
     box.innerHTML = `<table><thead><tr><th>Cliente</th><th>Stato</th><th>File</th><th>Scade</th><th></th></tr></thead><tbody>${list.map(g => `
       <tr data-id="${g.id}"><td><a href="${esc(galleryURL(g.id))}" target="_blank" rel="noopener" title="Apri la gallery come la vede il cliente" style="color:inherit"><strong>${esc(g.client)}</strong></a><br><span class="note">${esc(g.title)} · ${d(g.created)}</span><br><button data-a="edit" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica nome e titolo</button>${g.kind === "open" ? `<br><label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-listed ${g.listed ? "checked" : ""}> In "Find your photos"</label>` : ""}</td>
-      <td>${!g.ready ? '<span class="pill w">Incompleta</span>' : g.kind === "open" ? `<span class="pill w">Open session</span><br><span class="note">${g.orders} ordini${g.pruned ? " · solo foto pagate" : ""}</span>` : g.paid ? '<span class="pill y">Pagata</span>' : `<span class="pill n">Da pagare</span><br><button data-a="due" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cambia il saldo">${g.due ? "Saldo " + eur2(g.due / 100) : "Metti il saldo"}</button>`}</td>
+      <td>${g.claimed && !g.paid ? `<span class="pill claim">💶 Dice di aver pagato${g.claimed_how ? " (" + esc(g.claimed_how) + ")" : ""}</span><br>` : ""}${!g.ready ? '<span class="pill w">Incompleta</span>' : g.kind === "open" ? `<span class="pill w">Open session</span><br><span class="note">${g.orders} ordini${g.pruned ? " · solo foto pagate" : ""}</span>` : g.paid ? '<span class="pill y">Pagata</span>' : `<span class="pill n">Da pagare</span><br><button data-a="due" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cambia il saldo">${g.due ? "Saldo " + eur2(g.due / 100) : "Metti il saldo"}</button>`}</td>
       <td>${g.count} file${use && use.by[g.id] ? `<br><strong>${mb(use.by[g.id])}</strong>` : ""}</td><td><input type="date" data-exp value="${iso(g.expires)}" min="${iso(new Date().toISOString())}" style="max-width:150px" aria-label="Scadenza"><br><span class="note">cambia la data per allungare o accorciare</span></td>
       <td><div class="row">
         ${g.kind === "open" ? "" : `<button data-a="paid" ${g.paid ? 'class="ghost"' : ""}>${g.paid ? "Segna non pagata" : "Segna pagata"}</button>`}
@@ -605,7 +643,7 @@ async function loadOpen() {
       <tr data-id="${esc(o.id)}"><td><strong>${esc(o.id)}</strong><br><span class="note">${d(o.created)} · ${esc(o.gclient || "gallery eliminata")} ${esc(o.gtitle || "")}</span><br><strong>${o.photos.length} foto · ${o.total}€</strong><br><button type="button" class="ghost" data-price style="margin-top:4px;font-size:12px;padding:4px 8px">Cambia prezzo</button>${o.removed && o.removed.length && o.status !== "paid" ? `<br><button type="button" class="ghost" data-restore style="margin-top:4px;font-size:12px;padding:4px 8px">↩ Rimetti ${o.removed.length === 1 ? "la foto tolta" : `le ${o.removed.length} foto tolte`}</button>` : ""}</td>
       <td><div class="ophotos">${o.photos.map(n => `<span><img loading="lazy" src="/api/g/${esc(o.gallery)}/f/thumb/${encodeURIComponent(n.replace(/\.[^.]+$/, "") + ".jpg")}" alt="${esc(n)}" title="${esc(n)}" onerror="this.outerHTML='<span class=note style=display:block;width:56px;font-size:10px;word-break:break-all>'+this.alt+'</span>'">${o.status === "new" ? `<button type="button" data-rm="${esc(n)}" title="Togli questa foto">✕</button>` : ""}</span>`).join("")}</div></td>
       <td>${esc(o.name)}<br><span class="note">${esc(o.contact)}</span>${o.note ? `<br><em>${esc(o.note)}</em>` : ""}</td>
-      <td>${o.status === "new" ? `<button type="button" data-up>📤 Carica le foto e sblocca</button><br><button type="button" class="ghost" data-st="cancelled" style="margin-top:6px">Annulla</button>`
+      <td>${o.status === "new" && o.claimed ? `<span class="pill claim">💶 Dice di aver pagato${o.claimed_how ? " (" + esc(o.claimed_how) + ")" : ""}</span><br>` : ""}${o.status === "new" ? `<button type="button" data-up>📤 Carica le foto e sblocca</button><br><button type="button" class="ghost" data-st="cancelled" style="margin-top:6px">Annulla</button>`
           : o.status === "paid" ? `<span class="pill y">Pagato</span><br><span class="note">${d(o.paid)}</span><br><button type="button" class="ghost" data-up style="margin-top:6px">Ricarica le foto</button><br><button type="button" class="ghost" data-st="new" style="margin-top:6px">Segna da pagare</button>`
           : `<span class="pill n">Annullato</span><br><button type="button" class="ghost" data-st="new" style="margin-top:6px">Riapri</button>`}<br><button type="button" class="ghost" data-names style="margin-top:6px;font-size:12px;padding:6px 10px">Copia i nomi dei file</button><div class="note" data-msg></div></td></tr>`).join("")}</tbody></table>
       <input type="file" id="opdir" webkitdirectory hidden>`;
@@ -700,7 +738,7 @@ async function loadOrders() {
       <td>${o.items.map(i => `${i.qty}× ${esc(i.label)} · ${esc(i.photo)}${o.gallery ? ` <a href="/api/g/${esc(o.gallery)}/f/orig/${encodeURIComponent(i.photo)}?dl=1">⬇</a>` : ""}`).join("<br>")}</td>
       <td>${esc(o.name)}<br>${esc(o.address).replace(/\n/g, "<br>")}<br>${esc(o.country)}<br><span class="note">${esc(o.email)} ${esc(o.phone)}</span>${o.note ? `<br><em>${esc(o.note)}</em>` : ""}
         ${o.phone ? `<br><a href="https://wa.me/${esc(o.phone.replace(/[^0-9]/g, ""))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${o.email ? ` · <a href="mailto:${esc(o.email)}?subject=${encodeURIComponent("Your Verdemare prints – order " + o.id)}">Email</a>` : ""}</td>
-      <td><select data-s>${Object.entries(ST).map(([k, v]) => `<option value="${k}"${k === o.status ? " selected" : ""}>${v}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table>
+      <td>${o.status === "new" && o.claimed ? `<span class="pill claim">💶 Dice di aver pagato${o.claimed_how ? " (" + esc(o.claimed_how) + ")" : ""}</span><br>` : ""}<select data-s>${Object.entries(ST).map(([k, v]) => `<option value="${k}"${k === o.status ? " selected" : ""}>${v}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table>
       <p class="note" style="margin-top:8px">⬇ scarica l'originale (funziona se la gallery è segnata pagata). Saal Digital: 20×30 ≈ 1,63€, 30×45 ≈ 3,70€ + spedizione 5,99€.</p>`;
     box.querySelectorAll("select[data-s]").forEach(s => s.onchange = async () => {
       try { await api("orders/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: s.closest("tr").dataset.id, status: s.value }) }); } catch (e) { alert(e.message); }
@@ -709,6 +747,47 @@ async function loadOrders() {
   } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
 }
 $("#orefresh").onclick = loadOrders;
+
+/* ---------- PRENOTAZIONI (dal sito, con acconto) e BUONI ---------- */
+const BST = { new: "Da confermare", confirmed: "Confermata", done: "Fatta", cancelled: "Annullata" };
+const waNum = c => { const n = String(c || "").replace(/[^0-9+]/g, ""); return /^\+?\d{8,15}$/.test(n) ? n.replace(/^\+/, "") : ""; };
+async function loadBookings() {
+  const box = $("#bklist");
+  try {
+    const list = await api("bookings/");
+    const nw = list.filter(b => b.status === "new").length; $("#newbk").textContent = nw ? `(${nw})` : "";
+    if (!list.length) { box.innerHTML = `<p class="note">Nessuna prenotazione dal sito per ora.</p>`; return; }
+    box.innerHTML = `<table><thead><tr><th>Chi</th><th>Cosa</th><th>Pagamento</th><th>Stato</th></tr></thead><tbody>${list.map(b => {
+      const dta = b.data || {}, gift = b.kind === "gift", num = waNum(b.contact), mail = /@/.test(b.contact || "");
+      const contact = num ? `<a href="https://wa.me/${num}" target="_blank" rel="noopener">WhatsApp ${esc(b.contact)}</a>` : mail ? `<a href="mailto:${esc(b.contact)}">${esc(b.contact)}</a>` : esc(b.contact);
+      return `<tr data-id="${esc(b.id)}">
+      <td><strong>${esc(b.name)}</strong> ${gift ? '<span class="pill w">🎁 Buono</span>' : ""}<br><span class="note">${esc(b.id)} · ${d(b.created)}</span><br>${contact}${b.via ? `<br><span class="note">via ${esc(b.via)}</span>` : ""}</td>
+      <td>${esc(dta.group || "")} · ${(dta.lines || []).map(l => esc(l[0])).join("<br>")}${gift ? `<br>Per <strong>${esc(dta.to || "")}</strong>${dta.msg ? `<br><em>“${esc(dta.msg)}”</em>` : ""}` : ""}${b.dates ? `<br><span class="note">In zona: ${esc(b.dates)}</span>` : ""}${b.note ? `<br><em>${esc(b.note)}</em>` : ""}</td>
+      <td><strong>${b.total}€</strong>${gift ? "" : `<br><span class="note">acconto ${b.pay}€ · saldo ${b.total - b.pay}€</span>`}${b.claimed && b.status === "new" ? `<br><span class="pill claim">💶 Dice di aver pagato${b.claimed_how ? " (" + esc(b.claimed_how) + ")" : ""}</span>` : ""}</td>
+      <td><select data-bs>${Object.entries(BST).map(([k, v]) => `<option value="${k}"${k === b.status ? " selected" : ""}>${gift && k === "confirmed" ? "Pagato" : gift && k === "done" ? "Buono inviato" : v}</option>`).join("")}</select>
+        ${gift ? `<br><a href="voucher.html?${new URLSearchParams({ to: dta.to || "", from: b.name || "", type: dta.group || "", svc: dta.svc || "", msg: dta.msg || "" })}" target="_blank" rel="noopener"><button type="button" class="ghost" style="margin-top:6px">🎁 Crea il buono</button></a>`
+          : `<br><label class="note" style="display:block;margin-top:6px">Giorno <input type="date" data-day value="${esc(b.day || "")}" style="max-width:150px"></label><button type="button" class="ghost" data-pubg style="margin-top:6px">📤 Pubblica la gallery</button>`}
+        <br><button type="button" class="ghost" data-bdel style="margin-top:6px">Elimina</button></td></tr>`; }).join("")}</tbody></table>`;
+    const patch = async (id, body) => { try { await api("bookings/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, ...body }) }); } catch (e) { alert(e.message); } loadBookings(); };
+    box.querySelectorAll("select[data-bs]").forEach(s => s.onchange = () => patch(s.closest("tr").dataset.id, { status: s.value }));
+    box.querySelectorAll("input[data-day]").forEach(i => i.onchange = () => patch(i.closest("tr").dataset.id, { day: i.value, ...(i.value ? { status: "confirmed" } : {}) }));
+    box.querySelectorAll("button[data-bdel]").forEach(bt => bt.onclick = async () => {
+      const id = bt.closest("tr").dataset.id; if (!confirm(`Eliminare la prenotazione ${id}? Non si può annullare.`)) return;
+      try { await api("bookings/?id=" + encodeURIComponent(id), { method: "DELETE" }); } catch (e) { alert(e.message); } loadBookings();
+    });
+    box.querySelectorAll("button[data-pubg]").forEach(bt => bt.onclick = () => {
+      const b = list.find(x => x.id === bt.closest("tr").dataset.id);
+      document.querySelector('.tabs button[data-t="studio"]').click();
+      $("#g_kind").value = "private"; $("#g_kind").onchange && $("#g_kind").onchange();
+      $("#g_client").value = b.name; $("#g_title").value = (b.data && b.data.group ? b.data.group + " session" : "") + (b.day ? " · " + b.day : "");
+      $("#g_paid").value = "0"; $("#g_paid").dispatchEvent(new Event("change"));
+      $("#g_due").value = String(b.total - b.pay);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
+}
+$("#bkrefresh").onclick = loadBookings;
+api("bookings/").then(l => { const n = l.filter(b => b.status === "new").length; $("#newbk").textContent = n ? `(${n})` : ""; }).catch(() => {});
 api("orders/").then(l => { const n = l.filter(o => o.status === "new").length; $("#newo").textContent = n ? `(${n})` : ""; }).catch(() => {});
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>

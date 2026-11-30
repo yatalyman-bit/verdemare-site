@@ -73,6 +73,11 @@ function draw(){
   document.title="Voucher "+$("code").value+" "+($("to").value||"");
 }
 $("date").value=new Date().toISOString().slice(0,10); $("code").value=code();
+// arrivando da Studio → Prenotazioni (buono comprato sul sito): campi già compilati
+(()=>{const q=new URLSearchParams(location.search);["to","from","msg"].forEach(k=>{if(q.has(k))$(k).value=q.get(k)});
+ const pick=(id,v)=>{if(!v)return;const o=[...$(id).options].find(o=>o.text.toLowerCase().startsWith(v.toLowerCase()));if(o)$(id).value=o.text};
+ pick("type",q.get("type"));pick("svc",{photo:"Photo session",shoot:"Photo session",video:"Video session +",clips:"Video session, clips"}[q.get("svc")]);
+ if(q.get("svc")==="shoot"){const o=[...$("svc").options].find(o=>/lifestyle/i.test(o.text));if(!o){const n=new Option("Surf + lifestyle shoot · 1h30");$("svc").add(n,0);$("svc").value=n.text}}})();
 $("new").onclick=()=>{$("code").value=code();draw()};
 document.querySelectorAll("input,select,textarea").forEach(e=>e.addEventListener("input",draw)); draw();
 </script>

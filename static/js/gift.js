@@ -1,33 +1,33 @@
-// Pagina Gift: scegli la sessione, vedi il prezzo e paghi subito (PayPal/Wise con l'importo già scritto),
-// poi mandi i dettagli su WhatsApp e Flavio prepara il buono in PDF (Studio → Buono).
+// Pagina Gift: scegli la sessione, vedi il prezzo, compri e paghi subito (PayPal/Wise con l'importo già scritto).
+// L'ordine arriva a Studio → Prenotazioni; Flavio controlla il pagamento e manda il buono in PDF (Studio → Buono).
 (() => {
   const f = document.getElementById("giftf"); if (!f) return;
-  const D = JSON.parse(document.getElementById("g-data").textContent), P = D.prices;
+  const D = JSON.parse(document.getElementById("g-data").textContent), P = D.prices, $ = s => document.querySelector(s);
   const names = { photo: "Surf photos · 1 hour", shoot: "Surf + lifestyle shoot · 1h30", video: "Video: edited reel + all clips · 1 hour", clips: "Video: clips only · 1 hour" };
   const type = n => n == 1 ? "Solo" : n == 2 ? "Couple" : "Friends";
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const price = (k, n) => k === "shoot" ? P.photo[n - 1] + P.shoot : P[k][n - 1];
-  function href(p, amt, ref) {
-    let u = /^https?:/.test(p.url) ? p.url : "https://" + p.url;
-    if (/paypal\.(me|com\/paypalme)/i.test(u)) return u.replace(/[?#].*$/, "").replace(/\/+$/, "") + "/" + amt + "EUR";
-    if (/wise\.com/i.test(u)) return u + (u.includes("?") ? "&" : "?") + "amount=" + amt + "&currency=EUR&description=" + encodeURIComponent(ref);
-    return u;
-  }
   function draw() {
-    const n = +f.n.value, k = f.k.value, tot = price(k, n), to = f.to.value.trim(), from = f.from.value.trim();
-    document.getElementById("gsum").textContent = `${type(n)} · ${names[k]}`;
-    document.getElementById("gtot").textContent = tot + "€";
-    const ok = to && from, ref = `Gift voucher for ${to || "…"}`;
-    const pays = (D.payments || []).filter(p => p.url);
-    const wa = `https://wa.me/${D.whatsapp}?text=` + encodeURIComponent(`Hi Flavio! I've paid ${tot}€ for a gift voucher.\n\nFor: ${to}\nFrom: ${from}\nSession: ${type(n)} · ${names[k]}${f.msg.value.trim() ? `\nMessage: ${f.msg.value.trim()}` : ""}\n\nPaid with: `);
-    document.getElementById("gpay").innerHTML = !ok
-      ? `<p class="muted small">Add their name and yours to see how to pay.</p>`
-      : `<p><strong>1. Pay ${tot}€</strong></p><div class="chips">${pays.map(p => `<a class="chip" href="${esc(href(p, tot, ref))}" target="_blank" rel="noopener"><b>${esc(p.name)}</b> · ${/revolut/i.test(p.url) ? "enter " : ""}${tot}€</a>`).join("")}</div>
-         <p class="muted small">In the payment note write: <b>${esc(ref)}</b></p>
-         <p style="margin-top:14px"><strong>2. Send me the details</strong></p>
-         <a class="btn" href="${wa}">I've paid: send on WhatsApp</a>
-         <p class="muted small">I check the payment and send you the voucher as a PDF, the same day.</p>`;
+    const n = +f.n.value, k = f.k.value;
+    $("#gsum").textContent = `${type(n)} · ${names[k]}`;
+    $("#gtot").textContent = price(k, n) + "€";
   }
-  f.addEventListener("input", draw); f.addEventListener("change", draw); f.addEventListener("submit", e => e.preventDefault());
-  draw();
+  f.addEventListener("input", draw); f.addEventListener("change", draw); f.addEventListener("submit", e => e.preventDefault()); draw();
+  $("#ggo").onclick = async () => {
+    const fd = Object.fromEntries(new FormData(f)), err = $("#gerr"); err.textContent = "";
+    if (!fd.to.trim() || !fd.from.trim() || fd.contact.trim().length < 5) { err.textContent = "Please add their name, your name and your email or WhatsApp."; return; }
+    $("#ggo").disabled = true;
+    try {
+      const r = await fetch("/api/booking", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ kind: "gift", n: fd.n, svc: fd.k, to: fd.to, name: fd.from, contact: fd.contact, msg: fd.msg, website: fd.website }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { err.textContent = j.error || "Something went wrong. Please try again."; $("#ggo").disabled = false; return; }
+      f.querySelectorAll("input,select").forEach(x => x.disabled = true); $("#ggo").hidden = true;
+      vmPay.render($("#gpay"), {
+        payments: D.payments, amount: j.total, ref: `Gift ${j.id} for ${fd.to.trim()}`,
+        done: `Thanks! I check the payment and send you the voucher for ${fd.to.trim()} as a PDF, the same day.`,
+        claim: async how => { const c = await fetch(`/api/booking/${j.id}?k=${j.k}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ how }) }); if (!c.ok) throw 0; },
+      });
+      $("#gpay").scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch { err.textContent = "Connection problem. Please try again."; $("#ggo").disabled = false; }
+  };
 })();

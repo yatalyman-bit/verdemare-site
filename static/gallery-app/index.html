@@ -78,6 +78,7 @@ footer{padding:30px 16px;color:var(--muted);font-size:.8rem;text-align:center}
 .chip.pay{text-decoration:none}.chip.pay b{font-weight:700}
 .linkbtn{background:none;border:0;padding:0 4px;color:var(--o);text-decoration:underline;cursor:pointer;font:inherit}
 [hidden]{display:none!important}
+.paid-ok{background:#e8f5ec;border-radius:10px;padding:12px 14px;font-weight:600;margin:10px 0}.claimbox{margin-top:12px}
 </style></head>
 <body>
 <header class="top"><img src="/logo-240.png" alt=""><b>VERDEMARE</b></header>
@@ -145,8 +146,7 @@ function render() {
   if (!G.paid) {
     top += `<div class="panel"><p><strong>These are watermarked previews.</strong> Open a photo and pinch (or double-tap) to zoom in and check the details. No need to save the previews: as soon as the balance is paid, your photos unlock here in full quality, ready to save.</p>
       ${G.due ? `<p class="due"><span>Balance to pay</span><b>${eur(money(G.due))}</b></p><p><strong>Pay now:</strong></p>${payChips(G.due, "Verdemare · " + G.client)}
-      <p class="small">Paid? Let me know and your photos unlock here, on this same link.</p>
-      <div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! I've paid the balance of " + eur(money(G.due)) + " for my gallery (" + G.client + ") with: ")}">I've paid: tell Flavio</a></div>`
+      ${claimBox("balance", {}, "Thanks! I'm checking the payment: your photos unlock here, on this same link, as soon as I see it.", G.claimed)}`
       : `<div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! I've seen my gallery (" + G.client + "). How do I pay the balance?")}">Pay the balance</a></div>`}</div>`;
   } else {
     top += `<div class="panel">
@@ -339,7 +339,7 @@ async function checkout() {
         <label>Country<select name="country" required><option value="">Choose…</option>${countries.map(c => `<option>${c}</option>`).join("")}</select></label>
         <label>Note (optional)<input name="note"></label>
         <input class="hp" name="website" tabindex="-1" autocomplete="off">
-        <p class="small">Email or phone is needed so I can send you payment details. Your address is only used for this shipment and deleted afterwards.</p>
+        <p class="small">Email or phone is needed so I can update you on your order. Your address is only used for this shipment and deleted afterwards.</p>
         <div class="row"><button class="btn" type="submit">Send order</button><button class="btn o" type="button" id="coback">Back</button></div>
         <p class="small" id="coerr" style="color:#a2361b"></p>
       </form>`;
@@ -357,9 +357,10 @@ async function checkout() {
       const r = await fetch(`/api/g/${id}/print`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...fd, items: [...sel.entries()].map(([photo, v]) => ({ photo, size: v.size, qty: v.qty })) }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { $("#coerr").textContent = j.error || "Something went wrong. Please try again."; return; }
-      const lines = j.items.map(i => `${i.qty}× ${i.label} – ${i.photo}`).join("\n");
-      const wa = `https://wa.me/${G.whatsapp}?text=${encodeURIComponent(`Hi Flavio! I've just ordered prints (order ${j.id}):\n${lines}\nTotal ${j.total}€`)}`;
-      $("#cobox").innerHTML = `<h2>Order sent ✓</h2><p>Order <strong>${esc(j.id)}</strong> · total <strong>${eur(j.total)}</strong>.</p><p>I'll send you the payment details, then your prints go to the lab and ship to your door.</p><div class="row"><a class="btn" href="${wa}">Let me know on WhatsApp</a><button class="btn o" id="codone">Back to the photos</button></div>`;
+      $("#cobox").innerHTML = `<h2>Order sent ✓</h2><p>Order <strong>${esc(j.id)}</strong> · total <strong>${eur(j.total)}</strong> (shipping included).</p>
+        <p><strong>Pay now:</strong></p>${payChips(j.total, "Prints " + j.id)}
+        ${claimBox("print", { id: j.id }, "Thanks! As soon as I see the payment, your prints go to the lab and ship to your door.")}
+        <div class="row" style="margin-top:12px"><button class="btn o" id="codone">Back to the photos</button></div>`;
       sel.clear(); stopSelect(); document.querySelectorAll(".cell.on").forEach(c => c.classList.remove("on"));
       $("#codone").onclick = closeCo;
     };
@@ -384,6 +385,22 @@ function payChips(amount, ref) {
     : `<span class="chip" title="${esc(p.note || "")}">${esc(p.name)}${p.note ? ` <small>(${esc(p.note)})</small>` : ""}</span>`).join("");
   return `<div class="chips">${chips}</div>${ref && ps.some(p => p.url) ? `<p class="small">In the payment note write: <b>${esc(ref)}</b> <button type="button" class="linkbtn" data-copy="${esc(ref)}">copy</button></p>` : ""}`;
 }
+// "I've paid": avvisa Flavio (Studio + notifica), che controlla il pagamento e sblocca.
+let LASTHOW = "";
+document.addEventListener("click", e => { const a = e.target.closest("a.chip.pay"); if (a) LASTHOW = a.querySelector("b") ? a.querySelector("b").textContent : ""; });
+function claimBox(what, extra, done, claimed) {
+  if (claimed) return `<p class="paid-ok">✓ ${esc(done)}</p>`;
+  return `<div class="claimbox"><p><strong>Paid? Let me know</strong></p><button type="button" class="btn" data-claim="${what}" data-extra="${esc(JSON.stringify(extra || {}))}" data-done="${esc(done)}">I've paid</button> <span class="small" data-cst></span></div>`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-claim]"); if (!b) return;
+  b.disabled = true; const st = b.parentElement.querySelector("[data-cst]"); st.textContent = "Sending…";
+  try {
+    const r = await fetch(`/api/g/${id}/claim`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ what: b.dataset.claim, how: LASTHOW, ...JSON.parse(b.dataset.extra || "{}") }) });
+    if (!r.ok) throw 0;
+    b.closest(".claimbox").outerHTML = `<p class="paid-ok">✓ ${esc(b.dataset.done)}</p>`;
+  } catch { b.disabled = false; st.textContent = "Something went wrong, please try again."; }
+});
 document.addEventListener("click", e => { const b = e.target.closest("[data-copy]"); if (!b) return; navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy); b.textContent = "copied ✓"; });
 function priceLine() {
   const packs = (G.tiers || []).filter(t => t.photos > 0).sort((a, b) => a.photos - b.photos), all = (G.tiers || []).find(t => !t.photos);
@@ -412,8 +429,8 @@ function renderOpen() {
   let top = head;
   if (o && o.status === "new") {
     top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${o.photos.length} photo${o.photos.length > 1 ? "s" : ""} · ${eur(o.total)}</strong> — waiting for payment.</p><p class="small">The photos marked ✓ below are in your order.</p><p><strong>Pay now:</strong></p>${payChips(o.total, "Order " + o.id)}
-      <p class="small">As soon as I confirm the payment, your photos unlock right here. Keep this link.</p>
-      <div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent(`Hi Flavio! Order ${o.id} from ${G.client} ${G.title}: ${o.photos.length} photos, ${o.total}€. How do I pay?`)}">Message me on WhatsApp</a><button class="btn o" id="neworder">Change my order</button></div></div>`;
+      ${claimBox("order", { o: o.id, k: CRED && CRED.k }, "Thanks! I'm checking the payment: your photos unlock right here as soon as I see it. Keep this link.", o.claimed)}
+      <div class="row" style="margin-top:10px"><button class="btn o" id="neworder">Change my order</button></div></div>`;
   } else if (VIEW === "mine") {
     const n = MINE.size;
     top += `<div class="panel"><p class="step">Step 2 of 2</p><p><strong>Your photos (${n}).</strong> Choose the ones you want: all of them, or just a few. ${FINE ? "Click a photo to see it big, click the circle to select or unselect it." : "Tap to select or unselect, ⤢ to see it big."}</p><div class="tiers">${priceLine()}</div>
@@ -476,12 +493,12 @@ function openCheckout() {
     CHANGE = null; CRED = { o: j.id, k: j.k }; try { localStorage.setItem("vm-open-" + id, JSON.stringify(CRED)); } catch {}
     const link = `${location.origin}/g/${id}#o=${j.id}&k=${j.k}`;
     history.replaceState(null, "", `#o=${j.id}&k=${j.k}`);
-    const wa = `https://wa.me/${G.whatsapp}?text=${encodeURIComponent(`Hi Flavio! I've ordered ${j.count} photos from ${G.client} ${G.title} (order ${j.id}, ${j.total}€).`)}`;
     $("#cobox").innerHTML = `<h2>Order sent ✓</h2><p>Order <strong>${esc(j.id)}</strong> · ${j.count} photos · <strong>${eur(j.total)}</strong></p>
       <p><strong>Pay now:</strong></p>${payChips(j.total, "Order " + j.id)}
-      <p>As soon as I confirm the payment, your photos unlock at this link. <strong>Save it</strong> (it works on any device):</p>
+      ${claimBox("order", { o: j.id, k: j.k }, "Thanks! I'm checking the payment: your photos unlock at your link as soon as I see it.")}
+      <p style="margin-top:14px">Your photos unlock at this link. <strong>Save it</strong> (it works on any device):</p>
       <input readonly value="${esc(link)}" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px">
-      <div class="row" style="margin-top:12px"><button class="btn o" id="cpl">Copy link</button><a class="btn" href="${wa}">Tell me on WhatsApp</a>${G.instagram ? `<a class="btn o" href="https://ig.me/m/${esc(G.instagram)}" target="_blank" rel="noopener">or on Instagram</a>` : ""}</div>`;
+      <div class="row" style="margin-top:12px"><button class="btn o" id="cpl">Copy link</button></div>`;
     $("#cpl").onclick = ev => { navigator.clipboard && navigator.clipboard.writeText(link); ev.target.textContent = "Copied ✓"; };
     selecting = false; $("#selbar").classList.remove("on");
     const again = await (await fetch(`/api/g/${id}` + credQ())).json(); G.order = again.order;

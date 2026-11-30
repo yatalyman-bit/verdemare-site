@@ -11,5 +11,5 @@ sub: Private surf photo & video sessions in Peniche. Just you, or a group of up 
 steps:
   - Scan the code
   - Choose photo or video
-  - Book on WhatsApp. We pick the best day from the forecast
+  - Book online with a 50% deposit. We pick the best day from the forecast
 ---

@@ -23,13 +23,18 @@
     <label>Session<select name="k"><option value="photo">Surf photos · 1 hour</option><option value="shoot">Surf + lifestyle shoot · 1h30</option><option value="video">Video: edited reel + all clips · 1 hour</option><option value="clips">Video: clips only · 1 hour</option></select></label>
     <label>Their name<input name="to" required placeholder="Who is it for?" autocomplete="off"></label>
     <label>Your name<input name="from" required autocomplete="name"></label>
+    <label class="wide">Your email or WhatsApp (I send you the voucher here)<input name="contact" required autocomplete="email" placeholder="you@email.com or +351…"></label>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <label class="wide">Message on the voucher (optional)<input name="msg" maxlength="140" placeholder="Happy birthday, see you in the water!"></label>
     <div class="gift-tot wide"><span id="gsum"></span><b id="gtot"></b></div>
+    <button type="button" class="btn wide" id="ggo">Buy the voucher</button>
+    <p class="small wide" id="gerr" style="color:#a2361b"></p>
     <div class="wide" id="gpay"></div>
   </form></div>
   <aside class="gift-terms"><h3>Good to know</h3><ul class="list">{{ range .Params.terms }}<li>{{ . }}</li>{{ end }}</ul></aside>
-  <script type="application/json" id="g-data">{{ dict "prices" site.Data.site.prices "payments" site.Data.site.payments "whatsapp" site.Data.site.whatsapp | jsonify | safeJS }}</script>
+  <script type="application/json" id="g-data">{{ dict "prices" site.Data.site.prices "payments" site.Data.site.payments | jsonify | safeJS }}</script>
 </div></section>
 <section class="sec dark"><div class="wrap"><h2>Ready to make someone's day?</h2><p>Choose the session, pay, and the voucher is in your inbox the same day.</p><a class="btn" href="#buy">Buy a gift voucher</a></div></section>
+<script src="/js/pay.js" defer></script>
 <script src="/js/gift.js" defer></script>
 {{ end }}

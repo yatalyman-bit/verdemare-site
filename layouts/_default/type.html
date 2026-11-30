@@ -3,7 +3,6 @@
 {{ $group := .Params.group }}
 {{ $t := dict }}{{ range (site.GetPage "/prices").Params.types }}{{ if eq .title $group }}{{ $t = . }}{{ end }}{{ end }}
 {{ $n := index $t.surfers 0 }}{{ $shoot := slice }}{{ range $p.photo }}{{ $shoot = $shoot | append (add . $p.shoot) }}{{ end }}{{ $from := cond (gt (len $t.surfers) 1) "from " "" }}
-{{ $book := partial "wa.html" (printf "Hi Flavio! I'd like info on a %s session." (lower $group)) }}
 {{ $all := where site.RegularPages "Section" "real-sessions" }}
 {{ $mine := where $all "Params.group" $group }}
 {{ $std := where $mine "Params.shoot" "!=" true }}{{ $shootMine := where $mine "Params.shoot" true }}
@@ -119,12 +118,12 @@
       <div id="q-lines"></div>
       <div class="q-tot"><span>Total</span><strong id="q-tot"></strong></div>
       <p class="small muted" id="q-each"></p>
-      <a class="btn" id="q-book" href="#">Book this on WhatsApp</a>
-      <p class="small muted">50% deposit to book, the rest after you see the preview. We pick the day together from the forecast.</p>
+      <a class="btn" id="q-book" href="/booking/">Book now · pay the 50% deposit</a>
+      <p class="small muted">The rest after the session, from your online gallery. We pick the day together from the forecast.</p>
     </div>
   </form>
 </div></div></section>
-<script type="application/json" id="q-data">{{ dict "group" $group "prices" $p "wa" (string site.Data.site.whatsapp) | jsonify | safeJS }}</script>
+<script type="application/json" id="q-data">{{ dict "group" $group "prices" $p | jsonify | safeJS }}</script>
 <script src="/js/quote.js" defer></script>
 
 <section class="sec light"><div class="wrap">
@@ -135,7 +134,6 @@
 <section class="sec dark"><div class="wrap">
   <h2>Ready?</h2>
   <a class="btn" href="#quote">Build your quote</a>
-  <a class="btn btn-o" href="{{ partial "wa.html" (printf "Hi Flavio! I have a question about a %s session." (lower $group)) }}">Ask me on WhatsApp</a>
   <p class="other">{{ range (site.GetPage "/prices").Params.types }}{{ if ne .title $group }}<a href="/{{ .anchor }}/">{{ .title }}</a> · {{ end }}{{ end }}<a href="/prices/">All prices</a></p>
 </div></section>
 {{ end }}
