@@ -1,7 +1,7 @@
 {{ define "main" }}
 <section class="sec"><div class="wrap">
   <h1>{{ .Title }}</h1>{{ .Content }}
-  <a class="btn" href="mailto:{{ site.Data.site.email }}">Get in touch</a>
+  <a class="btn" href="/work-with-me/">Work with me</a> <a class="btn btn-o" href="mailto:{{ site.Data.site.email }}">Email</a>
   {{ with .Params.showreel }}<div class="embed"><iframe src="{{ . }}" title="Showreel" allowfullscreen loading="lazy"></iframe></div>{{ end }}
 </div></section>
 {{ range $i, $c := .Pages.ByWeight }}

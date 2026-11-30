@@ -21,6 +21,9 @@ content:
           - { name: clips, label: "Video solo clip 1h (1, 2, 3, 4 persone)", type: number, list: true }
           - { name: shoot, label: "Surf + lifestyle shoot: prezzo in più per gruppo €", type: number }
           - { name: shoot_minutes, label: "Surf + lifestyle shoot: minuti in più", type: number }
+          - { name: kids_min, label: "Surf kids: minuti", type: number }
+          - { name: kids_one, label: "Surf kids: 1 bambino €", type: number }
+          - { name: kids_two, label: "Surf kids: 2 bambini €", type: number }
           - { name: extra_hour, label: "Ora extra per gruppo (si vende a mezz'ore: metà ogni 30 min)", type: number }
           - { name: travel, label: Supplemento Ericeira/Nazaré, type: number }
           - { name: commission, label: Commissione hotel, type: string }
@@ -32,6 +35,14 @@ content:
           - { name: id, label: "Codice (non cambiare, es. 20x30)", type: string }
           - { name: label, label: Nome visibile, type: string }
           - { name: price, label: Prezzo €, type: number }
+      - name: testimonials
+        label: "Testimonianze (pagina Work with me)"
+        type: object
+        list: true
+        fields:
+          - { name: name, label: Nome, type: string }
+          - { name: role, label: "Ruolo, azienda", type: string }
+          - { name: text, label: Frase, type: text }
       - name: perks
         label: "Le chicche (incluse in ogni sessione foto, in evidenza sul sito)"
         type: object
@@ -206,6 +217,98 @@ content:
           - { name: youtube, label: "Link YouTube (anche non in elenco)", type: string }
           - { name: text, type: text }
           - { name: credits, type: string }
+  - name: work_with_me
+    label: "Work with me (brand, hotel, eventi, film)"
+    type: file
+    path: content/work-with-me/index.md
+    fields:
+      - { name: title, type: string }
+      - { name: kicker, type: string }
+      - { name: image, label: Foto principale (nome file), type: string }
+      - { name: body, label: Testo iniziale, type: rich-text }
+      - name: blocks
+        label: Sezioni
+        type: object
+        list: true
+        fields:
+          - { name: title, type: string }
+          - { name: tag, label: Etichetta, type: string }
+          - { name: image, label: Foto (nome file), type: string }
+          - { name: text, type: text }
+          - { name: bullets, type: string, list: true }
+      - name: how
+        type: object
+        fields:
+          - { name: title, type: string }
+          - name: items
+            type: object
+            list: true
+            fields:
+              - { name: title, type: string }
+              - { name: text, type: string }
+      - { name: note, label: Nota in evidenza, type: text }
+  - name: kids
+    label: "Surf kids (per i genitori)"
+    type: file
+    path: content/kids/index.md
+    fields:
+      - { name: title, type: string }
+      - { name: noindex, label: "Nascosta (togli la spunta quando ci sono le foto)", type: boolean }
+      - { name: kicker, type: string }
+      - { name: image, label: Foto principale (nome file), type: string }
+      - { name: body, label: Testo iniziale, type: rich-text }
+      - name: blocks
+        label: Sezioni
+        type: object
+        list: true
+        fields:
+          - { name: title, type: string }
+          - { name: tag, label: Etichetta, type: string }
+          - { name: image, label: Foto (nome file), type: string }
+          - { name: text, type: text }
+          - { name: bullets, type: string, list: true }
+      - name: how
+        type: object
+        fields:
+          - { name: title, type: string }
+          - name: items
+            type: object
+            list: true
+            fields:
+              - { name: title, type: string }
+              - { name: text, type: string }
+      - { name: note, label: Nota in evidenza, type: text }
+  - name: weddings
+    label: "Surf weddings"
+    type: file
+    path: content/weddings/index.md
+    fields:
+      - { name: title, type: string }
+      - { name: noindex, label: "Nascosta (togli la spunta quando ci sono le foto)", type: boolean }
+      - { name: kicker, type: string }
+      - { name: image, label: Foto principale (nome file), type: string }
+      - { name: body, label: Testo iniziale, type: rich-text }
+      - name: blocks
+        label: Sezioni
+        type: object
+        list: true
+        fields:
+          - { name: title, type: string }
+          - { name: tag, label: Etichetta, type: string }
+          - { name: image, label: Foto (nome file), type: string }
+          - { name: text, type: text }
+          - { name: bullets, type: string, list: true }
+      - name: how
+        type: object
+        fields:
+          - { name: title, type: string }
+          - name: items
+            type: object
+            list: true
+            fields:
+              - { name: title, type: string }
+              - { name: text, type: string }
+      - { name: note, label: Nota in evidenza, type: text }
   - name: gift
     label: Gift (buono regalo)
     type: file

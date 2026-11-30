@@ -1,0 +1,60 @@
+{{- /* Pagina servizio generica: Work with me, Surf kids, Surf weddings.
+  Front matter: image, image_alt, cta {label,msg}, blocks [{title,text,image,bullets}], how {title, items[{title,text}]},
+  prices [{label,value}], note, testimonials (true = mostra quelle di data/site.yaml se ci sono). */ -}}
+{{ define "main" }}
+{{ $wa := partial "wa.html" (.Params.cta.msg | default "Hi Flavio!") }}
+<section class="sec"><div class="wrap grid2">
+  <div>
+    {{ with .Params.kicker }}<p class="kicker">{{ . }}</p>{{ end }}
+    <h1>{{ .Title }}</h1>{{ .Content }}
+    <a class="btn" href="{{ $wa }}">{{ .Params.cta.label | default "Talk to me on WhatsApp" }}</a>
+    {{ with site.Data.site.email }}<a class="btn btn-o" href="mailto:{{ . }}">Email</a>{{ end }}
+  </div>
+  {{ with .Resources.GetMatch (.Params.image | default "hero.jpg") }}{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" ($.Params.image_alt | default $.Title) "sizes" "(min-width: 760px) 50vw, 100vw" "eager" true) }}{{ else }}<div class="ph-img"><span>Photo coming soon</span></div>{{ end }}
+</div></section>
+
+{{ range $i, $b := .Params.blocks }}
+<section class="sec {{ if modBool $i 2 }}light{{ end }}"><div class="wrap grid2 {{ if not (modBool $i 2) }}flip{{ end }}">
+  {{ with $b.image }}{{ with $.Resources.GetMatch . }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" $b.title "sizes" "(min-width: 760px) 50vw, 100vw") }}{{ end }}{{ else }}<div class="ph-img"><span>Photo coming soon</span></div>{{ end }}
+  <div>
+    {{ with $b.tag }}<p class="kicker">{{ . }}</p>{{ end }}
+    <h2>{{ $b.title }}</h2>
+    {{ with $b.text }}<p>{{ partial "prices-text.html" . }}</p>{{ end }}
+    {{ with $b.bullets }}<ul class="wyg">{{ range . }}<li>{{ partial "prices-text.html" . }}</li>{{ end }}</ul>{{ end }}
+    {{ with $b.link }}<a class="btn btn-o" href="{{ .url }}">{{ .label }}</a>{{ end }}
+  </div>
+</div></section>
+{{ end }}
+
+{{ with .Params.prices }}
+<section class="sec"><div class="wrap narrow">
+  <h2>{{ $.Params.prices_title | default "Prices" }}</h2>
+  <dl class="prices">{{ range . }}<div><dt>{{ partial "prices-text.html" .label }}</dt><dd>{{ partial "prices-text.html" .value }}</dd></div>{{ end }}</dl>
+  {{ with $.Params.prices_note }}<p class="muted small">{{ partial "prices-text.html" . }}</p>{{ end }}
+</div></section>
+{{ end }}
+
+{{ with .Params.how }}
+<section class="sec light"><div class="wrap">
+  <h2>{{ .title | default "How it works" }}</h2>
+  <ol class="steps steps4">{{ range .items }}<li><strong>{{ .title }}</strong><br><span class="small">{{ .text }}</span></li>{{ end }}</ol>
+</div></section>
+{{ end }}
+
+{{ if .Params.testimonials }}{{ with site.Data.site.testimonials }}
+<section class="sec"><div class="wrap">
+  <h2>What people say</h2>
+  <div class="grid3 quotes">{{ range . }}<blockquote><p>“{{ .text }}”</p><footer><strong>{{ .name }}</strong>{{ with .role }}<br><span class="muted small">{{ . }}</span>{{ end }}</footer></blockquote>{{ end }}</div>
+</div></section>
+{{ end }}{{ end }}
+
+{{ with .Params.note }}
+<section class="sec"><div class="wrap narrow"><div class="note-box">{{ partial "prices-text.html" . | markdownify }}</div></div></section>
+{{ end }}
+
+<section class="sec dark"><div class="wrap">
+  <h2>{{ .Params.cta.title | default "Let's talk" }}</h2>
+  {{ with .Params.cta.text }}<p>{{ . }}</p>{{ end }}
+  <a class="btn" href="{{ $wa }}">{{ .Params.cta.label | default "Talk to me on WhatsApp" }}</a>
+</div></section>
+{{ end }}
