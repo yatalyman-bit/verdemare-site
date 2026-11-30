@@ -32,6 +32,10 @@ p{margin:0 0 1em;max-width:62ch}
 .hero{position:relative;background:var(--dark)}
 .hero img{width:100%;aspect-ratio:4/5;object-fit:cover}
 .hero-slide[hidden]{display:none}
+.hero-img.car{height:calc(100svh - 65px);min-height:420px;overflow:hidden}
+.car .hero-slide{position:absolute;inset:0;opacity:0;transition:opacity 1.8s ease}
+.car .hero-slide.on{opacity:1}
+.car .hero-slide img{height:100%;min-height:0}
 .hero-slide img{display:block;aspect-ratio:auto;height:calc(100svh - 65px);min-height:420px}
 .hero:has(.hero-slide) .hero-text{position:absolute;left:0;right:0;bottom:0;background:none;color:#fff;padding-bottom:36px}
 .hero:has(.hero-slide) .hero-text h1{color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.4)}
@@ -70,6 +74,8 @@ p{margin:0 0 1em;max-width:62ch}
   .steps li{padding:52px 14px 14px}.steps li::before{left:14px}
   .hero img{aspect-ratio:2/1}
   .hero-slide img{aspect-ratio:auto;height:calc(100svh - 65px);min-height:560px}
+  .hero-img.car{min-height:560px}
+  .car .hero-slide img{height:100%;min-height:0}
   .hero:has(.hero-slide) .hero-img::after{background:linear-gradient(to top right,rgba(10,20,22,.65) 0%,rgba(10,20,22,.3) 40%,rgba(10,20,22,0) 65%)}
   .hero-img::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,rgba(10,20,22,.62) 0%,rgba(10,20,22,.28) 38%,rgba(10,20,22,0) 62%);pointer-events:none}
   .hero-text{position:absolute;left:0;right:0;bottom:0;background:none;color:#fff;padding-bottom:48px}

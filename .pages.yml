@@ -82,7 +82,7 @@ content:
       - { name: hero_title, label: Titolo, type: string }
       - { name: hero_text, label: Sottotitolo, type: string }
       - name: hero_images
-        label: "Foto in alto (ne esce una a caso a ogni visita)"
+        label: "Foto in alto (scorrono in dissolvenza, meglio 3-5)"
         type: object
         list: true
         fields:
