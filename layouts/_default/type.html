@@ -15,7 +15,8 @@
     <h1>{{ $group }}</h1>
     <p>{{ $t.text }}</p>
     {{ with $t.note }}<p class="muted small">{{ . }}</p>{{ end }}
-    {{ with .Params.kids_note }}<p class="kids-line">👧 {{ . }}</p>{{ end }}
+    {{ $kid := index (where $mine "Params.kids" true) 0 }}
+    {{ with .Params.kids_note }}<p class="kids-line">👧 {{ . }}{{ with $kid }} <a href="{{ .RelPermalink }}">See a real session with kids →</a>{{ end }}</p>{{ end }}
     {{ if $sessions }}<a class="btn" href="#real">See a real session</a> <a class="btn btn-o" href="#choose">Prices</a>{{ else }}<a class="btn" href="#choose">Prices &amp; your quote</a>{{ end }}
     <p class="gift-line small"><a href="/gift/">🎁 Is it a gift? Get a voucher</a></p>
   </div>

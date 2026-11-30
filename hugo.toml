@@ -49,9 +49,12 @@ enableRobotsTXT = true
     pageRef = "/gift"
     weight = 3
   [[menus.main]]
-    name = "Weddings"
+    name = "Surf weddings"
     pageRef = "/weddings"
-    weight = 3.5
+    parent = "sessions"
+    weight = 10
+    [menus.main.params]
+      sep = true          # nel menu a tendina sta sotto una linea, separato dalle sessioni
   [[menus.main]]
     name = "Work"
     pageRef = "/work"

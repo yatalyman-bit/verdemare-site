@@ -49,6 +49,13 @@
   {{ partial "steps.html" . }}
 </div></section>
 
+{{ with site.GetPage "/about" }}
+<section class="sec"><div class="wrap grid2 me">
+  {{ with .Resources.GetMatch .Params.image }}{{ partial "img.html" (dict "res" . "ratio" "4x3" "alt" "Flavio in the water with his camera" "sizes" "(min-width: 760px) 50vw, 100vw") }}{{ else }}<div class="ph-img">Photo coming soon</div>{{ end }}
+  <div><h2>{{ $.Params.me_title }}</h2><p>{{ $.Params.me_text }}</p><a class="btn btn-o" href="/about/">About me</a></div>
+</div></section>
+{{ end }}
+
 {{ with site.GetPage "/weddings" }}
 <section class="wed-band"><div class="wrap grid2">
   <div>
@@ -58,13 +65,6 @@
     <a class="wed-btn" href="{{ .RelPermalink }}">Discover</a>
   </div>
   {{ with .Resources.GetMatch (.Params.image | default "hero.jpg") }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" "Surf wedding" "sizes" "(min-width: 760px) 50vw, 100vw") }}{{ else }}<div class="ph-img wed-ph"><span>Photo coming soon</span></div>{{ end }}
-</div></section>
-{{ end }}
-
-{{ with site.GetPage "/about" }}
-<section class="sec"><div class="wrap grid2 me">
-  {{ with .Resources.GetMatch .Params.image }}{{ partial "img.html" (dict "res" . "ratio" "4x3" "alt" "Flavio in the water with his camera" "sizes" "(min-width: 760px) 50vw, 100vw") }}{{ else }}<div class="ph-img">Photo coming soon</div>{{ end }}
-  <div><h2>{{ $.Params.me_title }}</h2><p>{{ $.Params.me_text }}</p><a class="btn btn-o" href="/about/">About me</a></div>
 </div></section>
 {{ end }}
 

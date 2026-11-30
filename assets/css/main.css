@@ -193,22 +193,17 @@ p{margin:0 0 1em;max-width:62ch}
 .sess .ph-img{aspect-ratio:3/2;border-radius:0}
 @media (max-width:759px){.sess .ph-img{aspect-ratio:4/5}}
 @media (min-width:760px){.grid3.sess{grid-template-columns:repeat(6,1fr)}.grid3.sess>.card{grid-column:span 2}.grid3.sess>.card:nth-child(n+4){grid-column:span 3}.grid3.sess>.card:nth-child(n+4) .ph-img{aspect-ratio:2/1}}
-/* Matrimoni: un mondo a parte (serif, sabbia e avorio al posto dell'arancione) */
-@font-face{font-family:"Cormorant";src:url(/fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
-@font-face{font-family:"Cormorant";font-style:italic;src:url(/fonts/cormorant-garamond-latin-500-italic.woff2) format("woff2");font-weight:500;font-display:swap}
-.wed-band{background:#f6f1ea;color:#3b3631;padding:72px 0;border-top:1px solid #e6dccf;border-bottom:1px solid #e6dccf}
+/* Matrimoni: un mondo a parte, con i font del sito ma colori sabbia al posto dell'arancione */
+.wed-band{background:#efe6d8;padding:64px 0}
 .wed-band .grid2{align-items:center}
-.wed-k,.theme-wedding .kicker{font-size:.72rem;letter-spacing:.28em;text-transform:uppercase;color:#9c7a4e;margin:0 0 8px;font-weight:600}
-.wed-band h2,.theme-wedding h1,.theme-wedding h2,.theme-wedding h3{font-family:Cormorant,Georgia,serif;font-weight:500;color:#3b3631;text-transform:none;letter-spacing:.01em}
-.wed-band h2{font-size:clamp(2.4rem,5vw,3.6rem);margin:0 0 12px;font-style:italic}
-.theme-wedding h1{font-size:clamp(2.6rem,6vw,4.2rem);font-style:italic}.theme-wedding h2{font-size:clamp(2rem,4vw,2.8rem)}
-.wed-btn,.theme-wedding .btn{display:inline-block;background:none;border:1px solid #3b3631;color:#3b3631;border-radius:0;padding:12px 28px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;font-size:.8rem;text-decoration:none}
-.wed-btn:hover,.theme-wedding .btn:hover{background:#3b3631;color:#f6f1ea}
-.theme-wedding .btn-o{border-color:#c9b79c;color:#6b5a44}
-.theme-wedding .sec{background:#fbf8f3}.theme-wedding .sec.light{background:#f6f1ea}.theme-wedding .sec.dark{background:#3b3631;color:#f6f1ea}.theme-wedding .sec.dark h2{color:#f6f1ea}.theme-wedding .sec.dark .btn{border-color:#f6f1ea;color:#f6f1ea}
-.theme-wedding .ph-img,.wed-ph{background:repeating-linear-gradient(45deg,#efe7dc,#efe7dc 12px,#f6f1ea 12px,#f6f1ea 24px);color:#9c7a4e}
-.wed-ph{aspect-ratio:3/2;border-radius:0}
+.wed-k,.theme-wedding .kicker{font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:#8a6a43;margin:0 0 6px;font-weight:700}
+.wed-band h2,.theme-wedding h1,.theme-wedding h2,.theme-wedding h3{color:#5a4630}
+.wed-btn,.theme-wedding .btn{background:#5a4630;border-color:#5a4630;color:#fff}
+.wed-btn{display:inline-block;padding:12px 22px;border-radius:99px;font-weight:700;text-decoration:none}
+.theme-wedding .btn-o{background:none;color:#5a4630;border:2px solid #5a4630}
+.theme-wedding .sec{background:#fbf7f1}.theme-wedding .sec.light{background:#efe6d8}.theme-wedding .sec.dark{background:#5a4630;color:#fff}.theme-wedding .sec.dark h2{color:#fff}.theme-wedding .sec.dark .btn{background:#fff;color:#5a4630;border-color:#fff}
+.theme-wedding .ph-img,.wed-ph{background:repeating-linear-gradient(45deg,#e6dac8,#e6dac8 12px,#f3ece1 12px,#f3ece1 24px);color:#8a6a43}
+.wed-ph{aspect-ratio:3/2}
+.theme-wedding .steps li::before,.theme-wedding li::before{color:#8a6a43}
+.dd-menu a.dd-sep{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}.m-sub.dd-sep{border-top:1px solid var(--line)}
 .kids-line{font-size:.95rem;margin:4px 0 14px}
-.theme-wedding .steps li::before{font-family:Cormorant,Georgia,serif;font-style:italic;color:#9c7a4e}
-.theme-wedding li::before,.theme-wedding .ticks li::before{color:#9c7a4e}
-.theme-wedding a:not(.btn){color:#6b5a44}

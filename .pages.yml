@@ -179,6 +179,8 @@ content:
       - { name: format, label: "photo session / video session", type: string }
       - { name: cover, label: Nome file copertina, type: string }
       - { name: weight, label: Ordine, type: number }
+      - { name: shoot, label: "È un surf + lifestyle shoot", type: boolean }
+      - { name: kids, label: "Sessione con bambini (in Solo/Couple compare il link per i genitori)", type: boolean }
   - name: work
     label: Work (capitoli del portfolio)
     type: collection

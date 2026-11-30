@@ -4,7 +4,7 @@
     {{ range site.Menus.main }}
       {{ if .HasChildren }}
         <div class="dd"><button type="button" class="dd-btn"{{ if $.HasMenuCurrent "main" . }} aria-current="page"{{ end }}>{{ .Name }} <span aria-hidden="true">▾</span></button>
-          <div class="dd-menu">{{ range .Children }}<a href="{{ .URL }}"{{ if $.IsMenuCurrent "main" . }} aria-current="page"{{ end }}>{{ .Name }}</a>{{ end }}</div></div>
+          <div class="dd-menu">{{ range .Children }}<a href="{{ .URL }}"{{ if .Params.sep }} class="dd-sep"{{ end }}{{ if $.IsMenuCurrent "main" . }} aria-current="page"{{ end }}>{{ .Name }}</a>{{ end }}</div></div>
       {{ else }}<a href="{{ .URL }}"{{ if $.IsMenuCurrent "main" . }} aria-current="page"{{ end }}>{{ .Name }}</a>{{ end }}
     {{ end }}
   </nav>
@@ -15,7 +15,7 @@
     <nav aria-label="Mobile">
     <a class="m-fyp" href="/photos/"><span aria-hidden="true">📸</span> Find your photos <small>surfed with me this week?</small><i class="live" hidden></i></a>
     {{ range site.Menus.main }}
-      {{ if .HasChildren }}<span class="m-head">{{ .Name }}</span>{{ range .Children }}<a class="m-sub" href="{{ .URL }}">{{ .Name }}</a>{{ end }}
+      {{ if .HasChildren }}<span class="m-head">{{ .Name }}</span>{{ range .Children }}<a class="m-sub{{ if .Params.sep }} dd-sep{{ end }}" href="{{ .URL }}">{{ .Name }}</a>{{ end }}
       {{ else }}<a href="{{ .URL }}">{{ .Name }}</a>{{ end }}
     {{ end }}
     </nav>
