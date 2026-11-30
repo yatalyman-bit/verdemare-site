@@ -10,8 +10,6 @@
   </div>
   {{ if gt (len $hs) 1 }}<script>(function(){
   var s=[].slice.call(document.querySelectorAll('#hero .hero-slide')),n=s.length,c=0;
-  try{c=(+localStorage.getItem('vm-hero')+1||0)%n;localStorage.setItem('vm-hero',c)}catch(e){c=Math.floor(Math.random()*n)}
-  s.forEach(function(x,k){x.classList.toggle('on',k===c);x.hidden=k!==c});
   var im=s[c].querySelector('img');im.loading='eager';im.fetchPriority='high';
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   function go(){s.forEach(function(x){x.hidden=false;x.querySelector('img').loading='eager'});
