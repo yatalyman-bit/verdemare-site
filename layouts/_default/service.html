@@ -8,7 +8,7 @@
   <div>
     {{ with .Params.kicker }}<p class="kicker">{{ . }}</p>{{ end }}
     <h1>{{ .Title }}</h1>{{ .Content }}
-    <a class="btn" href="{{ $wa }}">{{ .Params.cta.label | default "Talk to me on WhatsApp" }}</a>
+    <a class="btn" data-novia href="{{ $wa }}">{{ .Params.cta.label | default "Talk to me on WhatsApp" }}</a>
     {{ with site.Data.site.email }}<a class="btn btn-o" href="mailto:{{ . }}">Email</a>{{ end }}
   </div>
   {{ with .Resources.GetMatch (.Params.image | default "hero.jpg") }}{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" ($.Params.image_alt | default $.Title) "sizes" "(min-width: 760px) 50vw, 100vw" "eager" true) }}{{ else }}<div class="ph-img"><span>Photo coming soon</span></div>{{ end }}
@@ -50,7 +50,7 @@
 <section class="sec dark"><div class="wrap">
   <h2>{{ .Params.cta.title | default "Let's talk" }}</h2>
   {{ with .Params.cta.text }}<p>{{ . }}</p>{{ end }}
-  <a class="btn" href="{{ $wa }}">{{ .Params.cta.label | default "Talk to me on WhatsApp" }}</a>
+  <a class="btn" data-novia href="{{ $wa }}">{{ .Params.cta.label | default "Talk to me on WhatsApp" }}</a>
 </div></section>
 {{ with .Params.theme }}</div>{{ end }}
 {{ end }}

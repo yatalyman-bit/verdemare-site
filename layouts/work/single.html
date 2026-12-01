@@ -52,7 +52,7 @@
 <script src="/js/gallery.js" defer></script>
 {{ if not .Params.films }}<section class="sec light"><div class="wrap prints-ask">
   <p><strong>Prints available on request.</strong> Fine art prints of these photos, in different sizes. Tell me which one and I'll send you the options.</p>
-  <a class="btn btn-o" href="{{ partial "wa.html" (printf "Hi Flavio! I'd like a print of a photo from %s." .Title) }}">Ask for a print</a>
+  <a class="btn btn-o" data-novia href="{{ partial "wa.html" (printf "Hi Flavio! I'd like a print of a photo from %s." .Title) }}">Ask for a print</a>
 </div></section>{{ end }}
 <section class="sec"><div class="wrap">
   {{ $all := (where site.RegularPages "Section" "work").ByWeight }}{{ $me := .RelPermalink }}{{ $found := false }}{{ $next := "" }}{{ range $all }}{{ if and $found (not $next) }}{{ $next = . }}{{ end }}{{ if eq .RelPermalink $me }}{{ $found = true }}{{ end }}{{ end }}{{ with $next }}<a class="btn btn-o" href="{{ .RelPermalink }}">Next: {{ .Title }} →</a>{{ end }}

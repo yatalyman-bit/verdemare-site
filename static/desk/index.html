@@ -168,6 +168,7 @@ td .row button{padding:6px 10px;font-size:12px}
 </main>
 
 <script type="module">
+try { localStorage.setItem("vm-owner", "1"); localStorage.removeItem("vm-via"); } catch {}   // il browser di Flavio non viene segnato come ospite di un hotel
 import { downloadZip } from "./client-zip.js";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

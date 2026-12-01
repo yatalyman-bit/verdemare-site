@@ -1,7 +1,7 @@
 {{ define "main" }}
 {{ $p := site.Data.site.prices }}
 <section class="sec"><div class="wrap grid2">
-  <div><h1>{{ .Title }}</h1>{{ .Content }}<a class="btn" href="{{ partial "wa.html" "Hi Flavio! I'm writing from a hotel / surf house about a partnership." }}">Talk to me on WhatsApp</a></div>
+  <div><h1>{{ .Title }}</h1>{{ .Content }}<a class="btn" data-novia href="{{ partial "wa.html" "Hi Flavio! I'm writing from a hotel / surf house about a partnership." }}">Talk to me on WhatsApp</a></div>
   {{ partial "img.html" (dict "res" (.Resources.GetMatch .Params.image) "ratio" "3x2" "alt" "Guests surfing" "sizes" "(min-width: 760px) 50vw, 100vw" "eager" true) }}
 </div></section>
 <section class="sec light"><div class="wrap grid3">
