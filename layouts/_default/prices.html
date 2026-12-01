@@ -36,7 +36,7 @@
 </div></section>
 
 <section class="sec"><div class="wrap">
-  <h2>FAQ</h2>
+  <h2 id="faq">FAQ</h2>
   {{ range .Params.faq }}<details class="faq"><summary>{{ .q }}</summary><p>{{ partial "prices-text.html" .a }}</p></details>{{ end }}
 </div></section>
 

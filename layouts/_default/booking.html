@@ -49,12 +49,12 @@
   <div id="bk-done" class="bk-done" hidden></div>
 </div></section>
 <section class="sec light"><div class="wrap"><h2>Good to know</h2><ul class="list">
-  <li>We pick the day together from the forecast: I message you on WhatsApp or by email.</li>
+  <li>We pick the day together, looking at the forecast: after you book, message me or I message you.</li>
   <li>If the conditions aren't good, we move the session at no cost. If no date works, you get your deposit back.</li>
   <li>Cancel at least 24 hours before and you get your deposit back.</li>
-  <li>Questions first? <a href="{{ partial "wa.html" "Hi Flavio! I have a question before booking." }}">Message me on WhatsApp</a>.</li>
-</ul></div></section>
-<script type="application/json" id="q-data">{{ dict "prices" $p "payments" site.Data.site.payments | jsonify | safeJS }}</script>
+</ul>
+{{ partial "help.html" "Hi Flavio! I have a question before booking." }}</div></section>
+<script type="application/json" id="q-data">{{ dict "prices" $p "payments" site.Data.site.payments "wa" (string site.Data.site.whatsapp) | jsonify | safeJS }}</script>
 <script src="/js/pay.js" defer></script>
 <script src="/js/booking.js" defer></script>
 {{ end }}

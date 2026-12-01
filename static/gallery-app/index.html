@@ -156,7 +156,7 @@ function render() {
   }
   if (G.prints && G.prints.length) top += `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>`;
   $("#app").innerHTML = top + `<div class="grid" id="grid">${G.files.map((f, i) => `
-    <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F("thumb", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>`;
+    <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F("thumb", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>` + `<p class="small" style="margin:26px 0 120px">Questions? <a href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! A question about my gallery (" + G.client + "):")}" target="_blank" rel="noopener">Message me on WhatsApp</a>, I always reply myself.</p>`;
   $("#grid").onclick = e => {
     const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i;
     if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c);
@@ -415,7 +415,7 @@ function renderOpen() {
   const o = G.order;
   document.title = `${G.client} · Verdemare`;
   const head = `<h1>${esc(G.client)}</h1><p class="sub">${esc(G.title)}</p>`;
-  const privateLine = `<p class="small" style="margin:26px 0 120px">Want the camera only on you? <a href="/">Private surf sessions →</a></p>`;
+  const privateLine = `<p class="small" style="margin:26px 0 8px">Questions? <a href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! A question about " + G.client + " " + G.title + ":")}" target="_blank" rel="noopener">Message me on WhatsApp</a>, I always reply myself.</p><p class="small" style="margin:0 0 120px">Want the camera only on you? <a href="/">Private surf sessions →</a></p>`;
   if (o && o.status === "paid") {
     G.paid = true; G.files = G.files.filter(f => o.photos.includes(f.n));
     $("#app").innerHTML = head + `<div class="panel"><p><strong>Your ${o.photos.length} photo${o.photos.length > 1 ? "s are" : " is"} ready.</strong> Full quality, no watermark. Available until ${fmtDate(new Date(new Date(o.paid || Date.now()).getTime() + (G.kept_days || 30) * 864e5))}.</p>

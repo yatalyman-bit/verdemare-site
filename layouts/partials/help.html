@@ -1,0 +1,6 @@
+{{- /* Riga "Domande?": FAQ + WhatsApp (risponde sempre Flavio). . = messaggio WhatsApp opzionale */ -}}
+<div class="help">
+  <a class="btn btn-o" href="/prices/#faq">Read the FAQ</a>
+  <a class="btn btn-o" href="{{ partial "wa.html" (. | default "Hi Flavio! I have a question.") }}">Ask me on WhatsApp</a>
+  <p class="small muted">Something specific or still unsure? Message me: I always reply myself, never a bot.</p>
+</div>

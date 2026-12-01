@@ -134,6 +134,9 @@
 <section class="sec dark"><div class="wrap">
   <h2>Ready?</h2>
   <a class="btn" href="#quote">Build your quote</a>
+  <a class="btn btn-o" href="/prices/#faq">Read the FAQ</a>
+  <a class="btn btn-o" href="{{ partial "wa.html" (printf "Hi Flavio! I have a question about a %s session." (lower $group)) }}">Ask me on WhatsApp</a>
+  <p class="small" style="margin-top:10px;opacity:.8">I always reply myself, never a bot.</p>
   <p class="other">{{ range (site.GetPage "/prices").Params.types }}{{ if ne .title $group }}<a href="/{{ .anchor }}/">{{ .title }}</a> · {{ end }}{{ end }}<a href="/prices/">All prices</a></p>
 </div></section>
 {{ end }}

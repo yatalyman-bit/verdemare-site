@@ -252,3 +252,5 @@ p{margin:0 0 1em;max-width:62ch}
 .hp{position:absolute;left:-9999px}
 @media (min-width:900px){.book-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.bk-sum{position:sticky;top:90px;align-self:start}.bk-done{grid-column:1/-1}}
 .quote .bk-you label{border:0;padding:0;background:none;display:grid;width:100%}.bk-you input{width:100%;box-sizing:border-box}
+.help{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}.help p{flex-basis:100%;margin:4px 0 0}
+.bk-done{min-width:0;overflow-wrap:anywhere}.book-grid>*{min-width:0}

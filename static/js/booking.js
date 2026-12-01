@@ -24,8 +24,8 @@
   f.addEventListener("change", calc); calc();
   const KEY = "vm-booking";
   const STAT = {
-    new: b => b.claimed ? "Thanks! I'm checking your payment, then I message you to pick the day." : "Your booking is saved. Pay the deposit to confirm it.",
-    confirmed: b => b.day ? `Confirmed ✓ Your session: ${new Date(b.day + "T12:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}. I'll message you the time and the spot.` : "Confirmed ✓ Deposit received. I'll message you to pick the best day from the forecast.",
+    new: b => b.claimed ? "Thanks! I'm checking your payment. Then we pick the day together." : "Your booking is saved. Pay the deposit to confirm it.",
+    confirmed: b => b.day ? `Confirmed ✓ Your session: ${new Date(b.day + "T12:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}.` : "Confirmed ✓ Deposit received. Now we pick the best day together, looking at the forecast.",
     done: () => "Done ✓ Thanks for surfing with me! Your photos arrive in your online gallery.",
     cancelled: () => "This booking was cancelled.",
   };
@@ -38,12 +38,14 @@
       <div class="q-tot"><span>Total</span><strong>${b.total}€</strong></div><div class="q-tot bk-dep"><span>Deposit (50%)</span><strong>${b.pay}€</strong></div></div>
       <p class="bk-st"><strong>${esc(STAT[b.status] ? STAT[b.status](b) : "")}</strong></p>
       <div id="bk-pay"></div>
+      <div class="help"><a class="btn" href="https://wa.me/${D.wa}?text=${encodeURIComponent(`Hi Flavio! It's ${b.name || ""}, booking ${b.id}. Let's pick the day!`)}" target="_blank" rel="noopener">${b.status === "confirmed" && b.day ? "Message me on WhatsApp" : "Pick the day with me on WhatsApp"}</a><a class="btn btn-o" href="/prices/#faq">Read the FAQ</a>
+      <p class="small muted">Questions or doubts? Message me: I always reply myself, never a bot.</p></div>
       <p class="small muted" style="margin-top:18px">Your booking link (it works on any device): <a href="${link}">${esc(link)}</a></p>
       <p class="small"><a href="/booking/" id="bk-new">Book another session</a></p>`;
     $("#bk-new").onclick = () => { try { localStorage.removeItem(KEY); } catch {} };
     if (b.status === "new") vmPay.render($("#bk-pay"), {
       payments: D.payments, amount: b.pay, ref: `Booking ${b.id}`, claimed: b.claimed,
-      done: "Thanks! I'm checking your payment, then I message you to pick the day.",
+      done: "Thanks! I'm checking your payment. Then we pick the day together.",
       claim: async how => { const r = await fetch(`/api/booking/${b.id}?k=${k}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ how }) }); if (!r.ok) throw 0; },
     });
     window.scrollTo({ top: 0 });
@@ -62,7 +64,7 @@
       if (!r.ok) { err.textContent = j.error || "Something went wrong. Please try again."; $("#bk-go").disabled = false; return; }
       try { localStorage.setItem(KEY, JSON.stringify({ id: j.id, k: j.k })); } catch {}
       history.replaceState(null, "", `#b=${j.id}&k=${j.k}`);
-      done({ ...j, status: "new", claimed: false }, j.k);
+      done({ ...j, name: fd.name.trim(), status: "new", claimed: false }, j.k);
     } catch { err.textContent = "Connection problem. Please try again."; $("#bk-go").disabled = false; }
   };
   // link personale (#b=…&k=…) o prenotazione salvata su questo dispositivo
