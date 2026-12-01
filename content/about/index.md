@@ -15,7 +15,6 @@ octopus_focus_mobile: 48
 octopus_credit: ""
 languages: English · Italiano · Español · Português
 behind_title: What goes into one session
-behind_intro: "You book one hour in the water. Behind it there are many more."
 behind:
   - title: Before
     text: We check the forecast together and pick the spot, the tide and the hour when light and waves work together.
