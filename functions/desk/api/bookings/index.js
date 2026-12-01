@@ -1,4 +1,4 @@
-import { json } from "../../../../lib/gallery.js";
+import { json, newId } from "../../../../lib/gallery.js";
 import { ensureSchema } from "../../../../lib/access.js";
 
 const STATUS = ["new", "confirmed", "done", "cancelled"];
@@ -7,6 +7,19 @@ export async function onRequestGet({ env }) {
   await ensureSchema(env.DB);
   const { results } = await env.DB.prepare("SELECT * FROM bookings ORDER BY created DESC LIMIT 300").all();
   return json((results || []).map(r => ({ ...r, k: undefined, data: JSON.parse(r.data || "{}") })));
+}
+
+// POST {pay} — prenotazione di prova con l'importo che vuoi (solo da Studio): per provare il pagamento con 1€
+export async function onRequestPost({ env, request }) {
+  const b = await request.json().catch(() => ({}));
+  const pay = Math.round(+b.pay * 100) / 100;
+  if (!(pay > 0 && pay <= 1000)) return json({ error: "Importo non valido." }, 400);
+  await ensureSchema(env.DB);
+  const id = newId(6).toUpperCase(), k = newId(24), total = Math.round(pay * 2 * 100) / 100;
+  const data = { svc: "photo", n: 1, x: 0, w: 0, group: "Solo", lines: [["TEST · Surf photos · 1 surfer", total]], total, pay };
+  await env.DB.prepare("INSERT INTO bookings (id, k, created, kind, data, total, pay, name, contact, note) VALUES (?,?,?,?,?,?,?,?,?,?)")
+    .bind(id, k, new Date().toISOString(), "session", JSON.stringify(data), total, pay, "TEST Flavio", "test", "Prenotazione di prova creata da Studio").run();
+  return json({ ok: true, id, k });
 }
 
 // PATCH {id, status?, day?, claimed?: false} — DELETE ?id=

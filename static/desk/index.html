@@ -154,7 +154,7 @@ td .row button{padding:6px 10px;font-size:12px}
 
 <!-- ============ PRENOTAZIONI ============ -->
 <section id="t-bookings">
-  <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Prenotazioni e buoni</h2><button class="ghost" id="bkrefresh" type="button">Aggiorna</button></div>
+  <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Prenotazioni e buoni</h2><span class="row"><label class="note" style="display:flex;gap:6px;align-items:center">Prova con <input id="bktestv" type="number" min="0.5" step="0.5" value="1" style="width:70px">€</label><button class="ghost" id="bktest" type="button" title="Crea una prenotazione di prova con questo acconto e apre la pagina che vede il cliente">🧪 Prenotazione di prova</button><button class="ghost" id="bkrefresh" type="button">Aggiorna</button></span></div>
   <p class="note" style="margin-bottom:10px">Arrivano dal sito: chi prenota paga il 50% di acconto, chi compra un buono paga tutto. 1) Quando vedi il pagamento → <b>Acconto ricevuto</b> (o <b>Pagato</b> per i buoni) e scrivigli per scegliere il giorno. 2) Fissato il giorno, mettilo nella data: il cliente lo vede sul suo link. 3) Dopo la sessione → <b>📤 Pubblica la gallery</b>: nome e saldo sono già compilati.</p>
   <div id="bklist"><p class="note">Caricamento…</p></div>
 </section>
@@ -788,6 +788,12 @@ async function loadBookings() {
   } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
 }
 $("#bkrefresh").onclick = loadBookings;
+$("#bktest").onclick = async () => {
+  const v = parseFloat(String($("#bktestv").value).replace(",", ".")); if (!(v > 0)) return alert("Scrivi un importo.");
+  const w = window.open("about:blank", "_blank");   // aperta subito, altrimenti il browser la blocca
+  try { const j = await api("bookings/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pay: v }) }); w.location = `/booking/#b=${j.id}&k=${j.k}`; loadBookings(); }
+  catch (e) { w.close(); alert(e.message); }
+};
 api("bookings/").then(l => { const n = l.filter(b => b.status === "new").length; $("#newbk").textContent = n ? `(${n})` : ""; }).catch(() => {});
 api("orders/").then(l => { const n = l.filter(o => o.status === "new").length; $("#newo").textContent = n ? `(${n})` : ""; }).catch(() => {});
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
