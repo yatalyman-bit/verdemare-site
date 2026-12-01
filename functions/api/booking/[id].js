@@ -1,6 +1,6 @@
 import { json } from "../../../lib/gallery.js";
 import { ensureSchema } from "../../../lib/access.js";
-import { notify } from "../../../lib/notify.js";
+import { notify, payButtons } from "../../../lib/notify.js";
 
 async function get(env, id, k) {
   if (!env.DB || !/^[A-Z0-9]{6}$/.test(id || "") || !/^[A-Za-z0-9]{24}$/.test(k || "")) return null;
@@ -25,7 +25,7 @@ export async function onRequestPost(ctx) {
   const how = String(b.how || "").replace(/[^\w &.-]/g, "").slice(0, 30);
   if (!r.claimed) {
     await env.DB.prepare("UPDATE bookings SET claimed = ?, claimed_how = ? WHERE id = ?").bind(new Date().toISOString(), how, r.id).run();
-    notify(env, ctx, `💶 ${r.name} dice di aver pagato ${r.pay}€${how ? " con " + how : ""} · ${r.kind === "gift" ? "buono" : "prenotazione"} ${r.id}`);
+    notify(env, ctx, `💶 ${r.name} dice di aver pagato ${r.pay}€${how ? " con " + how : ""} · ${r.kind === "gift" ? "buono" : "prenotazione"} ${r.id}. Controlla la banca e tocca un pulsante.`, "/desk/", await payButtons(env, new URL(request.url).origin, "booking", r.id));
   }
   return json({ ok: true });
 }
