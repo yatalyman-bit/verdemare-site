@@ -736,11 +736,34 @@ async function loadOrders() {
     if (!list.length) { box.innerHTML = `<p class="note">Nessun ordine di stampe per ora.</p>`; return; }
     box.innerHTML = `<table><thead><tr><th>Ordine</th><th>Stampe</th><th>Spedire a</th><th>Stato</th></tr></thead><tbody>${list.map(o => `
       <tr data-id="${esc(o.id)}"><td><strong>${esc(o.id)}</strong><br><span class="note">${d(o.created)} · ${esc(o.gclient || "gallery eliminata")}</span><br><strong>${o.total}€</strong></td>
-      <td>${o.items.map(i => `${i.qty}× ${esc(i.label)} · ${esc(i.photo)}${o.gallery ? ` <a href="/api/g/${esc(o.gallery)}/f/orig/${encodeURIComponent(i.photo)}?dl=1">⬇</a>` : ""}`).join("<br>")}</td>
+      <td>${o.items.map(i => `${i.qty}× ${esc(i.label)} · ${esc(i.photo)}`).join("<br>")}${o.gallery ? `<br><button type="button" data-saal style="margin-top:8px">📦 Scarica tutto per Saal</button>` : ""}</td>
       <td>${esc(o.name)}<br>${esc(o.address).replace(/\n/g, "<br>")}<br>${esc(o.country)}<br><span class="note">${esc(o.email)} ${esc(o.phone)}</span>${o.note ? `<br><em>${esc(o.note)}</em>` : ""}
-        ${o.phone ? `<br><a href="https://wa.me/${esc(o.phone.replace(/[^0-9]/g, ""))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${o.email ? ` · <a href="mailto:${esc(o.email)}?subject=${encodeURIComponent("Your Verdemare prints – order " + o.id)}">Email</a>` : ""}</td>
+        <br><button type="button" class="ghost" data-addr style="margin-top:6px">📋 Copia indirizzo</button>${o.phone ? `<br><a href="https://wa.me/${esc(o.phone.replace(/[^0-9]/g, ""))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${o.email ? ` · <a href="mailto:${esc(o.email)}?subject=${encodeURIComponent("Your Verdemare prints – order " + o.id)}">Email</a>` : ""}</td>
       <td>${o.status === "new" && o.verified ? `<span class="pill y">✓ Pagato: ordinale</span><br>` : o.status === "new" && o.claimed ? `<span class="pill claim">💶 Dice di aver pagato${o.claimed_how ? " (" + esc(o.claimed_how) + ")" : ""}</span><br>` : ""}<select data-s>${Object.entries(ST).map(([k, v]) => `<option value="${k}"${k === o.status ? " selected" : ""}>${v}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table>
-      <p class="note" style="margin-top:8px">⬇ scarica l'originale (funziona se la gallery è segnata pagata). Saal Digital: 20×30 ≈ 1,63€, 30×45 ≈ 3,70€ + spedizione 5,99€.</p>`;
+      <p class="note" style="margin-top:8px">📦 scarica in un .zip gli originali dell'ordine, già nominati con formato e copie (es. "20x30 - 2 copie - IMG_0012.jpg"), più ORDINE.txt con l'indirizzo. Su Saal Digital caricali tutti insieme. Saal: 20×30 ≈ 1,63€, 30×45 ≈ 3,70€ + spedizione 5,99€.</p>`;
+    const addrOf = o => [o.name, o.address, o.country, o.phone].filter(Boolean).join("\n");
+    box.querySelectorAll("button[data-addr]").forEach(b => b.onclick = async () => {
+      const o = list.find(x => x.id === b.closest("tr").dataset.id);
+      try { await navigator.clipboard.writeText(addrOf(o)); b.textContent = "Copiato ✓"; } catch { prompt("Copia l'indirizzo:", addrOf(o).replace(/\n/g, ", ")); }
+    });
+    box.querySelectorAll("button[data-saal]").forEach(b => b.onclick = async () => {
+      const o = list.find(x => x.id === b.closest("tr").dataset.id), label = b.textContent; b.disabled = true;
+      try {
+        const files = [], miss = [];
+        for (const [k, it] of o.items.entries()) {
+          b.textContent = `Scarico ${k + 1}/${o.items.length}…`;
+          const r = await fetch(`/desk/api/orig?g=${encodeURIComponent(o.gallery)}&n=${encodeURIComponent(it.photo)}`, { credentials: "same-origin" });
+          if (!r.ok) { miss.push(it.photo); continue; }
+          files.push({ name: `${it.size} - ${it.qty} ${it.qty > 1 ? "copie" : "copia"} - ${it.photo}`, input: await r.blob() });
+        }
+        const txt = `ORDINE STAMPE ${o.id} · ${new Date(o.created).toLocaleDateString("it-IT")} · ${o.total}€\n\nSPEDIRE A:\n${addrOf(o)}\n${o.email || ""}\n\nSTAMPE:\n${o.items.map(i => `${i.qty} × ${i.label}  ·  ${i.photo}`).join("\n")}${o.note ? `\n\nNOTA: ${o.note}` : ""}${miss.length ? `\n\nNON TROVATE (gallery cancellata?): ${miss.join(", ")}` : ""}\n`;
+        files.unshift({ name: "ORDINE.txt", input: txt });
+        const z = await downloadZip(files).blob(), a = document.createElement("a");
+        a.href = URL.createObjectURL(z); a.download = `stampe-${o.id}-${(o.name || "").replace(/[^\w-]+/g, "-").slice(0, 30)}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        b.textContent = miss.length ? `Scaricato, ${miss.length} mancanti` : "Scaricato ✓";
+      } catch (e) { alert(e.message); b.textContent = label; }
+      b.disabled = false;
+    });
     box.querySelectorAll("select[data-s]").forEach(s => s.onchange = async () => {
       try { await api("orders/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: s.closest("tr").dataset.id, status: s.value }) }); } catch (e) { alert(e.message); }
       loadOrders();
