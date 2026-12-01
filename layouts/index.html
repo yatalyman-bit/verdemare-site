@@ -41,8 +41,9 @@
   <p class="perks-more">{{ $ex := index (where (where site.RegularPages "Section" "real-sessions") "Params.shoot" true) 0 }}Want more? Add a <a href="{{ with $ex }}{{ .RelPermalink }}{{ else }}/solo/#shoot{{ end }}">surf + lifestyle shoot</a>: 30 more minutes, in and out of the water · +{{ $p.shoot }}€</p>
   </div>
   {{ with site.GetPage "/reels" }}<a class="home-reel" href="{{ .RelPermalink }}" aria-label="See more video reels">
-    <span class="hr-cap"><b>Video sessions</b><span>One hour in the water with you, all your clips and a reel edited like this one · from {{ index $p.video 0 }}€</span></span>
+    <span class="hr-cap"><b>Video sessions</b></span>
     {{ partial "reel.html" site.Home }}
+    <span class="hr-cap">One hour in the water with you, all your clips and a reel edited like this one <span style="white-space:nowrap">· from {{ index $p.video 0 }}€</span></span>
     <span class="hr-more">See more reels →</span>
   </a>{{ end }}
   </div>
