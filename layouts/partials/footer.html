@@ -9,5 +9,5 @@
     <a href="/partners/">For hotels &amp; surf houses</a><br>
     <a href="/work-with-me/">Work with me: brands, events, films</a>
   </div>
-  <div><a class="btn" href="/booking/">Book your session</a></div>
+  <div>{{ if eq .RelPermalink "/booking/" }}<p class="small" style="margin:0 0 8px">Still unsure? Any questions?</p><a class="btn" href="{{ partial "wa.html" "Hi Flavio! I have a question before booking." }}">Ask me on WhatsApp</a>{{ else }}<a class="btn" href="/booking/">Book your session</a>{{ end }}</div>
 </footer>
