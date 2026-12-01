@@ -254,3 +254,5 @@ p{margin:0 0 1em;max-width:62ch}
 .quote .bk-you label{border:0;padding:0;background:none;display:grid;width:100%}.bk-you input{width:100%;box-sizing:border-box}
 .help{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}.help p{flex-basis:100%;margin:4px 0 0}
 .bk-done{min-width:0;overflow-wrap:anywhere}.book-grid>*{min-width:0}
+.sess-list h2{margin-top:0}.home-reel .hr-cap b{line-height:1.1}
+@media (min-width:860px){.home-reel .hr-cap b{font-size:clamp(2rem,4vw,2.6rem)}}

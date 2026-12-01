@@ -24,9 +24,9 @@
 </section>
 
 <section class="sec"><div class="wrap">
-  <h2>Choose your session</h2>
   <div class="sess-wrap">
   <div class="sess-list">
+  <h2>Choose your session</h2>
   {{ range $i, $t := .Params.types }}
     {{ $pt := dict }}{{ range (site.GetPage "/prices").Params.types }}{{ if eq .title $t.title }}{{ $pt = . }}{{ end }}{{ end }}
     <a class="card sess-row" href="/{{ $t.anchor | default (lower $t.title) }}/">
