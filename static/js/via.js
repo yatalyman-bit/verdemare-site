@@ -4,6 +4,8 @@
   const K = "vm-via", q = new URLSearchParams(location.search);
   let v = null;
   // il browser di Flavio (ha aperto Studio) non viene mai segnato come ospite; ?via=off cancella il segno
+  // ?guest=1 (pulsante "Vedi il sito come un ospite" in Studio): questo browser torna a essere un ospite qualsiasi
+  try { if (q.get("guest")) { localStorage.removeItem("vm-owner"); history.replaceState(null, "", location.pathname + location.hash); } } catch {}
   try { if (q.get("via") === "off" || localStorage.getItem("vm-owner")) { localStorage.removeItem(K); if (q.get("via")) history.replaceState(null, "", location.pathname + location.hash); window.vmTag = m => m; return; } } catch {}
   try {
     if (q.get("via") && q.get("n")) { v = { id: q.get("via").slice(0, 80), n: q.get("n").slice(0, 80), t: Date.now() }; localStorage.setItem(K, JSON.stringify(v)); history.replaceState(null, "", location.pathname + location.hash); }
