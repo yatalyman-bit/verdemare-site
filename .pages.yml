@@ -150,6 +150,15 @@ content:
       - { name: image_credit, label: "Foto A1: credito (nome del fotografo, vuoto = nessuno)", type: string }
       - { name: octopus_credit, label: "Foto del polpo: credito", type: string }
       - { name: languages, type: string }
+      - { name: behind_title, label: "Dietro una sessione: titolo", type: string }
+      - { name: behind_intro, label: "Dietro una sessione: frase sotto il titolo", type: string }
+      - name: behind
+        label: "Dietro una sessione: i passaggi"
+        type: object
+        list: true
+        fields:
+          - { name: title, type: string }
+          - { name: text, type: text }
       - { name: octopus_title, type: string }
       - { name: octopus_text, type: text }
   - name: partners

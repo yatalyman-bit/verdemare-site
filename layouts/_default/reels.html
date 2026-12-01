@@ -12,7 +12,7 @@
 </div></section>
 <section class="sec light" id="choose-video"><div class="wrap">
   <h2>Choose your video session</h2>
-  <p>One hour in the water. You get an edited reel like these plus all the clips of your waves. Or just the clips, if you want to edit them yourself.</p>
+  <p>One hour in the water. You get an edited reel like these plus all the clips of your waves. Or just the clips, if you want to edit them yourself. <a href="/about/#behind">What goes into one session →</a></p>
   <div class="grid3">
   {{ range $i, $t := site.Home.Params.types }}
     {{ $pt := dict }}{{ range (site.GetPage "/prices").Params.types }}{{ if eq .title $t.title }}{{ $pt = . }}{{ end }}{{ end }}{{ $s := $pt.surfers | default (slice (add $i 1)) }}

@@ -14,6 +14,17 @@ octopus_image: A2.jpg
 octopus_focus_mobile: 48
 octopus_credit: ""
 languages: English · Italiano · Español · Português
+behind_title: What goes into one session
+behind_intro: "You book one hour in the water. Behind it there are many more."
+behind:
+  - title: Before
+    text: We check the forecast together and pick the spot, the tide and the hour when light and waves work together.
+  - title: In the water
+    text: "A full hour swimming with fins and a camera in a waterproof housing: through the sets, against the current, always in the right spot and never in your way. No zoom lens from the beach: if the wave is good, I'm right in front of it."
+  - title: After
+    text: Hundreds of photos and clips to go through. I pick the best, edit every photo one by one and cut your reel to music, like a short film.
+  - title: Delivery
+    text: Your private gallery in 48 hours, everything in full quality, ready to post or print.
 octopus_title: Why an octopus
 octopus_text: Shooting in the water takes more than two hands… Back on land, the edit begins. That's why Verdemare is an octopus. Eight arms, and some days barely enough.
 ---
