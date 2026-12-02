@@ -355,3 +355,10 @@ input::placeholder,textarea::placeholder{color:#8fa59a}
 .pt-n{font-family:Norwester,Impact,sans-serif;font-size:2.8rem;line-height:.9;color:var(--orange);min-width:3ch}
 .sec.orange .prices div{border-color:rgba(16,38,31,.25)}.sec.orange .prices .each{color:rgba(16,38,31,.75)}
 .perk .perk-n{flex:none}.perk{gap:14px}
+/* Bollino: il testo gira */
+.bdg-rot{transform-origin:75px 75px;animation:bdg-spin 24s linear infinite}
+@keyframes bdg-spin{to{transform:rotate(360deg)}}
+/* Home: più aria tra i pulsanti della foto e il blocco arancione */
+.hero:has(.hero-slide) .hero-text{padding-bottom:84px}
+@media (min-width:760px){.hero:has(.hero-slide) .hero-text{padding-bottom:110px}}
+.hero .hero-text .btn:not(.btn-o){box-shadow:0 6px 24px rgba(0,0,0,.35)}
