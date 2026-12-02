@@ -1,8 +1,19 @@
 {{ define "main" }}
 <section class="sec"><div class="wrap grid2 about-top">
   <figure class="fig">{{ partial "art-img.html" (dict "res" (.Resources.GetMatch .Params.image) "rd" (.Params.image_ratio | default "4x5") "rm" (.Params.image_ratio | default "4x5") "alt" (.Params.image_alt | default "Flavio in the water") "sizes_d" "50vw" "focus_d" (.Params.image_focus_x | default 50) "focus_m" (.Params.image_focus_x | default 50) "focus_dy" (.Params.image_focus_y | default 50) "focus_my" (.Params.image_focus_y | default 50) "zoom_d" (.Params.image_zoom | default 100) "zoom_m" (.Params.image_zoom | default 100) "eager" true) }}{{ with .Params.image_credit }}<figcaption>Photo: {{ . }}</figcaption>{{ end }}</figure>
-  <div><h1>{{ .Title }}</h1>{{ .Content }}<p class="muted">{{ .Params.languages }}</p><a class="btn" href="/booking/">Book your session</a> <a class="btn btn-o" href="/work-with-me/">Work with me</a></div>
+  <div><h1>{{ .Title }}</h1>{{ with .Params.intro }}<p class="lead ab-intro">{{ . }}</p>{{ end }}{{ .Content }}<p class="muted">{{ .Params.languages }}</p><a class="btn" href="/booking/">Book your session</a> <a class="btn btn-o" href="/work-with-me/">Work with me</a></div>
 </div></section>
+{{ range $i, $c := .Params.chapters }}
+{{ $res := false }}{{ with $c.image }}{{ $dir := path.Dir . }}{{ if or (eq $dir ".") (eq $dir "") }}{{ $res = site.Home.Resources.GetMatch . }}{{ else }}{{ with site.GetPage (printf "/%s" $dir) }}{{ $res = .Resources.GetMatch (path.Base $c.image) }}{{ end }}{{ end }}{{ end }}
+<section class="sec{{ if modBool $i 2 }} light{{ end }} ab-ch"><div class="wrap{{ if $res }} grid2{{ if not (modBool $i 2) }} flip{{ end }}{{ end }}">
+  <div><h2>{{ $c.title }}</h2><p>{{ $c.text }}</p>{{ with $c.question }}<p class="ab-q">{{ . }}</p>{{ end }}</div>
+  {{ with $res }}<figure class="fig">{{ partial "img.html" (dict "res" . "ratio" "4x3" "alt" ($c.caption | default $c.title) "sizes" "(min-width: 760px) 50vw, 100vw") }}{{ with $c.caption }}<figcaption>{{ . }}</figcaption>{{ end }}</figure>{{ end }}
+</div></section>
+{{ end }}
+{{ with .Params.closing }}<section class="sec dark ab-close"><div class="wrap narrow">
+  <p class="ab-quote">{{ . }}</p>{{ with $.Params.closing_strong }}<p class="ab-strong">{{ . }}</p>{{ end }}
+  <p class="muted">Flavio Verde · Verdemare</p>
+</div></section>{{ end }}
 {{ with .Params.behind }}<section class="sec light" id="behind"><div class="wrap">
   <h2>{{ $.Params.behind_title }}</h2>{{ with $.Params.behind_intro }}<p>{{ . }}</p>{{ end }}
   <ol class="steps steps4">{{ range . }}<li><strong>{{ .title }}</strong><br>{{ .text }}</li>{{ end }}</ol>

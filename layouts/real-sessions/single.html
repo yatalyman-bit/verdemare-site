@@ -7,7 +7,7 @@
   {{ .Content }}
 </div></section>
 <section class="sec" style="padding-top:0"><div class="wrap">
-  <div class="jg">{{ range sort (.Resources.ByType "image") "Name" }}<div class="jg-i">{{ partial "img.html" (dict "res" . "alt" $.Title "sizes" "(min-width: 760px) 60vw, 100vw") }}</div>{{ end }}</div>
+  {{ $caps := .Params.captions | default slice }}<div class="jg">{{ range $i, $im := sort (.Resources.ByType "image") "Name" }}{{ $c := "" }}{{ if lt $i (len $caps) }}{{ $c = index $caps $i }}{{ end }}<div class="jg-i">{{ partial "img.html" (dict "res" $im "alt" (cond (ne $c "") (printf "%s: %s" $.Title $c) $.Title) "sizes" "(min-width: 760px) 60vw, 100vw") }}<span class="jg-cap"><b>{{ printf "%02d" (add $i 1) }}</b>{{ with $c }} · {{ . }}{{ end }}</span></div>{{ end }}</div>
   <script src="/js/gallery.js" defer></script>
   {{ range .Resources.Match "*.mp4" }}<video src="{{ .RelPermalink }}" controls playsinline preload="metadata"></video>{{ end }}
 </div></section>

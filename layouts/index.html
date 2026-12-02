@@ -23,7 +23,7 @@
   </div>
 </section>
 
-<section class="sec"><div class="wrap">
+<section class="sec orange"><div class="wrap">
   <div class="sess-wrap">
   <div class="sess-list">
   <h2>Choose your session</h2>
@@ -31,13 +31,13 @@
     {{ $pt := dict }}{{ range (site.GetPage "/prices").Params.types }}{{ if eq .title $t.title }}{{ $pt = . }}{{ end }}{{ end }}
     <a class="card sess-row" href="/{{ $t.anchor | default (lower $t.title) }}/">
       {{ partial "art-img.html" (dict "res" ($.Resources.GetMatch $t.image) "rd" "3x2" "rm" "4x5" "alt" $t.title "sizes_d" "25vw" "focus_m" $t.focus_mobile "focus_d" $t.focus_desktop "focus_dy" $t.focus_desktop_y "zoom_d" $t.zoom_desktop "focus_my" $t.focus_mobile_y "zoom_m" $t.zoom_mobile) }}
-      <div><h3>{{ $t.title }} <span class="arrow">→</span></h3>
+      <div class="sr-t"><h3>{{ $t.title }} <span class="arrow">→</span></h3>
       <p>{{ $t.text }}</p>
       <p class="small"><strong>{{ $s := $pt.surfers | default (slice (add $i 1)) }}Photo {{ partial "price.html" (dict "list" $p.photo "surfers" $s "mode" "short") }} · Video {{ partial "price.html" (dict "list" $p.video "surfers" $s "mode" "short") }}</strong></p></div>
     </a>
   {{ end }}
   <div class="row"><a class="btn btn-o" href="/prices/">See all prices</a><a class="btn btn-o" href="/gift/">Gift a session</a></div>
-  {{ partial "perks.html" "What you get only with me · in every photo session" }}
+  {{ partial "perks.html" (dict "title" "What you get only with me · in every photo session" "class" "big") }}
   <p class="perks-more">{{ $ex := index (where (where site.RegularPages "Section" "real-sessions") "Params.shoot" true) 0 }}Want more? Add a <a href="{{ with $ex }}{{ .RelPermalink }}{{ else }}/solo/#shoot{{ end }}">surf + lifestyle shoot</a>: 30 more minutes, in and out of the water · +{{ $p.shoot }}€</p>
   </div>
   {{ with site.GetPage "/reels" }}<a class="home-reel" href="{{ .RelPermalink }}" aria-label="See more video reels">

@@ -26,15 +26,22 @@ behind:
     text: Your private gallery in 48 hours, everything in full quality, ready to post or print.
 octopus_title: Why an octopus
 octopus_text: Shooting in the water takes more than two hands… Back on land, the edit begins. That's why Verdemare is an octopus. Eight arms, and some days barely enough.
+intro: "I'm Flavio, and the ocean has been my place for twenty years."
+chapters:   # la storia a capitoli. image = percorso della foto nel sito (cartella/file), vuoto = nessuna foto
+  - title: My work was somewhere else
+    text: For a long time, my work was on film sets, as an assistant director, and later behind the camera on my own documentaries. I loved telling stories. But every free moment, I was in the water.
+    image: work/films/sea-child.jpg
+    caption: Sea Child · one of my films
+  - title: Then I broke my collarbone
+    text: "Weeks on land, unable to surf, with nothing to do but think. And one question kept coming back:"
+    question: What if the camera and the sea could be the same thing?
+  - title: So I brought the camera with me
+    text: "I started at home in Italy, with kids at a surf school, longboarders at a contest, and a bodyboarder I followed for two years, until it became a film. Then Sri Lanka: six months of warm water, every single day, learning from every wave and every mistake. That's where it really clicked."
+    image: real-sessions/session-1/06-P1733415.jpg
+    caption: Sri Lanka · six months in the water
+  - title: Now I live in Peniche
+    text: Portugal. And it feels like the start of something.
+    image: hero-13.jpg
+closing: "I still shoot like a filmmaker. I'm not just waiting for the big turn. I'm looking for the paddle out, the laugh after a wipeout, the moment you look back at the wave you just rode."
+closing_strong: The waves are yours. I'm just there to keep them.
 ---
-I'm Flavio, and the ocean has been my place for twenty years.
-
-For a long time, though, my work was somewhere else: on film sets, as an assistant director, and later behind the camera on my own documentaries. I loved telling stories. But every free moment, I was in the water.
-
-Then I broke my collarbone. Weeks on land, unable to surf, with nothing to do but think. And one question kept coming back: what if the camera and the sea could be the same thing?
-
-So when I got back in, I brought the camera with me. I started at home in Italy, with kids at a surf school, longboarders at a contest, and a bodyboarder I followed for two years, until it became a film. Then Sri Lanka: six months of warm water, every single day, learning from every wave and every mistake. That's where it really clicked.
-
-Now I live in Peniche, Portugal, and it feels like the start of something.
-
-I still shoot like a filmmaker. I'm not just waiting for the big turn. I'm looking for the paddle out, the laugh after a wipeout, the moment you look back at the wave you just rode. The waves are yours. I'm just there to keep them.

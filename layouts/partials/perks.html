@@ -1,5 +1,6 @@
-{{- /* Le chicche di Verdemare (data/site.yaml → perks). . = titolo opzionale */ -}}
-<div class="perks">
-  <p class="perks-h">{{ . | default "Included in every photo session · only with Verdemare" }}</p>
-  {{ range site.Data.site.perks }}<div class="perk"><span class="perk-i" aria-hidden="true">{{ .icon }}</span><div><strong>{{ .title }}</strong><span>{{ .text }}</span></div></div>{{ end }}
+{{- /* Le chicche di Verdemare (data/site.yaml → perks). . = titolo (stringa) oppure dict "title" "class" */ -}}
+{{- $title := "" }}{{ $cls := "" }}{{ if reflect.IsMap . }}{{ $title = .title }}{{ $cls = .class }}{{ else }}{{ $title = . }}{{ end -}}
+<div class="perks{{ with $cls }} {{ . }}{{ end }}">
+  <p class="perks-h">{{ $title | default "Included in every photo session · only with Verdemare" }}</p>
+  {{ range site.Data.site.perks }}{{ $pk := . }}{{ $m := findRESubmatch `^([0-9]+(?:[–-][0-9]+)?)\s+(.*)$` .title 1 }}<div class="perk">{{ with $m }}<span class="perk-n" aria-hidden="true">{{ index (index . 0) 1 }}</span><div><strong><span class="vh">{{ index (index . 0) 1 }} </span>{{ index (index . 0) 2 }}</strong><span>{{ $pk.text }}</span></div>{{ else }}<span class="perk-i" aria-hidden="true">{{ $pk.icon }}</span><div><strong>{{ $pk.title }}</strong><span>{{ $pk.text }}</span></div>{{ end }}</div>{{ end }}
 </div>

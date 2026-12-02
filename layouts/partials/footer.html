@@ -1,6 +1,6 @@
 {{ $d := site.Data.site }}
 <footer class="foot">
-  <div><strong>VERDEMARE</strong><br>In-water surf photo &amp; video · {{ $d.place }}</div>
+  <div class="bdg">{{ with (resources.Get "logo.png").Resize "200x webp" }}<span class="badge-r" aria-hidden="true"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="75" fill="#e8792d"/><defs><path id="bdg-c" d="M75,75 m-60,0 a60,60 0 1,1 120,0 a60,60 0 1,1 -120,0"/></defs><text font-family="Montserrat,sans-serif" font-weight="700" font-size="11.5" letter-spacing="2.6" fill="#10261f"><textPath href="#bdg-c">VERDEMARE · SURF PHOTO &amp; VIDEO · PENICHE ·</textPath></text></svg><img src="{{ .RelPermalink }}" alt="" width="98" height="98" loading="lazy"></span>{{ end }}<div><strong>VERDEMARE</strong><br>In-water surf photo &amp; video · {{ $d.place }}</div></div>
   <div>
     <a href="{{ partial "wa.html" "" }}">WhatsApp</a><br>
     <a href="https://instagram.com/{{ $d.instagram }}">Instagram @{{ $d.instagram }}</a><br>

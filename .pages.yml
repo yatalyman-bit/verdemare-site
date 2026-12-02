@@ -142,7 +142,19 @@ content:
     path: content/about/index.md
     fields:
       - { name: title, type: string }
-      - { name: body, label: Bio, type: rich-text }
+      - { name: intro, label: "Frase d'apertura", type: string }
+      - name: chapters
+        label: "La storia, a capitoli"
+        type: object
+        list: true
+        fields:
+          - { name: title, type: string }
+          - { name: text, type: text }
+          - { name: question, label: "Domanda grande (facoltativa)", type: string }
+          - { name: image, label: "Foto: percorso nel sito, es. work/films/sea-child.jpg (vuoto = nessuna)", type: string }
+          - { name: caption, label: "Didascalia della foto", type: string }
+      - { name: closing, label: "Citazione finale", type: text }
+      - { name: closing_strong, label: "Ultima frase in evidenza", type: string }
       - { name: image_ratio, label: "Foto A1: formato (es. 2x5, 4x5)", type: string }
       - { name: image_focus_x, label: "Foto A1: centro orizzontale (0-100)", type: number }
       - { name: image_focus_y, label: "Foto A1: centro verticale (0-100)", type: number }
@@ -172,6 +184,7 @@ content:
         type: object
         list: true
         fields:
+          - { name: big, label: "Numero grande (es. 0€, 15%)", type: string }
           - { name: title, type: string }
           - { name: text, label: "Testo ({commission} = la commissione)", type: text }
   - name: real_sessions
@@ -186,6 +199,7 @@ content:
       - { name: place, label: Luogo, type: string }
       - { name: date, label: "Mese e anno", type: string }
       - { name: format, label: "photo session / video session", type: string }
+      - { name: captions, label: "Didascalie delle foto (in ordine, una per foto)", type: string, list: true }
       - { name: cover, label: Nome file copertina, type: string }
       - { name: weight, label: Ordine, type: number }
       - { name: shoot, label: "È un surf + lifestyle shoot", type: boolean }
