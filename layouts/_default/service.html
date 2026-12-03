@@ -4,7 +4,10 @@
 {{ define "main" }}
 {{ with .Params.theme }}<div class="theme-{{ . }}">{{ end }}
 {{ $wa := partial "wa.html" (.Params.cta.msg | default "Hi Flavio!") }}
-<section class="sec"><div class="wrap grid2">
+{{ $hero := .Resources.GetMatch (.Params.image | default "hero.jpg") }}
+{{ $b := printf `<a class="btn" data-novia href="%s">%s</a>` $wa (.Params.cta.label | default "Talk to me on WhatsApp") }}{{ with site.Data.site.email }}{{ $b = printf `%s <a class="btn btn-o" href="mailto:%s">Email</a>` $b . }}{{ end }}
+{{ if $hero }}{{ partial "cine.html" (dict "res" $hero "title" .Title "kicker" .Params.kicker "text" (.Content | plainify | htmlUnescape | strings.TrimSpace) "buttons" ($b | safeHTML) "alt" (.Params.image_alt | default .Title)) }}
+{{ else }}<section class="sec"><div class="wrap grid2">
   <div>
     {{ with .Params.kicker }}<p class="kicker">{{ . }}</p>{{ end }}
     <h1>{{ .Title }}</h1>{{ .Content }}
@@ -13,18 +16,22 @@
   </div>
   {{ with .Resources.GetMatch (.Params.image | default "hero.jpg") }}{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" ($.Params.image_alt | default $.Title) "sizes" "(min-width: 760px) 50vw, 100vw" "eager" true) }}{{ else }}<div class="ph-img"><span>Photo coming soon</span></div>{{ end }}
 </div></section>
+{{ end }}
 
 {{ range $i, $b := .Params.blocks }}
-<section class="sec {{ if modBool $i 2 }}light{{ end }}"><div class="wrap grid2 {{ if not (modBool $i 2) }}flip{{ end }}">
-  {{ with and $b.image ($.Resources.GetMatch $b.image) }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" $b.title "sizes" "(min-width: 760px) 50vw, 100vw") }}{{ else }}<div class="ph-img"><span>Photo coming soon</span></div>{{ end }}
-  <div>
+{{ $bi := and $b.image ($.Resources.GetMatch $b.image) }}
+{{ if $bi }}<section class="split{{ if modBool $i 2 }} flip{{ end }}">
+  <div class="sp-img">{{ partial "img.html" (dict "res" $bi "ratio" "4x5" "alt" $b.title "sizes" "(min-width: 900px) 50vw, 100vw") }}</div>
+  <div class="sp-t">{{ else }}<section class="sec {{ if modBool $i 2 }}light{{ end }}"><div class="wrap grid2 {{ if not (modBool $i 2) }}flip{{ end }}">
+  <div class="ph-img"><span>Photo coming soon</span></div>
+  <div>{{ end }}
     {{ with $b.tag }}<p class="kicker">{{ . }}</p>{{ end }}
     <h2>{{ $b.title }}</h2>
     {{ with $b.text }}<p>{{ partial "prices-text.html" . }}</p>{{ end }}
     {{ with $b.bullets }}<ul class="wyg">{{ range . }}<li>{{ partial "prices-text.html" . }}</li>{{ end }}</ul>{{ end }}
     {{ with $b.link }}<a class="btn btn-o" href="{{ .url }}">{{ .label }}</a>{{ end }}
   </div>
-</div></section>
+{{ if $bi }}</section>{{ else }}</div></section>{{ end }}
 {{ end }}
 
 {{ with .Params.prices }}

@@ -1,9 +1,9 @@
 {{ define "main" }}
 {{ $p := site.Data.site.prices }}
-<section class="sec"><div class="wrap">
-  <h1>{{ .Title }}</h1>
-  {{ with .Params.intro }}<p>{{ . }}</p>{{ end }}
-  {{ partial "perks.html" }}
+<section class="sec ptop"><div class="wrap">
+  <div class="sec-h"><h1>{{ .Title }}</h1>{{ with .Params.intro }}<p>{{ . }}</p>{{ end }}</div>
+  {{ $home := site.Home }}<div class="scards ptop-img">{{ range $home.Params.types }}<a class="scard" href="#{{ .anchor | default (lower .title) }}">{{ partial "art-img.html" (dict "res" ($home.Resources.GetMatch .image) "rd" "4x5" "rm" "4x5" "wd" (slice 480 800) "alt" .title "sizes_d" "33vw" "focus_m" .focus_mobile "focus_d" (.focus_mobile | default 50)) }}<div class="sc-t"><h3>{{ .title }}</h3></div></a>{{ end }}</div>
+  {{ partial "perks.html" (dict "title" "Included in every photo session" "class" "big") }}
   <div class="grid3 types">
   {{ range .Params.types }}
     {{ $n := index .surfers 0 }}{{ $from := cond (gt (len .surfers) 1) "from " "" }}

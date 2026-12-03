@@ -9,29 +9,22 @@
 {{ $sessions := $std | append $shootMine }}
 {{ $shootEx := index ($shootMine | default (where $all "Params.shoot" true)) 0 }}
 
-<section class="sec"><div class="wrap grid2">
-  <div>
-    <h1>{{ $group }}</h1>
-    <p>{{ $t.text }}</p>
-    {{ with $t.note }}<p class="muted small">{{ . }}</p>{{ end }}
-    {{ $kid := index (where $mine "Params.kids" true) 0 }}
-    {{ with .Params.kids_note }}<p class="kids-line">👧 {{ . }}{{ with $kid }} <a href="{{ .RelPermalink }}">See a real session with kids →</a>{{ end }}</p>{{ end }}
-    {{ if $sessions }}<a class="btn" href="#real">See a real session</a> <a class="btn btn-o" href="#choose">Prices</a>{{ else }}<a class="btn" href="#choose">Prices &amp; your quote</a>{{ end }}
-    <p class="gift-line small"><a href="/gift/">🎁 Is it a gift? Get a voucher</a></p>
-  </div>
-  {{ partial "art-img.html" (dict "res" (.Resources.GetMatch .Params.image) "rd" "4x5" "rm" "4x5" "alt" (printf "%s surf session" $group) "sizes_d" "50vw" "focus_d" .Params.focus "zoom_d" 100 "focus_m" .Params.focus "eager" true) }}
-</div></section>
+{{ $kid := index (where $mine "Params.kids" true) 0 }}
+{{ $btns := "" }}{{ if $sessions }}{{ $btns = `<a class="btn" href="#choose">Prices &amp; your quote</a> <a class="btn btn-o" href="#real">See a real session</a>` }}{{ else }}{{ $btns = `<a class="btn" href="#choose">Prices &amp; your quote</a>` }}{{ end }}
+{{ partial "cine.html" (dict "res" (.Resources.GetMatch .Params.image) "title" $group "price" (printf "from %d€" (index $p.photo (sub $n 1))) "text" $t.text "buttons" ($btns | safeHTML) "focus" .Params.focus "alt" (printf "%s surf session" $group)) }}
+{{ if or .Params.kids_note $t.note }}<section class="sec" style="padding-bottom:0"><div class="wrap"><div class="hcard kidcard">
+  {{ with $kid }}{{ with .Resources.GetMatch (.Params.cover | default "*.jpg") }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" "Surf session with kids" "sizes" "(min-width: 760px) 45vw, 100vw") }}{{ end }}{{ end }}
+  <div>{{ with $t.note }}<p class="muted">{{ . }}</p>{{ end }}{{ with .Params.kids_note }}<p>{{ . }}{{ with $kid }} <a href="{{ .RelPermalink }}">See a real session with kids →</a>{{ end }}</p>{{ end }}<p class="small"><a href="/gift/">🎁 Is it a gift? Get a voucher</a></p></div>
+</div></div></section>{{ end }}
 
 {{ with $sessions }}
 {{ $first := index . 0 }}{{ $imgs := sort ($first.Resources.ByType "image") "Name" }}
-<section class="sec" id="real"><div class="wrap">
-  <h2>A real {{ lower $group }} session</h2>
-  <p><strong>{{ $first.Params.duration }} · {{ $first.Params.place }}{{ with $first.Params.date }} · {{ . }}{{ end }}</strong> · A selection from one session, as the client received it.</p>
-  <div class="jg rs-grid">
-    {{ $caps := $first.Params.captions | default slice }}{{ range $i, $im := $imgs }}{{ $c := "" }}{{ if lt $i (len $caps) }}{{ $c = index $caps $i }}{{ end }}<div class="jg-i{{ if ge $i 6 }} rs-more{{ end }}">{{ partial "img.html" (dict "res" $im "alt" (cond (ne $c "") (printf "%s session: %s" $group $c) (printf "%s session" $group)) "sizes" "(min-width: 760px) 50vw, 100vw") }}<span class="jg-cap"><b>{{ printf "%02d" (add $i 1) }}</b>{{ with $c }} · {{ . }}{{ end }}</span></div>{{ end }}
-  </div>
-  <script src="/js/gallery.js" defer></script>
-  {{ if gt (len $imgs) 6 }}<button class="btn btn-o rs-all" type="button">See all {{ len $imgs }} photos</button>{{ end }}
+<section class="sec" id="real"><div class="wrap sec-h"><h2>One hour,<br>start to finish</h2><p>A real {{ lower $group }} session, exactly as the client received it. {{ $first.Params.duration }} in {{ $first.Params.place }}, {{ len $imgs }} photos.</p></div>
+  {{ $caps := $first.Params.captions | default slice }}
+  <div class="strip-w"><div class="strip" tabindex="0" aria-label="Photos from one real session">
+  {{ range $i, $im := $imgs }}{{ $c := "" }}{{ if lt $i (len $caps) }}{{ $c = index $caps $i }}{{ end }}<figure>{{ partial "img.html" (dict "res" $im "ratio" "4x5" "alt" (cond (ne $c "") (printf "%s session: %s" $group $c) (printf "%s session" $group)) "sizes" "360px") }}<figcaption><b>{{ printf "%02d" (add $i 1) }}</b>{{ with $c }} · {{ . }}{{ end }}</figcaption></figure>{{ end }}
+  </div><div class="wrap strip-nav"><span class="strip-note">Plus 1–2 video clips of the best waves</span><button type="button" data-d="-1" aria-label="Previous photos">←</button><button type="button" data-d="1" aria-label="Next photos">→</button></div></div>
+  <div class="wrap">
   {{ range $first.Resources.Match "*.mp4" }}<video src="{{ .RelPermalink }}" controls playsinline preload="metadata"></video>{{ end }}
   {{ if gt (len .) 1 }}
   <h3 style="margin-top:32px">More {{ lower $group }} sessions</h3>
@@ -126,9 +119,10 @@
 <script type="application/json" id="q-data">{{ dict "group" $group "prices" $p | jsonify | safeJS }}</script>
 <script src="/js/quote.js" defer></script>
 
-<section class="sec light"><div class="wrap">
+{{ $wimgs := slice }}{{ with $sessions }}{{ $wimgs = sort ((index . 0).Resources.ByType "image") "Name" }}{{ end }}
+<section class="sec"><div class="wrap">
   <h2>What you get</h2>
-  <ul class="wyg">{{ range (site.GetPage "/prices").Params.what_you_get }}<li><strong>{{ .title }}</strong>{{ partial "prices-text.html" .text }}</li>{{ end }}</ul>
+  <div class="wyg2">{{ range $k, $w := (site.GetPage "/prices").Params.what_you_get }}<div>{{ $ix := index (slice 2 5 6 7) (mod $k 4) }}{{ if gt (len $wimgs) $ix }}{{ partial "img.html" (dict "res" (index $wimgs $ix) "ratio" "4x3" "alt" $w.title "sizes" "(min-width: 760px) 50vw, 100vw") }}{{ end }}<h3>{{ $w.title }}</h3><p>{{ partial "prices-text.html" $w.text }}</p></div>{{ end }}</div>
 </div></section>
 
 <section class="sec dark"><div class="wrap">

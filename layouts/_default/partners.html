@@ -1,9 +1,6 @@
 {{ define "main" }}
 {{ $p := site.Data.site.prices }}
-<section class="sec"><div class="wrap grid2">
-  <div><h1>{{ .Title }}</h1>{{ .Content }}<a class="btn" data-novia href="{{ partial "wa.html" "Hi Flavio! I'm writing from a hotel / surf house about a partnership." }}">Talk to me on WhatsApp</a></div>
-  {{ partial "img.html" (dict "res" (.Resources.GetMatch .Params.image) "ratio" "3x2" "alt" "Guests surfing" "sizes" "(min-width: 760px) 50vw, 100vw" "eager" true) }}
-</div></section>
+{{ partial "cine.html" (dict "res" (.Resources.GetMatch .Params.image) "title" .Title "text" (.Content | plainify | htmlUnescape | strings.TrimSpace) "buttons" (printf `<a class="btn" data-novia href="%s">Talk to me on WhatsApp</a>` (partial "wa.html" "Hi Flavio! I'm writing from a hotel / surf house about a partnership.") | safeHTML) "alt" "Guests surfing") }}
 <section class="sec light"><div class="wrap grid3">
   <div style="grid-column:1/-1">{{ partial "perks.html" "What your guests get that other photographers don't give" }}</div>
   {{ range .Params.points }}<div class="pt">{{ with .big }}<span class="pt-n">{{ replace . "{commission}" $p.commission }}</span>{{ end }}<div><h3>{{ .title }}</h3><p>{{ replace .text "{commission}" $p.commission }}</p></div></div>{{ end }}

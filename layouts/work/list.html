@@ -1,13 +1,14 @@
 {{ define "main" }}
-<section class="sec"><div class="wrap">
-  <h1>{{ .Title }}</h1>{{ .Content }}
-  <a class="btn" href="/work-with-me/">Work with me</a> <a class="btn btn-o" href="mailto:{{ site.Data.site.email }}">Email</a>
-  {{ with .Params.showreel }}<div class="embed"><iframe src="{{ . }}" title="Showreel" allowfullscreen loading="lazy"></iframe></div>{{ end }}
-</div></section>
-{{ range $i, $c := .Pages.ByWeight }}
-<section class="sec {{ if modBool $i 2 }}light{{ end }}"><div class="wrap grid2 {{ if not (modBool $i 2) }}flip{{ end }}">
-  <a href="{{ .RelPermalink }}">{{ partial "img.html" (dict "res" (.Resources.GetMatch (.Params.cover | default "*")) "ratio" "3x2" "alt" .Title "sizes" "(min-width: 760px) 50vw, 100vw") }}</a>
-  <div><h2>{{ .Title }}</h2>{{ with .Params.subtitle }}<p class="kicker">{{ . }}</p>{{ end }}<p>{{ .Params.summary }}</p><a class="btn btn-o" href="{{ .RelPermalink }}">Open</a></div>
-</div></section>
+{{ $first := index .Pages.ByWeight 0 }}
+{{ partial "cine.html" (dict "res" ($first.Resources.GetMatch ($first.Params.cover | default "*")) "title" .Title "text" (.Content | plainify | htmlUnescape | strings.TrimSpace) "buttons" (printf `<a class="btn" href="/work-with-me/">Work with me</a> <a class="btn btn-o" href="mailto:%s">Email</a>` site.Data.site.email | safeHTML)) }}
+{{ with .Params.showreel }}<section class="sec"><div class="wrap"><div class="embed"><iframe src="{{ . }}" title="Showreel" allowfullscreen loading="lazy"></iframe></div></div></section>{{ end }}
+<div class="tiles">
+{{ range .Pages.ByWeight }}
+  <a class="tile" href="{{ .RelPermalink }}">{{ partial "img.html" (dict "res" (.Resources.GetMatch (.Params.cover | default "*")) "ratio" "4x5" "alt" .Title "sizes" "(min-width: 760px) 33vw, 100vw") }}<div class="t-t"><h3>{{ .Title }}</h3>{{ with .Params.subtitle }}<p class="t-k">{{ . }}</p>{{ end }}<p class="t-s">{{ .Params.summary }}</p></div><span class="t-go" aria-hidden="true">→</span></a>
 {{ end }}
+</div>
+{{ with site.GetPage "/work-with-me" }}<section class="sec orange"><div class="wrap grid2">
+  {{ with site.GetPage "/about" }}{{ with .Resources.GetMatch "A2.jpg" }}{{ partial "img.html" (dict "res" . "ratio" "4x3" "alt" "Flavio with his camera" "sizes" "(min-width: 760px) 45vw, 100vw") }}{{ end }}{{ end }}
+  <div><h2>Work with me</h2><p>Brands, events, films. Tell me what you need and I'll tell you how I'd shoot it.</p><a class="btn" href="{{ .RelPermalink }}">Tell me about your project</a> <a class="btn btn-o" href="mailto:{{ site.Data.site.email }}">Email</a></div>
+</div></section>{{ end }}
 {{ end }}
