@@ -7,8 +7,7 @@
   <a class="tile" href="{{ .RelPermalink }}">{{ partial "img.html" (dict "res" (.Resources.GetMatch (.Params.cover | default "*")) "ratio" "4x5" "alt" .Title "sizes" "(min-width: 760px) 33vw, 100vw") }}<div class="t-t"><h3>{{ .Title }}</h3>{{ with .Params.subtitle }}<p class="t-k">{{ . }}</p>{{ end }}<p class="t-s">{{ .Params.summary }}</p></div><span class="t-go" aria-hidden="true">→</span></a>
 {{ end }}
 </div>
-{{ with site.GetPage "/work-with-me" }}<section class="sec orange"><div class="wrap grid2">
-  {{ with site.GetPage "/about" }}{{ with .Resources.GetMatch "A2.jpg" }}{{ partial "img.html" (dict "res" . "ratio" "4x3" "alt" "Flavio with his camera" "sizes" "(min-width: 760px) 45vw, 100vw") }}{{ end }}{{ end }}
+{{ with site.GetPage "/work-with-me" }}<section class="sec orange"><div class="wrap">
   <div><h2>Work with me</h2><p>Brands, events, films. Tell me what you need and I'll tell you how I'd shoot it.</p><a class="btn" href="{{ .RelPermalink }}">Tell me about your project</a> <a class="btn btn-o" href="mailto:{{ site.Data.site.email }}">Email</a></div>
 </div></section>{{ end }}
 {{ end }}

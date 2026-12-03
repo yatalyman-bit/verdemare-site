@@ -35,7 +35,7 @@
 
 {{ with site.GetPage "/about" }}
 <section class="split">
-  <div class="sp-img">{{ with .Resources.GetMatch "A2.jpg" }}{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" "Flavio walking out of the water with his camera" "sizes" "(min-width: 900px) 50vw, 100vw") }}{{ end }}</div>
+  <div class="sp-img">{{ with .Resources.GetMatch .Params.image }}{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" "Flavio in the water with his camera" "sizes" "(min-width: 900px) 50vw, 100vw") }}{{ else }}<div class="ph-fill"><span>Photo coming soon</span></div>{{ end }}</div>
   <div class="sp-t"><h2>{{ $.Params.me_title }}</h2><p>{{ $.Params.me_text }}</p><div class="row"><a class="btn btn-o" href="/about/">About me</a></div></div>
 </section>
 {{ end }}
@@ -43,16 +43,13 @@
 <section class="sec"><div class="wrap sec-h"><h2>Every wave you catch</h2><p>Shot at water level, from inside the lineup.</p></div>
   <div class="strip-w"><div class="strip" tabindex="0" aria-label="Photos from the water">
   {{ range .Params.hero_images }}{{ with $.Resources.GetMatch .image }}<figure>{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" "Surfer photographed from the water" "sizes" "360px") }}</figure>{{ end }}{{ end }}
-  {{ range first 6 (where site.RegularPages "Section" "work").ByWeight }}{{ with .Resources.GetMatch (.Params.cover | default "*.jpg") }}<figure>{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" "Surf photo from the water" "sizes" "360px") }}</figure>{{ end }}{{ end }}
   </div><div class="wrap strip-nav"><button type="button" data-d="-1" aria-label="Previous photos">←</button><button type="button" data-d="1" aria-label="Next photos">→</button></div></div>
 </section>
 
-{{ with site.GetPage "/about" }}{{ with .Resources.GetMatch .Params.image }}
-<section class="bigbg">
-  <div class="cine-bg">{{ partial "art-img.html" (dict "res" . "rd" "16x9" "rm" "3x5" "alt" "Flavio in the water" "focus_m" 45) }}</div>
+<section class="bigbg ph-bg">
+  <span class="ph-tag">Photo coming soon</span>
   <div class="wrap"><h2>Not just action shots</h2>{{ partial "perks.html" (dict "title" "In every photo session, at no extra cost" "class" "big") }}</div>
 </section>
-{{ end }}{{ end }}
 
 {{ with site.Home.Resources.GetMatch "reel.mp4" }}
 <a class="bigbg reelbg" href="/reels/" aria-label="See more video reels">
@@ -62,7 +59,7 @@
 {{ end }}
 
 <section class="sec"><div class="wrap grid2 hiw">
-  {{ with .Resources.GetMatch "hero-08.jpg" }}{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" "Surfers paddling out" "sizes" "(min-width: 760px) 45vw, 100vw") }}{{ end }}
+  <div class="ph-fill ph-45"><span>Photo coming soon</span></div>
   <div><h2>How it works</h2>{{ partial "steps.html" . }}</div>
 </div></section>
 

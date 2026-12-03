@@ -122,7 +122,7 @@
 {{ $wimgs := slice }}{{ with $sessions }}{{ $wimgs = sort ((index . 0).Resources.ByType "image") "Name" }}{{ end }}
 <section class="sec"><div class="wrap">
   <h2>What you get</h2>
-  <div class="wyg2">{{ range $k, $w := (site.GetPage "/prices").Params.what_you_get }}<div>{{ $ix := index (slice 2 5 6 7) (mod $k 4) }}{{ if gt (len $wimgs) $ix }}{{ partial "img.html" (dict "res" (index $wimgs $ix) "ratio" "4x3" "alt" $w.title "sizes" "(min-width: 760px) 50vw, 100vw") }}{{ end }}<h3>{{ $w.title }}</h3><p>{{ partial "prices-text.html" $w.text }}</p></div>{{ end }}</div>
+  <div class="wyg2">{{ range $k, $w := (site.GetPage "/prices").Params.what_you_get }}<div><div class="ph-fill ph-43"><span>Photo coming soon</span></div><h3>{{ $w.title }}</h3><p>{{ partial "prices-text.html" $w.text }}</p></div>{{ end }}</div>
 </div></section>
 
 <section class="sec dark"><div class="wrap">
