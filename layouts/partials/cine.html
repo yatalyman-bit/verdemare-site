@@ -1,9 +1,9 @@
 {{- /* Apertura a tutto schermo: foto (o video) che riempie lo schermo, titolo enorme sopra.
        dict: res (immagine), video (risorsa mp4, facoltativa), title, kicker, text, price, buttons (html), focus, alt, h ("full" o "tall") */ -}}
-<section class="cine{{ with .h }} cine-{{ . }}{{ end }}{{ if gt (len .title) 18 }} cine-long{{ end }}">
+<section class="cine{{ if and (not .res) (not .video) }} cine-solid{{ end }}{{ with .h }} cine-{{ . }}{{ end }}{{ if gt (len .title) 18 }} cine-long{{ end }}">
   <div class="cine-bg">
-    {{ with .video }}<video src="{{ .RelPermalink }}" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
-    {{ else }}{{ partial "art-img.html" (dict "res" .res "rd" "16x9" "rm" "3x5" "wd" (slice 960 1600 2400) "wm" (slice 480 800 1100) "alt" (.alt | default .title) "focus_m" (.focus | default 50) "eager" true) }}{{ end }}
+    {{ if .video }}<video src="{{ .video.RelPermalink }}" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
+    {{ else if .res }}{{ partial "art-img.html" (dict "res" .res "rd" "16x9" "rm" "3x5" "wd" (slice 960 1600 2400) "wm" (slice 480 800 1100) "alt" (.alt | default .title) "focus_m" (.focus | default 50) "eager" true) }}{{ end }}
   </div>
   <div class="cine-in wrap">
     {{ with .kicker }}<p class="kicker">{{ . }}</p>{{ end }}

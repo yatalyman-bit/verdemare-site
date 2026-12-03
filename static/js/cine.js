@@ -19,3 +19,6 @@ document.addEventListener('click',function(e){var b=e.target.closest('.strip-nav
   b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();v.paused?v.play():v.pause();set()});
   v.addEventListener('play',set);v.addEventListener('pause',set);set();host.appendChild(b);
 });
+// Audio on/off sul reel in stile social
+[].forEach.call(document.querySelectorAll('.ig-snd'),function(b){var v=b.parentNode.querySelector('video');
+  b.addEventListener('click',function(){v.muted=!v.muted;if(!v.muted)v.play();b.classList.toggle('on',!v.muted);b.setAttribute('aria-label',v.muted?'Turn sound on':'Turn sound off')})});

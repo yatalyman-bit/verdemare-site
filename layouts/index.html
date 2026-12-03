@@ -13,8 +13,9 @@
     <h1>{{ .Params.hero_title }}</h1>
     <p>{{ .Params.hero_text }} From&nbsp;{{ index $p.photo 0 }}€.</p>
     <a class="btn" href="/booking/">Book your session</a>
-    <a class="btn btn-o" href="/prices/">See all prices</a>
+    <a class="btn btn-o hide-m" href="/prices/">See all prices</a><a class="lnk show-m" href="/prices/">Prices</a>
   </div>
+  <a class="ring-m" href="/booking/" aria-label="Book a session, from {{ index $p.photo 0 }}€"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="rgba(10,28,23,.6)"/><defs><path id="rg-m" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs><g class="bdg-rot"><text font-family="Montserrat,sans-serif" font-weight="800" font-size="10.5" fill="#fff" dy="3.5"><textPath href="#rg-m" textLength="230" lengthAdjust="spacing">BOOK A SESSION · FROM {{ index $p.photo 0 }}€ · </textPath></text></g></svg><span>→</span></a>
   <a class="hero-badge" href="/booking/" aria-label="Book a session, from {{ index $p.photo 0 }}€">{{ partial "badge.html" (dict "id" "bdg-h" "text" (printf "IN THE WATER WITH YOU · PENICHE · FROM %d€ · " (index $p.photo 0)) "octo" true) }}</a>
 </section>
 
@@ -52,10 +53,17 @@
 </section>
 
 {{ with site.Home.Resources.GetMatch "reel.mp4" }}
-<a class="bigbg reelbg" href="/reels/" aria-label="See more video reels">
-  <div class="cine-bg"><video src="{{ .RelPermalink }}" autoplay muted loop playsinline preload="metadata" aria-hidden="true"{{ with site.Home.Resources.GetMatch "reel-poster.jpg" }} poster="{{ (.Resize "1280x webp").RelPermalink }}"{{ end }}></video></div>
-  <div class="wrap rb"><h2>Your hour, cut into a reel</h2><div><p>One hour in the water with you, all your clips and a reel edited like this one <span style="white-space:nowrap">· <b class="o">from {{ index $p.video 0 }}€</b></span></p><span class="btn btn-o">See more reels →</span></div></div>
-</a>
+<section class="sec reelsec"><div class="wrap rs-g">
+  <div class="rs-t"><p class="kicker">Video sessions</p><h2>Your hour, cut into a reel</h2>
+    <p>One hour in the water with you, all your clips and a reel edited like this one, ready to post.</p>
+    <p class="rs-price">from {{ index $p.video 0 }}€</p>
+    <div class="row"><a class="btn" href="/reels/#choose-video">Choose your video session</a><a class="lnk" href="/reels/">See more reels →</a></div></div>
+  <figure class="ig">
+    <video src="{{ .RelPermalink }}" autoplay muted loop playsinline preload="metadata"{{ with site.Home.Resources.GetMatch "reel-poster.jpg" }} poster="{{ (.Resize "720x webp").RelPermalink }}"{{ end }} aria-label="Example reel from a video session"></video>
+    <figcaption class="ig-bar">{{ with (resources.Get "logo.png").Resize "64x webp" }}<img src="{{ .RelPermalink }}" alt="" width="28" height="28">{{ end }}<b>verdemare.photo</b><span>Reel</span></figcaption>
+    <button type="button" class="ig-snd" aria-label="Turn sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="x" d="M17 9l5 6M22 9l-5 6" stroke="currentColor" stroke-width="2"/><path class="w" d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+  </figure>
+</div></section>
 {{ end }}
 
 <section class="sec"><div class="wrap grid2 hiw">

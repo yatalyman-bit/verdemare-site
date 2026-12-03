@@ -1,6 +1,6 @@
 {{ define "main" }}
 {{ $first := index .Pages.ByWeight 0 }}
-{{ partial "cine.html" (dict "res" ($first.Resources.GetMatch ($first.Params.cover | default "*")) "title" .Title "text" (.Content | plainify | htmlUnescape | strings.TrimSpace) "buttons" (printf `<a class="btn" href="/work-with-me/">Work with me</a> <a class="btn btn-o" href="mailto:%s">Email</a>` site.Data.site.email | safeHTML)) }}
+{{ partial "cine.html" (dict "res" false "title" .Title "text" (.Content | plainify | htmlUnescape | strings.TrimSpace) "buttons" (printf `<a class="btn" href="/work-with-me/">Work with me</a> <a class="btn btn-o" href="mailto:%s">Email</a>` site.Data.site.email | safeHTML)) }}
 {{ with .Params.showreel }}<section class="sec"><div class="wrap"><div class="embed"><iframe src="{{ . }}" title="Showreel" allowfullscreen loading="lazy"></iframe></div></div></section>{{ end }}
 <div class="tiles">
 {{ range .Pages.ByWeight }}

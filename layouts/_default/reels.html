@@ -1,30 +1,30 @@
 {{ define "main" }}
 {{ $p := site.Data.site.prices }}
-<section class="sec"><div class="wrap reels-top">
-  <div><h1>{{ .Title }}</h1>
-  <p class="lead">{{ .Params.intro }}</p>
-  <a class="btn" href="#choose-video">Choose your video session</a></div>
-  <div class="reels">
+{{ partial "cine.html" (dict "video" (site.Home.Resources.GetMatch "reel.mp4") "title" .Title "price" (printf "from %d€" (index $p.clips 0)) "text" .Params.intro "buttons" (`<a class="btn" href="#choose-video">Choose your video session</a>` | safeHTML)) }}
+<section class="sec"><div class="wrap sec-h"><h2>Real sessions, real reels</h2><p>Swipe · {{ len .Params.reels }} reels from real sessions, about a minute each. Tap the speaker for sound.</p></div>
+  <div class="strip-w"><div class="strip reels-strip" tabindex="0" aria-label="Video reels">
   {{ range .Params.reels }}{{ $r := $.Resources.GetMatch .file }}{{ if eq .file "home" }}{{ $r = site.Home.Resources.GetMatch "reel.mp4" }}{{ else if in (slice "solo" "couple" "friends") .file }}{{ with site.GetPage (printf "/%s" .file) }}{{ $r = .Resources.GetMatch "reel.mp4" }}{{ end }}{{ end }}{{ $title := .title }}{{ with $r }}
-    <figure class="reel-it"><div class="reel"><video src="{{ .RelPermalink }}" muted loop playsinline preload="metadata" controls></video></div>{{ with $title }}<figcaption>{{ . }}</figcaption>{{ end }}</figure>
+    <figure class="ig"><video src="{{ .RelPermalink }}" muted loop playsinline preload="metadata" aria-label="{{ $title }}"></video>
+      <figcaption class="ig-bar">{{ with (resources.Get "logo.png").Resize "64x webp" }}<img src="{{ .RelPermalink }}" alt="" width="28" height="28">{{ end }}<b>{{ $title | default "verdemare.photo" }}</b></figcaption>
+      <button type="button" class="ig-snd" aria-label="Turn sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="x" d="M17 9l5 6M22 9l-5 6" stroke="currentColor" stroke-width="2"/><path class="w" d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+    </figure>
   {{ end }}{{ end }}
-  </div>
-</div></section>
+  </div><div class="wrap strip-nav"><button type="button" data-d="-1" aria-label="Previous reels">←</button><button type="button" data-d="1" aria-label="Next reels">→</button></div></div>
+</section>
 <section class="sec orange" id="choose-video"><div class="wrap">
   <h2>Choose your video session</h2>
   <p>One hour in the water. You get an edited reel like these plus all the clips of your waves. Or just the clips, if you want to edit them yourself. <a href="/about/#behind">What goes into one session →</a></p>
-  <div class="grid3">
+  <div class="scards">
   {{ range $i, $t := site.Home.Params.types }}
     {{ $pt := dict }}{{ range (site.GetPage "/prices").Params.types }}{{ if eq .title $t.title }}{{ $pt = . }}{{ end }}{{ end }}{{ $s := $pt.surfers | default (slice (add $i 1)) }}
-    <a class="card" href="/{{ $t.anchor }}/#video">
-      {{ partial "art-img.html" (dict "res" (site.Home.Resources.GetMatch $t.image) "rd" "3x2" "rm" "3x2" "alt" $t.title "sizes_d" "33vw" "focus_m" $t.focus_mobile "focus_d" $t.focus_desktop "focus_dy" $t.focus_desktop_y "zoom_d" $t.zoom_desktop "focus_my" $t.focus_mobile_y "zoom_m" $t.zoom_mobile) }}
-      <h3>{{ $t.title }} video <span class="arrow">→</span></h3>
-      <p>{{ $t.text }}</p>
-      <p class="small"><strong>Reel + clips {{ partial "price.html" (dict "list" $p.video "surfers" $s "mode" "short") }}</strong> · Clips only {{ partial "price.html" (dict "list" $p.clips "surfers" $s "mode" "short") }}</p>
+    <a class="scard" href="/{{ $t.anchor }}/#video">
+      {{ partial "art-img.html" (dict "res" (site.Home.Resources.GetMatch $t.image) "rd" "4x5" "rm" "4x5" "wd" (slice 480 800) "alt" $t.title "sizes_d" "33vw" "focus_m" $t.focus_mobile "focus_d" ($t.focus_mobile | default 50)) }}
+      <span class="sc-from">from {{ index $p.clips (sub (index $s 0) 1) }}€</span>
+      <div class="sc-t"><h3>{{ $t.title }}</h3><p>{{ $t.text }}</p><p class="sc-p">Reel + clips {{ partial "price.html" (dict "list" $p.video "surfers" $s "mode" "short") }} · Clips only {{ partial "price.html" (dict "list" $p.clips "surfers" $s "mode" "short") }}</p></div>
     </a>
   {{ end }}
   </div>
 </div></section>
 <script>/* i reel partono da soli quando sono sullo schermo, muti; si fermano quando escono */
-(()=>{const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting)v.play().catch(()=>{});else v.pause()}),{threshold:.6});document.querySelectorAll('.reels video').forEach(v=>io.observe(v))})();</script>
+(()=>{const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting)v.play().catch(()=>{});else v.pause()}),{threshold:.6});document.querySelectorAll('.reels-strip video').forEach(v=>io.observe(v))})();</script>
 {{ end }}
