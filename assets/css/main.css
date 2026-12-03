@@ -479,3 +479,29 @@ h2{font-size:clamp(2.2rem,5vw,4.2rem);line-height:.95;letter-spacing:.005em}
 .cine.cine-long h1{font-size:clamp(2.6rem,6.4vw,6rem);line-height:.92;max-width:16ch}
 .tiles + .sec.orange,.split + .sec.orange{margin-top:0}
 .ab-lang{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;font-weight:700;color:var(--head)}
+/* ===== Effetti d'acqua ===== */
+.wtr{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s;pointer-events:none}
+.sec.orange{position:relative;overflow:clip}
+.sec.orange > .wrap{position:relative;z-index:1}
+#hero .wtr{z-index:0}
+/* Polpo che abbraccia il bollino */
+.hero-badge{text-decoration:none}
+.hero-badge .badge-r{width:190px;height:190px;overflow:visible}
+.hero-badge .badge-r img.octo-hug{position:absolute;inset:auto;left:-105px;top:-146px;width:400px;height:400px;max-width:none;border-radius:0;pointer-events:none;filter:drop-shadow(0 10px 24px rgba(0,0,0,.35))}
+.hero-badge{bottom:clamp(70px,9vw,130px)}
+/* Menu del telefono a tutto schermo */
+@media (max-width:899px){
+.burger[open] nav{position:fixed;inset:64px 0 0 0;overflow:auto;padding:12px 20px 40px;background:var(--bg);border:0;display:flex;flex-direction:column;gap:0;z-index:30}
+.burger[open] nav a{font-family:Norwester,Impact,sans-serif;font-size:1.9rem;letter-spacing:.01em;font-weight:400;padding:14px 0;border-bottom:1px solid var(--line);color:var(--head);display:flex;justify-content:space-between}
+.burger[open] nav a::after{content:"→";font-family:Montserrat,sans-serif;font-size:1.1rem;color:var(--muted);align-self:center}
+.burger[open] nav a.m-sub{padding-left:0}
+.burger[open] nav a.m-fyp{font-family:Montserrat,sans-serif;font-size:1rem;font-weight:700;background:var(--orange);color:var(--on-o);border-radius:16px;padding:16px;margin:6px 0 14px}
+.burger[open] nav a.m-fyp::after{content:none}.burger[open] nav a.m-fyp small{color:var(--on-o);opacity:.8}
+.burger[open] .m-head{padding:18px 0 2px;color:var(--orange)}
+body:has(.burger[open]){overflow:hidden}
+body:has(.burger[open]) .nav{background:var(--dark)!important}
+}
+/* Pausa sui video che partono da soli */
+.vpause{position:absolute;right:max(16px,calc((100vw - 1280px)/2 + 16px));top:84px;z-index:3;width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);background:rgba(10,28,23,.45);color:#fff;cursor:pointer;display:grid;place-items:center}
+.vpause svg{width:16px;height:16px}
+@media (max-width:899px){.burger[open] nav a.m-fyp{justify-content:flex-start;align-items:center;gap:6px 10px}.burger[open] nav a.m-fyp small{flex-basis:100%}}

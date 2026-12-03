@@ -8,20 +8,14 @@
     <div class="hero-slide{{ if not $i }} on{{ end }}"{{ if $i }} hidden{{ end }}>{{ partial "art-img.html" (dict "res" . "rd" "3x2" "rm" "3x5" "wd" (slice 960 1600 2400) "wm" (slice 480 800 1100) "alt" ($h.alt | default "Surfer photographed from the water") "focus_m" ($h.focus_mobile | default 50) "eager" (and (eq $i 0) (eq (len $hs) 1))) }}</div>
   {{ end }}{{ end }}
   </div>
-  {{ if gt (len $hs) 1 }}<script>(function(){
-  var s=[].slice.call(document.querySelectorAll('#hero .hero-slide')),n=s.length,c=0;
-  var im=s[c].querySelector('img');im.loading='eager';im.fetchPriority='high';
-  function go(){s.forEach(function(x){x.hidden=false;x.querySelector('img').loading='eager'});
-    setInterval(function(){if(document.hidden)return;var nx=(c+1)%n,m=s[nx].querySelector('img');if(!m.complete)return;s[c].classList.remove('on');s[nx].classList.add('on');c=nx},6000)}
-  if(im.complete)setTimeout(go,800);else im.addEventListener('load',function(){setTimeout(go,800)})
-  })()</script>{{ end }}
+
   <div class="hero-text wrap">
     <h1>{{ .Params.hero_title }}</h1>
     <p>{{ .Params.hero_text }} From&nbsp;{{ index $p.photo 0 }}€.</p>
     <a class="btn" href="/booking/">Book your session</a>
     <a class="btn btn-o" href="/prices/">See all prices</a>
   </div>
-  <div class="hero-badge">{{ partial "badge.html" "bdg-h" }}</div>
+  <a class="hero-badge" href="/booking/" aria-label="Book a session, from {{ index $p.photo 0 }}€">{{ partial "badge.html" (dict "id" "bdg-h" "text" (printf "IN THE WATER WITH YOU · PENICHE · FROM %d€ · " (index $p.photo 0)) "octo" true) }}</a>
 </section>
 
 <section class="sec orange"><div class="wrap">
