@@ -514,6 +514,9 @@ $("#publish").onclick = async () => {
   const btn = $("#publish"); btn.disabled = true; $("#pubbox").hidden = false; $("#outbox").hidden = true;
   const log = m => { $("#plog").textContent += m + "\n"; $("#plog").scrollTop = 1e9; };
   const stat = m => $("#pstat").textContent = m;
+  // tutto quello che serve si legge adesso: mentre carica puoi già preparare la gallery successiva
+  const title = $("#g_title").value.trim(), days = +$("#g_days").value || (isOpen ? OPEN_DAYS : 90), listed = $("#g_listed").checked;
+  const paid = !isOpen && $("#g_paid").value === "1", dir = lastDir, W = { ...S };
   const zipVideos = $("#g_zipv").checked;
   const zipItems = isOpen ? [] : sel.filter(i => i.kind === "p" || zipVideos);   // open session: niente zip (ognuno compra le sue)
   const totalBytes = isOpen ? list.length : list.reduce((a, i) => a + i.file.size, 0) * 1.1 + zipItems.reduce((a, i) => a + i.file.size, 0);
@@ -521,7 +524,7 @@ $("#publish").onclick = async () => {
   addEventListener("beforeunload", warn);
   try {
     stat("Creo la gallery…");
-    const { id } = await api("galleries/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client, title: $("#g_title").value.trim(), days: +$("#g_days").value || (isOpen ? OPEN_DAYS : 90), kind: isOpen ? "open" : "private", listed: $("#g_listed").checked, due }) });
+    const { id } = await api("galleries/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client, title, days, kind: isOpen ? "open" : "private", listed, due }) });
     gid = id;
     const files = new Array(list.length);
     let next = 0, done = 0;
@@ -531,10 +534,10 @@ $("#publish").onclick = async () => {
         const src = await sourceOf(it);
         const [tw, th] = fit(src.w, src.h, 360, 360);   // miniature piccole: inutili se rubate
         await upload(id, "thumb", tn, await jpg(canvasOf(src.bmp, tw, th), .72));
-        const [pw, ph] = fit(src.w, src.h, S.w, S.h);
-        await upload(id, "prev", tn, await jpg(watermark(canvasOf(src.bmp, pw, ph)), Math.min(S.q, 82) / 100));   // anteprima: ridotta alla misura del watermark (1200×600) + watermark
+        const [pw, ph] = fit(src.w, src.h, W.w, W.h);
+        await upload(id, "prev", tn, await jpg(watermark(canvasOf(src.bmp, pw, ph), W), Math.min(W.q, 82) / 100));   // anteprima: ridotta alla misura del watermark (1200×600) + watermark
         // versione per lo zoom col pizzico: 1600 px, watermark più fitto, qualità bassa → si vedono i dettagli ma non è usabile
-        if (it.kind === "p") { const [zw, zh] = fit(src.w, src.h, 1600, 1600); const k = zw / pw; await upload(id, "zoom", tn, await jpg(watermark(canvasOf(src.bmp, zw, zh), { ...S, size: S.size * k * .8, sx: S.sx * k * .8, sy: S.sy * k * .8, alpha: Math.max(S.alpha, 28) }), .7)); }
+        if (it.kind === "p") { const [zw, zh] = fit(src.w, src.h, 1600, 1600); const k = zw / pw; await upload(id, "zoom", tn, await jpg(watermark(canvasOf(src.bmp, zw, zh), { ...W, size: W.size * k * .8, sx: W.sx * k * .8, sy: W.sy * k * .8, alpha: Math.max(W.alpha, 28) }), .7)); }
         // open session: qui si ferma (solo anteprime con watermark). Le versioni pulite si caricano dopo il pagamento, solo per chi compra.
         if (!isOpen && it.kind === "p") { const [ww, wh] = fit(src.w, src.h, 2560, 2560); await upload(id, "web", it.name, await jpg(canvasOf(src.bmp, ww, wh), .9)); }
         if (src.bmp.close) src.bmp.close();
@@ -552,10 +555,10 @@ $("#publish").onclick = async () => {
       const before = sent;
       zsize = await uploadZip(id, zipItems, b => { sent = before + b; bar(); stat(`Zip degli originali: ${(b / 1e6).toFixed(0)} MB`); });
     }
-    await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ files, zip_size: zsize, ready: 1, paid: !isOpen && $("#g_paid").value === "1" }) });
-    if (isOpen && lastDir) { try { await idbSet(id, { dir: lastDir, at: Date.now() }); } catch {} }
-    sent = totalBytes; bar(); stat("Pubblicata ✓" + (isOpen ? (lastDir ? " · cartella ricordata: per sbloccare gli ordini non dovrai cercare niente" : " · per sbloccare gli ordini ti chiederò la cartella della giornata") + ". Per 7 giorni non rinominare e non cancellare queste foto dal computer." : ""));
-    showLink(id, client, isOpen ? $("#g_title").value.trim() : null);
+    await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ files, zip_size: zsize, ready: 1, paid }) });
+    if (isOpen && dir) { try { await idbSet(id, { dir, at: Date.now() }); } catch {} }
+    sent = totalBytes; bar(); stat("Pubblicata ✓" + (isOpen ? (dir ? " · cartella ricordata: per sbloccare gli ordini non dovrai cercare niente" : " · per sbloccare gli ordini ti chiederò la cartella della giornata") + ". Per 7 giorni non rinominare e non cancellare queste foto dal computer." : ""));
+    showLink(id, client, isOpen ? title : null);
   } catch (e) {
     if (STOP || e.stopped) {
       stat("Caricamento fermato.");
