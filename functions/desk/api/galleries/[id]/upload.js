@@ -1,4 +1,4 @@
-import { json, needBindings, getGallery, key, okName, KINDS } from "../../../../../lib/gallery.js";
+import { json, needBindings, getGallery, key, okName, thumbOf, KINDS } from "../../../../../lib/gallery.js";
 
 const TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", mp4: "video/mp4", mov: "video/quicktime", zip: "application/zip" };
 const typeOf = n => TYPES[(n.split(".").pop() || "").toLowerCase()] || "application/octet-stream";
@@ -53,4 +53,17 @@ export async function onRequestPatch({ env, params, request }) {
   const up = env.GALLERY.resumeMultipartUpload(k, url.searchParams.get("uploadId"));
   const part = await up.uploadPart(n, request.body);
   return json(part);
+}
+
+// Togli un file da una gallery già pubblicata (da "Modifica foto" in Studio): DELETE ?name=
+// Cancella originale, versione alta qualità, miniatura e anteprime. L'elenco e lo zip li aggiorna Studio.
+export async function onRequestDelete({ env, params, request }) {
+  const miss = needBindings(env); if (miss) return miss;
+  const g = await getGallery(env, params.id);
+  if (!g) return json({ error: "Non trovata." }, 404);
+  const name = new URL(request.url).searchParams.get("name");
+  if (!okName(name)) return json({ error: "Nome non valido." }, 400);
+  const t = thumbOf(name);
+  await env.GALLERY.delete([key(params.id, "orig", name), key(params.id, "web", name), key(params.id, "thumb", t), key(params.id, "prev", t), key(params.id, "zoom", t)]);
+  return json({ ok: true });
 }
