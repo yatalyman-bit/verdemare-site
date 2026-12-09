@@ -7,8 +7,8 @@ export async function onRequestGet({ env, request }) {
   await ensureSchema(env.DB);
   const site = await siteData(env, request.url);
   await cleanup(env, (site.open && site.open.kept_days) || 30);
-  const { results } = await env.DB.prepare("SELECT g.id, g.client, g.title, g.created, g.expires, g.paid, g.due, g.claimed, g.claimed_how, g.listed, g.ready, g.zip_size, g.files, g.kind, g.pruned, (SELECT COUNT(*) FROM open_orders o WHERE o.gallery = g.id) AS orders FROM galleries g ORDER BY g.created DESC").all();
-  return json((results || []).map(r => ({ ...r, files: undefined, count: JSON.parse(r.files || "[]").length, paid: !!r.paid, ready: !!r.ready, pruned: !!r.pruned, listed: !!r.listed })));
+  const { results } = await env.DB.prepare("SELECT g.id, g.client, g.title, g.created, g.expires, g.paid, g.due, g.claimed, g.claimed_how, g.listed, g.ready, g.zip_size, g.files, g.kind, g.pick, g.pruned, (SELECT COUNT(*) FROM open_orders o WHERE o.gallery = g.id) AS orders FROM galleries g ORDER BY g.created DESC").all();
+  return json((results || []).map(r => ({ ...r, files: undefined, count: JSON.parse(r.files || "[]").length, paid: !!r.paid, ready: !!r.ready, pruned: !!r.pruned, listed: !!r.listed, pick: !!r.pick })));
 }
 
 export async function onRequestPost({ env, request }) {
@@ -16,13 +16,14 @@ export async function onRequestPost({ env, request }) {
   let b; try { b = await request.json(); } catch { return json({ error: "JSON non valido." }, 400); }
   const client = String(b.client || "").trim().slice(0, 120), title = String(b.title || "").trim().slice(0, 160);
   if (!client) return json({ error: "Manca il nome del cliente." }, 400);
-  const kind = b.kind === "open" ? "open" : "private";
+  const pick = b.kind === "pick" ? 1 : 0;   // una persona sceglie e compra le sue foto: tecnicamente una open session, ma non in "Find your photos"
+  const kind = b.kind === "open" || pick ? "open" : "private";
   const days = Math.max(1, Math.min(365, parseInt(b.days) || (kind === "open" ? 7 : 90)));
   const id = newId(20), now = new Date();
   await ensureSchema(env.DB);
-  const listed = kind === "open" && b.listed !== false ? 1 : 0;   // open session: compare nella pagina "Find your photos" del sito
+  const listed = kind === "open" && !pick && b.listed !== false ? 1 : 0;   // open session: compare nella pagina "Find your photos" del sito
   const due = kind === "open" ? 0 : Math.max(0, Math.min(1e6, Math.round((+b.due || 0) * 100)));   // saldo in centesimi
-  await env.DB.prepare("INSERT INTO galleries (id, client, title, created, expires, kind, listed, due) VALUES (?,?,?,?,?,?,?,?)")
-    .bind(id, client, title, now.toISOString(), new Date(now.getTime() + days * 864e5).toISOString(), kind, listed, due).run();
+  await env.DB.prepare("INSERT INTO galleries (id, client, title, created, expires, kind, listed, due, pick) VALUES (?,?,?,?,?,?,?,?,?)")
+    .bind(id, client, title, now.toISOString(), new Date(now.getTime() + days * 864e5).toISOString(), kind, listed, due, pick).run();
   return json({ id });
 }

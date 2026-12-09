@@ -411,6 +411,7 @@ function priceLine() {
 }
 function renderOpen() {
   mode = "open";
+  if (!renderOpen.loaded && G.pick) { G.files.forEach(f => { if (!isVid(f)) { MINE.add(f.n); sel.set(f.n, {}); } }); VIEW = "mine"; }   // gallery solo sua: niente "trova te stesso"
   if (!renderOpen.loaded) { renderOpen.loaded = true; try { JSON.parse(localStorage.getItem("vm-mine-" + id) || "[]").forEach(n => { if (G.files.some(f => f.n === n)) MINE.add(n); }); } catch {} }
   const o = G.order;
   document.title = `${G.client} · Verdemare`;
@@ -433,8 +434,8 @@ function renderOpen() {
       <div class="row" style="margin-top:10px"><button class="btn o" id="neworder">Change my order</button></div></div>`;
   } else if (VIEW === "mine") {
     const n = MINE.size;
-    top += `<div class="panel"><p class="step">Step 2 of 2</p><p><strong>Your photos (${n}).</strong> Choose the ones you want: all of them, or just a few. ${FINE ? "Click a photo to see it big, click the circle to select or unselect it." : "Tap to select or unselect, ⤢ to see it big."}</p><div class="tiers">${priceLine()}</div>
-      <div class="row" style="margin-top:12px"><button class="btn" id="allmine">All my photos · ${eur(openPrice(n, G.tiers, G.extra))}</button><button class="btn o" id="backday">← Find more of me</button></div></div>`;
+    top += `<div class="panel">${G.pick ? "" : `<p class="step">Step 2 of 2</p>`}<p><strong>Your photos (${n}).</strong> Choose the ones you want: all of them, or just a few. ${FINE ? "Click a photo to see it big, click the circle to select or unselect it." : "Tap to select or unselect, ⤢ to see it big."}</p><div class="tiers">${priceLine()}</div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="allmine">All my photos · ${eur(openPrice(n, G.tiers, G.extra))}</button>${G.pick ? "" : `<button class="btn o" id="backday">← Find more of me</button>`}</div>${G.pick ? `<p class="small" style="margin-top:10px">Online until ${fmtDate(G.expires)}.</p>` : ""}</div>`;
   } else {
     top += `<div class="panel"><p class="step">Step 1 of 2</p><p><strong>Find yourself.</strong> ${FINE ? "Click ♡ on every photo where you are (click the photo to see it big and zoom in)." : "Tap every photo where you are (⤢ to see it big and zoom in)."} They go into <b>My photos</b>, where you choose what to buy. Online until ${fmtDate(G.expires)}.</p><div class="tiers">${priceLine()}</div></div>`;
   }
@@ -457,7 +458,7 @@ function renderOpen() {
   $("#selcancel").hidden = VIEW === "day"; $("#selcancel").textContent = "Clear"; $("#selcancel").onclick = () => { sel.clear(); document.querySelectorAll(".cell.on").forEach(c => c.classList.remove("on")); count(); };
   if (VIEW === "mine") {
     $("#allmine").onclick = () => { MINE.forEach(k => sel.set(k, {})); mark(); count(); };
-    $("#backday").onclick = goDay;
+    if ($("#backday")) $("#backday").onclick = goDay;
   }
   count();
 }

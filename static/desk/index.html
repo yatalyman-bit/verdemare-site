@@ -119,7 +119,7 @@ td .row button{padding:6px 10px;font-size:12px}
     <div class="card" style="display:grid;gap:10px">
       <strong>Pubblica una gallery</strong>
       <div class="set">
-        <label class="full">Tipo<select id="g_kind"><option value="private">Cliente privato (sessione privata)</option><option value="open">Open session: i surfisti scelgono e comprano le loro foto</option></select></label>
+        <label class="full">Tipo<select id="g_kind"><option value="private">Cliente privato (sessione privata)</option><option value="open">Open session: i surfisti scelgono e comprano le loro foto</option><option value="pick">Una persona sceglie e compra le sue foto (es. da una open session)</option></select></label>
         <label><span id="l_client">Nome cliente</span><input id="g_client" placeholder="Anna & Marco"></label>
         <label><span id="l_title">Titolo</span><input id="g_title" placeholder="Supertubos · 27 Nov"></label>
         <label>Giorni online<input id="g_days" type="number" min="1" max="365" value="90"></label>
@@ -500,30 +500,32 @@ async function processItem(id, it, W, isOpen) {
 
 /* ---------- pubblica ---------- */
 const localEntry = it => ({ name: it.name, input: it.file, lastModified: it.file.lastModified ? new Date(it.file.lastModified) : undefined });
+const kindOpen = () => ["open", "pick"].includes($("#g_kind").value);   // "pick" funziona come una open session, per una persona sola
 const galleryURL = id => `${location.origin}/g/${id}`;
 let OPEN_DAYS = 7;
-fetch("/site.json").then(r => r.json()).then(j => { if (j.open && j.open.days) OPEN_DAYS = j.open.days; if ($("#g_kind").value === "open") $("#g_days").value = OPEN_DAYS; }).catch(() => {});
-const dueVis = () => { const open = $("#g_kind").value === "open"; document.querySelectorAll(".due-only").forEach(e => e.hidden = open || $("#g_paid").value === "1"); };
+fetch("/site.json").then(r => r.json()).then(j => { if (j.open && j.open.days) OPEN_DAYS = j.open.days; if (kindOpen()) $("#g_days").value = OPEN_DAYS; }).catch(() => {});
+const dueVis = () => { const open = kindOpen(); document.querySelectorAll(".due-only").forEach(e => e.hidden = open || $("#g_paid").value === "1"); };
 $("#g_paid").addEventListener("change", dueVis);
 $("#g_kind").onchange = () => {
-  const open = $("#g_kind").value === "open";
+  const open = kindOpen(), pick = $("#g_kind").value === "pick", spot = open && !pick;
   document.querySelectorAll(".pv-only").forEach(e => e.hidden = open);
-  document.querySelectorAll(".op-only").forEach(e => e.hidden = !open);
-  $("#l_client").textContent = open ? "Spot" : "Nome cliente"; $("#g_client").placeholder = open ? "Supertubos" : "Anna & Marco";
-  $("#l_title").textContent = open ? "Giorno e ora" : "Titolo"; $("#g_title").placeholder = open ? "27 Nov · morning" : "Supertubos · 27 Nov";
+  document.querySelectorAll(".op-only").forEach(e => e.hidden = !spot);
+  $("#l_client").textContent = spot ? "Spot" : "Nome cliente"; $("#g_client").placeholder = spot ? "Supertubos" : "Anna & Marco";
+  $("#l_title").textContent = spot ? "Giorno e ora" : "Titolo"; $("#g_title").placeholder = spot ? "27 Nov · morning" : "Supertubos · 27 Nov";
   $("#g_days").value = open ? OPEN_DAYS : 90;
-  $("#publish").textContent = open ? "Pubblica la open session" : "Pubblica gallery";
+  $("#publish").textContent = spot ? "Pubblica la open session" : "Pubblica gallery";
   dueVis();
 };
 const openText = (spot, title, url) => `🌊 Photos from today at ${spot}${title ? " (" + title + ")" : ""} are online!\nFind yourself and pick yours: ${url}\nOnline for ${OPEN_DAYS} days.`;
+const pickText = (client, url) => `Hi ${client}! Your surf photos are online 🌊\nPick the ones you want (one, a few or all) and pay only for those:\n${url}\n\nThanks for surfing with Verdemare!`;
 const waText = (client, url) => `Hi ${client}! Your surf session is ready 🌊\n${url}\n\nOpen the link to see your photos. Thanks for surfing with Verdemare!`;
 $("#stop").onclick = () => { if (confirm("Fermo il caricamento?")) { STOP = true; $("#stop").disabled = true; $("#pstat").textContent = "Fermo il caricamento…"; } };
 $("#publish").onclick = async () => {
-  const isOpen = $("#g_kind").value === "open";
-  const client = $("#g_client").value.trim(); if (!client) { $("#g_client").focus(); return alert(isOpen ? "Scrivi lo spot." : "Scrivi il nome del cliente."); }
+  const isOpen = kindOpen(), pick = $("#g_kind").value === "pick";
+  const client = $("#g_client").value.trim(); if (!client) { $("#g_client").focus(); return alert(isOpen && !pick ? "Scrivi lo spot." : "Scrivi il nome del cliente."); }
   const sel = chosen(); if (!sel.length) return;
   const list = isOpen ? sel.filter(i => i.kind === "p") : sel;   // open session: solo foto
-  if (isOpen && list.length < sel.length && !confirm(`Le open session sono solo foto: ${sel.length - list.length} video verranno saltati. Continuo?`)) return;
+  if (isOpen && list.length < sel.length && !confirm(`${pick ? "Quando sceglie il cliente si caricano" : "Le open session sono"} solo foto: ${sel.length - list.length} video verranno saltati. Continuo?`)) return;
   const due = !isOpen && $("#g_paid").value !== "1" ? Math.max(0, +$("#g_due").value || 0) : 0;
   if (!isOpen && $("#g_paid").value !== "1" && !due && !confirm("Non hai scritto il saldo da pagare: il cliente vedrà solo \"scrivimi per pagare\", senza importo. Continuo?")) { $("#g_due").focus(); return; }
   STOP = false; $("#stop").hidden = false; $("#stop").disabled = false;
@@ -533,7 +535,7 @@ $("#publish").onclick = async () => {
   const log = m => { $("#plog").textContent += m + "\n"; $("#plog").scrollTop = 1e9; };
   const stat = m => $("#pstat").textContent = m;
   // tutto quello che serve si legge adesso: mentre carica puoi già preparare la gallery successiva
-  const title = $("#g_title").value.trim(), days = +$("#g_days").value || (isOpen ? OPEN_DAYS : 90), listed = $("#g_listed").checked;
+  const title = $("#g_title").value.trim(), days = +$("#g_days").value || (isOpen ? OPEN_DAYS : 90), listed = !pick && $("#g_listed").checked;
   const paid = !isOpen && $("#g_paid").value === "1", dir = lastDir, W = { ...S };
   const zipVideos = $("#g_zipv").checked;
   // la lista e i campi si svuotano subito: quella che carica non si confonde con la prossima
@@ -555,7 +557,7 @@ $("#publish").onclick = async () => {
   addEventListener("beforeunload", warn);
   try {
     stat("Creo la gallery…");
-    const { id } = await api("galleries/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client, title, days, kind: isOpen ? "open" : "private", listed, due }) });
+    const { id } = await api("galleries/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client, title, days, kind: pick ? "pick" : isOpen ? "open" : "private", listed, due }) });
     gid = id;
     const files = new Array(list.length);
     let next = 0, done = 0;
@@ -579,7 +581,7 @@ $("#publish").onclick = async () => {
     await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ files, zip_size: zsize, ready: 1, paid }) });
     if (isOpen && dir) { try { await idbSet(id, { dir, at: Date.now() }); } catch {} }
     sent = totalBytes; bar(); stat("Pubblicata ✓" + (isOpen ? (dir ? " · cartella ricordata: per sbloccare gli ordini non dovrai cercare niente" : " · per sbloccare gli ordini ti chiederò la cartella della giornata") + ". Per 7 giorni non rinominare e non cancellare queste foto dal computer." : ""));
-    showLink(id, client, isOpen ? title : null);
+    showLink(id, client, isOpen && !pick ? title : null, pick);
     $("#pwho").textContent = `Pubblicata: ${client}${title ? " · " + title : ""} ✓`;
     sel.forEach(i => i.url && URL.revokeObjectURL(i.url));
   } catch (e) {
@@ -596,9 +598,9 @@ $("#publish").onclick = async () => {
   BUSY = false; counts();
 };
 function warn(e) { e.preventDefault(); e.returnValue = ""; }
-function showLink(id, client, openTitle) {
+function showLink(id, client, openTitle, pick) {
   const url = galleryURL(id), o = $("#outbox"), isOpen = openTitle !== null && openTitle !== undefined;
-  const txt = isOpen ? openText(client, openTitle, url) : waText(client, url);
+  const txt = isOpen ? openText(client, openTitle, url) : pick ? pickText(client, url) : waText(client, url);
   o.hidden = false;
   o.innerHTML = `<strong>${isOpen ? "Link della open session (mandalo a chi ti scrive, mettilo nelle storie)" : "Link per " + esc(client)}</strong><input readonly value="${esc(url)}"><div class="row">
     <button type="button" id="cpy">Copia link</button>${isOpen ? `<button type="button" class="ghost" id="cpt">Copia messaggio</button>` : ""}
@@ -623,8 +625,8 @@ async function loadGalleries() {
     if (!list.length) { box.innerHTML = `<p class="note">Nessuna gallery. Creane una dalla scheda Studio.</p>`; return; }
     const iso = s => s ? new Date(s).toISOString().slice(0, 10) : "";
     box.innerHTML = `<table><thead><tr><th>Cliente</th><th>Stato</th><th>File</th><th>Scade</th><th></th></tr></thead><tbody>${list.map(g => `
-      <tr data-id="${g.id}"><td><a href="${esc(galleryURL(g.id))}" target="_blank" rel="noopener" title="Apri la gallery come la vede il cliente" style="color:inherit"><strong>${esc(g.client)}</strong></a><br><span class="note">${esc(g.title)} · ${d(g.created)}</span><br><button data-a="edit" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica nome e titolo</button>${g.kind !== "open" && g.ready ? ` <button data-a="photos" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica foto</button>` : ""}${g.kind === "open" ? `<br><label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-listed ${g.listed ? "checked" : ""}> In "Find your photos"</label>` : ""}</td>
-      <td>${g.claimed && !g.paid ? `<span class="pill claim">💶 Dice di aver pagato${g.claimed_how ? " (" + esc(g.claimed_how) + ")" : ""}</span><br>` : ""}${!g.ready ? '<span class="pill w">Incompleta</span>' : g.kind === "open" ? `<span class="pill w">Open session</span><br><span class="note">${g.orders} ordini${g.pruned ? " · solo foto pagate" : ""}</span>` : g.paid ? '<span class="pill y">Pagata</span>' : `<span class="pill n">Da pagare</span><br><button data-a="due" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cambia il saldo">${g.due ? "Saldo " + eur2(g.due / 100) : "Metti il saldo"}</button>`}</td>
+      <tr data-id="${g.id}"><td><a href="${esc(galleryURL(g.id))}" target="_blank" rel="noopener" title="Apri la gallery come la vede il cliente" style="color:inherit"><strong>${esc(g.client)}</strong></a><br><span class="note">${esc(g.title)} · ${d(g.created)}</span><br><button data-a="edit" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica nome e titolo</button>${g.kind !== "open" && g.ready ? ` <button data-a="photos" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica foto</button>` : ""}${g.kind === "open" && !g.pick ? `<br><label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-listed ${g.listed ? "checked" : ""}> In "Find your photos"</label>` : ""}</td>
+      <td>${g.claimed && !g.paid ? `<span class="pill claim">💶 Dice di aver pagato${g.claimed_how ? " (" + esc(g.claimed_how) + ")" : ""}</span><br>` : ""}${!g.ready ? '<span class="pill w">Incompleta</span>' : g.kind === "open" ? `<span class="pill w">${g.pick ? "Sceglie lui" : "Open session"}</span><br><span class="note">${g.orders} ordini${g.pruned ? " · solo foto pagate" : ""}</span>` : g.paid ? '<span class="pill y">Pagata</span>' : `<span class="pill n">Da pagare</span><br><button data-a="due" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cambia il saldo">${g.due ? "Saldo " + eur2(g.due / 100) : "Metti il saldo"}</button>`}</td>
       <td>${g.count} file${use && use.by[g.id] ? `<br><strong>${mb(use.by[g.id])}</strong>` : ""}</td><td><input type="date" data-exp value="${iso(g.expires)}" min="${iso(new Date().toISOString())}" style="max-width:150px" aria-label="Scadenza"><br><span class="note">cambia la data per allungare o accorciare</span></td>
       <td><div class="row">
         ${g.kind === "open" ? "" : `<button data-a="paid" ${g.paid ? 'class="ghost"' : ""}>${g.paid ? "Segna non pagata" : "Segna pagata"}</button>`}
@@ -637,7 +639,7 @@ async function loadGalleries() {
       const a = b.dataset.a;
       if (a === "copy") { await navigator.clipboard.writeText(galleryURL(id)); b.textContent = "Copiato ✓"; return; }
       if (a === "photos") { editPhotos(tr, g); return; }
-      if (a === "wa" && g.kind === "open") { open("https://wa.me/?text=" + encodeURIComponent(openText(g.client, g.title, galleryURL(id))), "_blank"); return; }
+      if (a === "wa" && g.kind === "open") { open("https://wa.me/?text=" + encodeURIComponent(g.pick ? pickText(g.client, galleryURL(id)) : openText(g.client, g.title, galleryURL(id))), "_blank"); return; }
       if (a === "wa") { const msg = g.paid ? `Hi ${g.client}! Payment received, thank you 🙏 Your photos are now unlocked in full quality:\n${galleryURL(id)}` : waText(g.client, galleryURL(id)); open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); return; }
       if (a === "edit") { const c = prompt("Nome del cliente (o spot):", g.client); if (c === null || !c.trim()) return; const t = prompt("Titolo:", g.title || ""); if (t === null) return; try { await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ client: c.trim(), title: t.trim() }) }); } catch (e) { alert(e.message); } loadGalleries(); return; }
       if (a === "due") { const v = prompt(`Saldo da pagare per ${g.client} (€). Il cliente lo vede nella gallery. 0 = nessun importo.`, g.due ? String(g.due / 100) : ""); if (v === null) return; const n = Math.max(0, parseFloat(String(v).replace(",", ".")) || 0); try { await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ due: n }) }); } catch (e) { alert(e.message); } loadGalleries(); return; }

@@ -14,7 +14,7 @@ export async function onRequestGet({ env, params, request }) {
     if ((g.expired || g.pruned) && !(order && order.status === "paid")) return json({ error: "This gallery has expired." }, 410);
     const files = g.pruned ? g.files.filter(f => order.photos.includes(f.n)) : g.files;
     return json({
-      ...base, archived: !!g.pruned, paid: false,
+      ...base, archived: !!g.pruned, paid: false, pick: !!g.pick,
       files: files.map(f => ({ n: f.n, t: f.t, w: f.w, h: f.h, z: f.z ? 1 : 0 })),
       tiers: (site.open && site.open.tiers) || [], extra: (site.open && site.open.extra) || 0, payments: site.payments || [], kept_days: (site.open && site.open.kept_days) || 30,
       order: order ? { id: order.id, status: order.status, photos: order.photos, total: order.total, paid: order.paid, claimed: !!order.claimed } : null,
