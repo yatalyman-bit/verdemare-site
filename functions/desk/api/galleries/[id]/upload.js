@@ -1,4 +1,4 @@
-import { json, needBindings, getGallery, key, okName, thumbOf, KINDS } from "../../../../../lib/gallery.js";
+import { json, needBindings, getGallery, key, okName, thumbOf, clipOf, KINDS } from "../../../../../lib/gallery.js";
 
 const TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", mp4: "video/mp4", mov: "video/quicktime", zip: "application/zip" };
 const typeOf = n => TYPES[(n.split(".").pop() || "").toLowerCase()] || "application/octet-stream";
@@ -64,6 +64,6 @@ export async function onRequestDelete({ env, params, request }) {
   const name = new URL(request.url).searchParams.get("name");
   if (!okName(name)) return json({ error: "Nome non valido." }, 400);
   const t = thumbOf(name);
-  await env.GALLERY.delete([key(params.id, "orig", name), key(params.id, "web", name), key(params.id, "thumb", t), key(params.id, "prev", t), key(params.id, "zoom", t)]);
+  await env.GALLERY.delete([key(params.id, "orig", name), key(params.id, "web", name), key(params.id, "thumb", t), key(params.id, "prev", t), key(params.id, "zoom", t), key(params.id, "clip", clipOf(name))]);
   return json({ ok: true });
 }

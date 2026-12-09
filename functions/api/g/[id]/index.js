@@ -15,7 +15,7 @@ export async function onRequestGet({ env, params, request }) {
     const files = g.pruned ? g.files.filter(f => order.photos.includes(f.n)) : g.files;
     return json({
       ...base, archived: !!g.pruned, paid: false, pick: !!g.pick,
-      files: files.map(f => ({ n: f.n, t: f.t, w: f.w, h: f.h, z: f.z ? 1 : 0 })),
+      files: files.map(f => ({ n: f.n, t: f.t, w: f.w, h: f.h, z: f.z ? 1 : 0, c: f.c ? 1 : 0 })),
       tiers: (site.open && site.open.tiers) || [], extra: (site.open && site.open.extra) || 0, payments: site.payments || [], kept_days: (site.open && site.open.kept_days) || 30,
       order: order ? { id: order.id, status: order.status, photos: order.photos, total: order.total, paid: order.paid, claimed: !!order.claimed } : null,
     }, 200, { "X-Robots-Tag": "noindex" });
@@ -25,7 +25,7 @@ export async function onRequestGet({ env, params, request }) {
     ...base, paid: !!g.paid,
     due: g.paid ? 0 : (g.due || 0) / 100, claimed: !g.paid && !!g.claimed, payments: g.paid ? [] : (site.payments || []),
     zip: g.paid ? g.zip_size : 0,
-    files: g.files.map(f => ({ n: f.n, t: f.t, w: f.w, h: f.h, z: f.z ? 1 : 0, s: g.paid ? f.s : undefined })),
+    files: g.files.map(f => ({ n: f.n, t: f.t, w: f.w, h: f.h, z: f.z ? 1 : 0, c: f.c ? 1 : 0, s: g.paid ? f.s : undefined })),
     prints: site.prints || [], shipping: site.shipping || 0,
   }, 200, { "X-Robots-Tag": "noindex" });
 }

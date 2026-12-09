@@ -133,7 +133,7 @@ async function load() {
   if (!r.ok) return fail("Gallery not found. Check the link, or message me on WhatsApp.");
   G = await r.json();
   if (G.kind === "open") return renderOpen();
-  if (!G.paid) { document.body.classList.add("locked"); document.addEventListener("contextmenu", e => { if (e.target.tagName === "IMG") e.preventDefault(); }); document.addEventListener("dragstart", e => { if (e.target.tagName === "IMG") e.preventDefault(); }); }
+  if (!G.paid) { document.body.classList.add("locked"); document.addEventListener("contextmenu", e => { if (e.target.tagName === "IMG" || e.target.tagName === "VIDEO") e.preventDefault(); }); document.addEventListener("dragstart", e => { if (e.target.tagName === "IMG" || e.target.tagName === "VIDEO") e.preventDefault(); }); }
   document.title = `${G.client} · Verdemare`;
   render();
 }
@@ -200,6 +200,10 @@ function show() {
   st.querySelectorAll("img,video").forEach(x => x.remove());
   let m;
   if (isVid(f) && G.paid) { m = document.createElement("video"); m.src = F("orig", f.n); m.controls = true; m.playsInline = true; }
+  else if (isVid(f) && f.c) {   // non pagata: clip di anteprima (pochi secondi, 720p, watermark), muta e in loop
+    m = document.createElement("video"); m.src = F("clip", f.n.replace(/\.[^.]+$/, "") + ".mp4"); m.poster = F("prev", thumbName(f));
+    m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; m.controls = true; m.disablePictureInPicture = true; m.setAttribute("controlsList", "nodownload noplaybackrate");
+  }
   else { m = document.createElement("img"); m.alt = f.n; m.src = G.paid ? F("web", f.n) : F("prev", thumbName(f)); }
   st.prepend(m); resetZ();
   if (!isVid(f) && !show.hinted) { show.hinted = true; const h = document.createElement("div"); h.className = "zhint"; h.textContent = FINE ? "Scroll or double-click to zoom" : "Pinch or double-tap to zoom"; st.appendChild(h); setTimeout(() => h.style.opacity = 0, 2200); setTimeout(() => h.remove(), 2800); }
@@ -426,7 +430,7 @@ function renderOpen() {
     bindGrid(); const sa = $("#saveall"); if (sa) sa.onclick = prepareBatches; $("#zipdl").onclick = zipOriginals; return;
   }
   document.body.classList.add("locked");
-  document.addEventListener("contextmenu", e => { if (e.target.tagName === "IMG") e.preventDefault(); });
+  document.addEventListener("contextmenu", e => { if (e.target.tagName === "IMG" || e.target.tagName === "VIDEO") e.preventDefault(); });
   let top = head;
   if (o && o.status === "new") {
     top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${o.photos.length} photo${o.photos.length > 1 ? "s" : ""} · ${eur(o.total)}</strong> — waiting for payment.</p><p class="small">The photos marked ✓ below are in your order.</p><p><strong>Pay now:</strong></p>${payChips(o.total, "Order " + o.id)}

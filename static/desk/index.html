@@ -481,10 +481,48 @@ async function uploadZip(id, entries, onBytes) {
   return total;
 }
 
+/* ---------- video: fotogramma + clip di anteprima col watermark (WebCodecs, libreria Mediabunny) ----------
+   Non usa il lettore video del browser: legge il file direttamente, quindi funziona anche in una scheda in secondo piano.
+   Il cliente vede la clip (max 15 s, 720p, watermark) finché non paga; dopo il saldo scarica l'originale intatto. */
+let MBP = null; const loadMB = () => MBP ||= import("./mediabunny.min.mjs");
+let clipLock = Promise.resolve();   // una clip alla volta: codificare video è pesante
+async function videoCheck(file) {   // il browser riesce a leggere questo video?
+  try { const MB = await loadMB(); const input = new MB.Input({ source: new MB.BlobSource(file), formats: MB.ALL_FORMATS }); const vt = await input.getPrimaryVideoTrack(); return !!vt && await vt.canDecode(); } catch { return false; }
+}
+async function videoPreview(id, it, W) {
+  let release; const wait = clipLock; clipLock = new Promise(r => release = r); await wait;
+  try {
+    const MB = await loadMB();
+    const input = new MB.Input({ source: new MB.BlobSource(it.file), formats: MB.ALL_FORMATS });
+    const vt = await input.getPrimaryVideoTrack();
+    if (!vt || !(await vt.canDecode())) return { clip: false, src: null };
+    const dur = await input.computeDuration(), w0 = vt.displayWidth, h0 = vt.displayHeight;
+    const fr = await new MB.CanvasSink(vt).getCanvas(Math.min(1.5, dur / 3));
+    const src = fr ? { bmp: await createImageBitmap(fr.canvas), w: w0, h: h0 } : null;
+    let clip = false;
+    try {
+      let [cw, ch] = fit(w0, h0, 1280, 1280); cw -= cw % 2; ch -= ch % 2;
+      const cv = new OffscreenCanvas(cw, ch), x = cv.getContext("2d");
+      const [pw] = fit(w0, h0, W.w, W.h), k = cw / pw;   // watermark alla stessa scala dell'anteprima delle foto
+      const wm = watermark(new OffscreenCanvas(cw, ch), { ...W, size: W.size * k, sx: W.sx * k, sy: W.sy * k, alpha: Math.max(W.alpha, 28) });
+      const len = Math.min(15, dur), start = dur > 20 ? Math.max(0, dur / 3 - len / 2) : 0, end = dur > 20 ? start + len : dur;
+      const out = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: "in-memory" }), target: new MB.BufferTarget() });
+      const conv = await MB.Conversion.init({ input, output: out, trim: { start, end }, audio: { discard: true }, showWarnings: false,
+        video: { codec: "avc", bitrate: 2.5e6, frameRate: 25, forceTranscode: true, processedWidth: cw, processedHeight: ch,
+          process: s => { s.drawWithFit(x, { fit: "contain" }); x.drawImage(wm, 0, 0); return cv; } } });
+      if (conv.isValid) { await conv.execute(); await upload(id, "clip", base(it.name) + ".mp4", new Blob([out.target.buffer], { type: "video/mp4" })); clip = true; }
+    } catch (e) { if (e.stopped || e.fatal) throw e; console.warn("clip", e); }
+    return { clip, src };
+  } catch (e) { if (e.stopped || e.fatal) throw e; console.warn("video", e); return { clip: false, src: null }; }
+  finally { release(); }
+}
+
 /* ---------- una foto o un video: miniature, anteprime, versioni ---------- */
 async function processItem(id, it, W, isOpen) {
   const tn = base(it.name) + ".jpg";
-  const src = await sourceOf(it);
+  let clip = false, src = null;
+  if (it.kind === "v") { const v = await videoPreview(id, it, W); clip = v.clip; src = v.src; }
+  src ||= await sourceOf(it);
   const [tw, th] = fit(src.w, src.h, 360, 360);   // miniature piccole: inutili se rubate
   await upload(id, "thumb", tn, await jpg(canvasOf(src.bmp, tw, th), .72));
   const [pw, ph] = fit(src.w, src.h, W.w, W.h);
@@ -495,7 +533,7 @@ async function processItem(id, it, W, isOpen) {
   if (!isOpen && it.kind === "p") { const [ww, wh] = fit(src.w, src.h, 2560, 2560); await upload(id, "web", it.name, await jpg(canvasOf(src.bmp, ww, wh), .9)); }
   if (src.bmp.close) src.bmp.close();
   if (!isOpen) await upload(id, "orig", it.name, it.file);
-  return { meta: { n: it.name, t: it.kind, w: src.w, h: src.h, s: it.file.size, z: it.kind === "p" ? 1 : 0, ...(it.src ? { o: it.src } : {}) }, ph: !!src.ph };
+  return { meta: { n: it.name, t: it.kind, w: src.w, h: src.h, s: it.file.size, z: it.kind === "p" ? 1 : 0, ...(clip ? { c: 1 } : {}), ...(it.src ? { o: it.src } : {}) }, ph: !!src.ph };
 }
 
 /* ---------- pubblica ---------- */
@@ -528,6 +566,13 @@ $("#publish").onclick = async () => {
   if (isOpen && list.length < sel.length && !confirm(`${pick ? "Quando sceglie il cliente si caricano" : "Le open session sono"} solo foto: ${sel.length - list.length} video verranno saltati. Continuo?`)) return;
   const due = !isOpen && $("#g_paid").value !== "1" ? Math.max(0, +$("#g_due").value || 0) : 0;
   if (!isOpen && $("#g_paid").value !== "1" && !due && !confirm("Non hai scritto il saldo da pagare: il cliente vedrà solo \"scrivimi per pagare\", senza importo. Continuo?")) { $("#g_due").focus(); return; }
+  const vids = list.filter(i => i.kind === "v");
+  if (vids.length) {
+    $("#publish").disabled = true; $("#pstat").textContent = "Controllo i video…"; $("#pubbox").hidden = false;
+    const bad = []; for (const v of vids) if (!(await videoCheck(v.file))) bad.push(v.name);
+    $("#publish").disabled = false; $("#pstat").textContent = "";
+    if (bad.length && !confirm(`Questo browser non riesce a leggere ${bad.length === 1 ? "questo video" : `questi ${bad.length} video`}:\n• ${bad.join("\n• ")}\n\nSi caricano lo stesso (l'originale resta intatto e dopo il saldo il cliente lo scarica), ma prima di pagare il cliente vedrà solo un'icona invece dell'anteprima.\nDi solito succede con H.265 (HEVC) o 10 bit: esportali in H.264 8 bit (MP4).\n\nContinuo?`)) return;
+  }
   STOP = false; $("#stop").hidden = false; $("#stop").disabled = false;
   let gid = null;
   if (!list.length) return alert("Nessuna foto da pubblicare.");
@@ -568,7 +613,8 @@ $("#publish").onclick = async () => {
         sent += isOpen ? 1 : it.file.size * 1.1; bar();
         files[i] = r.meta;
         stat(`Caricati ${++done}/${list.length}`);
-        if (r.ph) log(`${it.name}: anteprima del video non leggibile in questo browser, uso un'icona.`);
+        if (r.ph) log(`${it.name}: video non leggibile in questo browser, al posto dell'anteprima c'è un'icona.`);
+        else if (it.kind === "v" && !r.meta.c) log(`${it.name}: clip di anteprima non riuscita, il cliente vede solo il fotogramma.`);
       }
     };
     await Promise.all([worker(), worker(), worker()]);
@@ -704,7 +750,7 @@ async function editPhotos(tr, g) {
   $$("[data-add]").onclick = () => $$("[data-in]").click();
   $$("[data-in]").onchange = e => {
     const taken = new Set([...files.map(f => base(f.n).toLowerCase()), ...added.map(a => base(a.name).toLowerCase())]);
-    const same = new Set([...added.map(a => safe(a.file.name) + "|" + a.file.size), ...files.map(f => f.n + "|" + f.s)]);
+    const same = new Set([...added.map(a => safe(a.file.name) + "|" + a.file.size), ...files.filter(f => f.keep).map(f => f.n + "|" + f.s)]);
     let dup = 0;
     for (const file of e.target.files) {
       if (SYS.test(file.name)) continue;
@@ -717,7 +763,7 @@ async function editPhotos(tr, g) {
       taken.add(b.toLowerCase()); added.push({ file, kind, name: b + ext, src: file.name });
     }
     added.sort((a, b) => natural.compare(a.name, b.name)); e.target.value = ""; draw();
-    if (dup) alert(`${dup} ${dup === 1 ? "foto era già" : "foto erano già"} nella gallery: non le ho aggiunte di nuovo.`);
+    if (dup) alert(`${dup} ${dup === 1 ? "file era già" : "file erano già"} nella gallery: non li ho aggiunti di nuovo. (Per rifare l'anteprima di un video: togli la spunta al video e aggiungilo di nuovo.)`);
   };
   $$("[data-close]").onclick = () => { if (row.dataset.busy) return; added.forEach(a => a.url && URL.revokeObjectURL(a.url)); row.remove(); };
   $$("[data-save]").onclick = async () => {
