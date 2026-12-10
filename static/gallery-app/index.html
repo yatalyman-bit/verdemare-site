@@ -20,6 +20,7 @@ h1{font-family:Norwester,sans-serif;font-weight:400;color:var(--o);font-size:cla
 .btn{display:inline-flex;align-items:center;gap:8px;background:var(--o);color:#fff;border:2px solid var(--o);font-weight:700;font-size:.95rem;padding:.75em 1.3em;border-radius:99px;cursor:pointer;text-decoration:none}
 .btn.o{background:#fff;color:var(--o)}.btn:disabled{opacity:.5;cursor:default}
 .panel{background:var(--light);border-radius:14px;padding:16px 18px;margin:0 0 20px;display:grid;gap:12px}
+.keep{background:#eef6f1;border:1px solid #b9dcc6;border-radius:12px;padding:10px 14px;margin:4px 0 0;font-size:.92rem}
 .expire{background:#fff4e8;border:1px solid #f3c99f;border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:.95rem}
 .panel p{margin:0}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .small{font-size:.85rem;color:var(--muted)}
@@ -119,6 +120,9 @@ const sellV = () => (G.video_tiers || []).length > 0;
 const canPick = f => !isVid(f) || sellV();
 const splitN = keys => { let p = 0, v = 0; for (const k of keys) { const f = G.files.find(x => x.n === k); if (f) isVid(f) ? v++ : p++; } return [p, v]; };
 const priceOf = keys => { const [p, v] = splitN(keys); return openTotal(p, v, G); };
+// consegna, non archivio: si vede quando sparisce e che conviene salvarle subito (con un backup)
+const keepBox = d => `<p class="keep">💾 <strong>Save your photos before ${fmtDate(d)}.</strong> This page is for delivery, not storage: after that date it's deleted, and I can't guarantee I'll still have copies. Save them now and keep a backup (iCloud, Google Photos or a hard drive), then they're yours forever.</p>`;
+const sizesNote = () => canShareFiles ? "<b>Save all</b> gives you the phone version (2560 px): perfect for Instagram and sharing. For prints, use <b>Full size</b> on a photo, or the zip with all the originals." : "The zip has all the full-size originals. You can also open a photo and use Save.";
 const what = (p, v) => [p && `${p} photo${p > 1 ? "s" : ""}`, v && `${v} video${v > 1 ? "s" : ""}`].filter(Boolean).join(" + ") || "0 photos";
 const thumbName = f => isVid(f) ? f.n.replace(/\.[^.]+$/, "") + ".jpg" : f.n.replace(/\.[^.]+$/, "") + ".jpg";
 let G = null, idx = 0, selecting = false, mode = "print";
@@ -160,7 +164,7 @@ function render() {
     top += `<div class="panel">
       ${canShareFiles ? `<div class="row"><button class="btn" id="saveall">Save all photos to my phone</button></div><div id="savebox" class="row"></div>` : ""}
       <div class="row"><a class="btn ${canShareFiles ? "o" : ""}" href="${DL(F("zip", "originals.zip"))}">${G.share ? "Download all" : "Download originals"} (.zip, ${fmtSize(G.zip)})</a></div>
-      <p class="small">${G.share ? (canShareFiles ? "Tap Save all, or open a photo and use Save. Share them freely, tag @verdemare.photo 🌊" : "Open a photo and use Save, or download them all. Share them freely, tag @verdemare.photo 🌊") : canShareFiles ? "The phone version is high quality and ready for Instagram. The zip has the full-size originals, best on a computer." : "The zip has all the full-size originals. On a phone, open a photo and use Save."}</p></div>`;
+      <p class="small">${G.share ? (canShareFiles ? "Tap Save all, or open a photo and use Save. Share them freely, tag @verdemare.photo 🌊" : "Open a photo and use Save, or download them all. Share them freely, tag @verdemare.photo 🌊") : sizesNote()}</p>${G.share ? "" : keepBox(G.expires)}</div>`;
   }
   if (G.prints && G.prints.length) top += `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>`;
   $("#app").innerHTML = top + `<div class="grid" id="grid">${G.files.map((f, i) => `
@@ -234,10 +238,11 @@ function show() {
   } else if (G.paid) {
     const b = document.createElement("button"); b.className = "btn"; b.textContent = "Save";
     b.onclick = () => saveOne(f, b); a.appendChild(b);
+    if (canShareFiles && !isVid(f)) { const fb = document.createElement("button"); fb.className = "btn o"; fb.textContent = "Full size"; fb.title = "The original file, for prints"; fb.onclick = () => saveOne(f, fb, true); a.appendChild(fb); }
   }
 }
-async function saveOne(f, b) {
-  const kind = isVid(f) ? "orig" : "web";
+async function saveOne(f, b, full) {
+  const kind = isVid(f) || full ? "orig" : "web";
   if (canShareFiles) {
     b.disabled = true; b.textContent = "Loading…";
     try {
@@ -450,10 +455,10 @@ function renderOpen() {
   if (o && o.status === "paid") {
     G.paid = true; G.files = G.files.filter(f => o.photos.includes(f.n));
     const [pp, pv] = splitN(o.photos);
-    $("#app").innerHTML = head + `<div class="panel"><p><strong>Your ${what(pp, pv)} ${o.photos.length > 1 ? "are" : "is"} ready.</strong> Full quality, no watermark.${pv ? " Videos: open each one and tap Save." : ""}${(o.gifts || []).length ? ` 🎁 ${what(...splitN(o.gifts))} as a gift from me, enjoy!` : ""} Available until ${fmtDate(new Date(new Date(o.paid || Date.now()).getTime() + (G.kept_days || 30) * 864e5))}.</p>
+    $("#app").innerHTML = head + `<div class="panel"><p><strong>Your ${what(pp, pv)} ${o.photos.length > 1 ? "are" : "is"} ready.</strong> Full quality, no watermark.${pv ? " Videos: open each one and tap Save." : ""}${(o.gifts || []).length ? ` 🎁 ${what(...splitN(o.gifts))} as a gift from me, enjoy!` : ""}</p>
       ${canShareFiles ? `<div class="row"><button class="btn" id="saveall">Save all to my phone</button></div><div id="savebox" class="row"></div>` : ""}
       <div class="row"><button class="btn ${canShareFiles ? "o" : ""}" id="zipdl">Download originals (.zip)</button></div>
-      <p class="small">${canShareFiles ? "The phone version is high quality and ready for Instagram. The zip has the full-size originals, best on a computer." : "The zip has the full-size originals."}</p></div>`
+      <p class="small">${sizesNote()}</p>${keepBox(new Date(new Date(o.paid || Date.now()).getTime() + (G.kept_days || 30) * 864e5))}</div>`
       + (pp && G.prints && G.prints.length ? `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>` : "")
       + gridHTML() + privateLine;
     bindGrid(); const sa = $("#saveall"); if (sa) sa.onclick = prepareBatches; $("#zipdl").onclick = zipOriginals;
