@@ -524,7 +524,9 @@ async function processItem(id, it, W, isOpen) {
   if (it.kind === "v") { const v = await videoPreview(id, it, W); clip = v.clip; src = v.src; }
   src ||= await sourceOf(it);
   const [tw, th] = fit(src.w, src.h, 360, 360);   // miniature piccole: inutili se rubate
-  await upload(id, "thumb", tn, await jpg(canvasOf(src.bmp, tw, th), .72));
+  await upload(id, "thumb", tn, await jpg(canvasOf(src.bmp, tw, th), .72));   // pulita: solo dopo il saldo
+  { const [pw0] = fit(src.w, src.h, W.w, W.h), k = tw / pw0 * 1.6;   // miniatura col watermark: quella che si vede prima di pagare
+    await upload(id, "tw", tn, await jpg(watermark(canvasOf(src.bmp, tw, th), { ...W, size: W.size * k, sx: W.sx * k, sy: W.sy * k, alpha: Math.max(W.alpha, 30) }), .72)); }
   const [pw, ph] = fit(src.w, src.h, W.w, W.h);
   await upload(id, "prev", tn, await jpg(watermark(canvasOf(src.bmp, pw, ph), W), Math.min(W.q, 82) / 100));   // anteprima: ridotta alla misura del watermark (1200×600) + watermark
   // versione per lo zoom col pizzico: 1600 px, watermark più fitto, qualità bassa → si vedono i dettagli ma non è usabile
@@ -671,7 +673,7 @@ async function loadGalleries() {
     if (!list.length) { box.innerHTML = `<p class="note">Nessuna gallery. Creane una dalla scheda Studio.</p>`; return; }
     const iso = s => s ? new Date(s).toISOString().slice(0, 10) : "";
     box.innerHTML = `<table><thead><tr><th>Cliente</th><th>Stato</th><th>File</th><th>Scade</th><th></th></tr></thead><tbody>${list.map(g => `
-      <tr data-id="${g.id}"><td><a href="${esc(galleryURL(g.id))}" target="_blank" rel="noopener" title="Apri la gallery come la vede il cliente" style="color:inherit"><strong>${esc(g.client)}</strong></a><br><span class="note">${esc(g.title)} · ${d(g.created)}</span><br><button data-a="edit" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica nome e titolo</button>${g.kind !== "open" && g.ready ? ` <button data-a="photos" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica foto</button>` : ""}${g.kind === "open" && !g.pick ? `<br><label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-listed ${g.listed ? "checked" : ""}> In "Find your photos"</label>` : ""}</td>
+      <tr data-id="${g.id}"><td><a href="${esc(galleryURL(g.id))}" target="_blank" rel="noopener" title="Apri la gallery come la vede il cliente" style="color:inherit"><strong>${esc(g.client)}</strong></a><br><span class="note">${esc(g.title)} · ${d(g.created)}</span><br><button data-a="edit" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica nome e titolo</button>${g.kind !== "open" && g.ready ? ` <button data-a="photos" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica foto</button>` : ""}${g.kind !== "open" && g.ready && !g.paid ? ` <button data-a="pick" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Fai scegliere le foto al cliente</button>` : ""}${g.kind === "open" && !g.pick ? `<br><label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-listed ${g.listed ? "checked" : ""}> In "Find your photos"</label>` : ""}</td>
       <td>${g.claimed && !g.paid ? `<span class="pill claim">💶 Dice di aver pagato${g.claimed_how ? " (" + esc(g.claimed_how) + ")" : ""}</span><br>` : ""}${!g.ready ? '<span class="pill w">Incompleta</span>' : g.kind === "open" ? `<span class="pill w">${g.pick ? "Sceglie lui" : "Open session"}</span><br><span class="note">${g.orders} ordini${g.pruned ? " · solo foto pagate" : ""}</span>` : g.paid ? '<span class="pill y">Pagata</span>' : `<span class="pill n">Da pagare</span><br><button data-a="due" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cambia il saldo">${g.due ? "Saldo " + eur2(g.due / 100) : "Metti il saldo"}</button>`}</td>
       <td>${g.count} file${use && use.by[g.id] ? `<br><strong>${mb(use.by[g.id])}</strong>` : ""}</td><td><input type="date" data-exp value="${iso(g.expires)}" min="${iso(new Date().toISOString())}" style="max-width:150px" aria-label="Scadenza"><br><span class="note">cambia la data per allungare o accorciare</span></td>
       <td><div class="row">
@@ -685,6 +687,10 @@ async function loadGalleries() {
       const a = b.dataset.a;
       if (a === "copy") { await navigator.clipboard.writeText(galleryURL(id)); b.textContent = "Copiato ✓"; return; }
       if (a === "photos") { editPhotos(tr, g); return; }
+      if (a === "pick") {
+        if (!confirm(`Trasformo la gallery di ${g.client} in "sceglie lui": niente saldo fisso, ${g.client} sceglie quali foto comprare (una, alcune o tutte) con i prezzi delle open session e ti manda l'ordine. Lo sblocchi dalla scheda degli ordini open session.\nIl link resta lo stesso. I video non si possono scegliere così: il cliente vede solo le foto.\n\nContinuo?`)) return;
+        try { await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ pick: true }) }); } catch (e) { alert(e.message); } loadGalleries(); return;
+      }
       if (a === "wa" && g.kind === "open") { open("https://wa.me/?text=" + encodeURIComponent(g.pick ? pickText(g.client, galleryURL(id)) : openText(g.client, g.title, galleryURL(id))), "_blank"); return; }
       if (a === "wa") { const msg = g.paid ? `Hi ${g.client}! Payment received, thank you 🙏 Your photos are now unlocked in full quality:\n${galleryURL(id)}` : waText(g.client, galleryURL(id)); open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); return; }
       if (a === "edit") { const c = prompt("Nome del cliente (o spot):", g.client); if (c === null || !c.trim()) return; const t = prompt("Titolo:", g.title || ""); if (t === null) return; try { await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ client: c.trim(), title: t.trim() }) }); } catch (e) { alert(e.message); } loadGalleries(); return; }
@@ -718,7 +724,7 @@ async function editPhotos(tr, g) {
   const files = G.files.map(f => ({ ...f, keep: true })), added = [];
   const photoBytes = files.filter(f => f.t === "p").reduce((a, f) => a + (f.s || 0), 0);
   const vidsInZip = files.some(f => f.t === "v") && (G.zip_size || 0) > photoBytes * 1.02 + 1e6;   // lo zip era stato fatto con i video?
-  const th = n => `/api/g/${g.id}/f/thumb/${encodeURIComponent(base(n) + ".jpg")}`;
+  const th = n => `/api/g/${g.id}/f/tw/${encodeURIComponent(base(n) + ".jpg")}`;
   cell.innerHTML = `<div style="display:grid;gap:10px">
     <div class="row" style="justify-content:space-between;align-items:center"><strong>Foto di ${esc(g.client)}</strong><span class="note" data-c></span></div>
     <p class="note" style="margin:0">Togli la spunta alle foto da togliere, aggiungi quelle nuove, poi salva. Il link resta lo stesso; lo zip degli originali si rifà da solo.</p>
@@ -821,7 +827,7 @@ async function loadOpen() {
     if (!list.length) { box.innerHTML = `<p class="note">Nessun ordine per ora. Pubblica una open session dalla scheda Studio (Tipo: Open session).</p>`; return; }
     box.innerHTML = `<table><thead><tr><th>Ordine</th><th>Foto scelte</th><th>Chi</th><th>Stato</th></tr></thead><tbody>${list.map(o => `
       <tr data-id="${esc(o.id)}"><td><strong>${esc(o.id)}</strong><br><span class="note">${d(o.created)} · ${esc(o.gclient || "gallery eliminata")} ${esc(o.gtitle || "")}</span><br><strong>${o.photos.length} foto · ${o.total}€</strong><br><button type="button" class="ghost" data-price style="margin-top:4px;font-size:12px;padding:4px 8px">Cambia prezzo</button>${o.removed && o.removed.length && o.status !== "paid" ? `<br><button type="button" class="ghost" data-restore style="margin-top:4px;font-size:12px;padding:4px 8px">↩ Rimetti ${o.removed.length === 1 ? "la foto tolta" : `le ${o.removed.length} foto tolte`}</button>` : ""}</td>
-      <td><div class="ophotos">${o.photos.map(n => `<span><img loading="lazy" src="/api/g/${esc(o.gallery)}/f/thumb/${encodeURIComponent(n.replace(/\.[^.]+$/, "") + ".jpg")}" alt="${esc(n)}" title="${esc(n)}" onerror="this.outerHTML='<span class=note style=display:block;width:56px;font-size:10px;word-break:break-all>'+this.alt+'</span>'">${o.status === "new" ? `<button type="button" data-rm="${esc(n)}" title="Togli questa foto">✕</button>` : ""}</span>`).join("")}</div></td>
+      <td><div class="ophotos">${o.photos.map(n => `<span><img loading="lazy" src="/api/g/${esc(o.gallery)}/f/tw/${encodeURIComponent(n.replace(/\.[^.]+$/, "") + ".jpg")}" alt="${esc(n)}" title="${esc(n)}" onerror="this.outerHTML='<span class=note style=display:block;width:56px;font-size:10px;word-break:break-all>'+this.alt+'</span>'">${o.status === "new" ? `<button type="button" data-rm="${esc(n)}" title="Togli questa foto">✕</button>` : ""}</span>`).join("")}</div></td>
       <td>${esc(o.name)}<br><span class="note">${esc(o.contact)}</span>${o.note ? `<br><em>${esc(o.note)}</em>` : ""}</td>
       <td>${o.status === "new" && o.verified ? `<span class="pill y">✓ Pagamento verificato: carica le foto</span><br>` : o.status === "new" && o.claimed ? `<span class="pill claim">💶 Dice di aver pagato${o.claimed_how ? " (" + esc(o.claimed_how) + ")" : ""}</span><br>` : ""}${o.status === "new" ? `<button type="button" data-up>📤 Carica le foto e sblocca</button><br><button type="button" class="ghost" data-st="cancelled" style="margin-top:6px">Annulla</button>`
           : o.status === "paid" ? `<span class="pill y">Pagato</span><br><span class="note">${d(o.paid)}</span><br><button type="button" class="ghost" data-up style="margin-top:6px">Ricarica le foto</button><br><button type="button" class="ghost" data-st="new" style="margin-top:6px">Segna da pagare</button>`
@@ -838,6 +844,12 @@ async function loadOpen() {
     box.querySelectorAll("button[data-up]").forEach(b => b.onclick = async () => {
       const tr = b.closest("tr"), o = list.find(x => x.id === tr.dataset.id), msg = tr.querySelector("[data-msg]");
       const g = await api(`galleries/${o.gallery}`);
+      if (g.pick === 2) {   // ex gallery privata: le versioni pulite sono già online, basta segnare pagato
+        tr.querySelectorAll("button").forEach(x => x.disabled = true);
+        try { if (o.status !== "paid") await api("open-orders/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: o.id, status: "paid" }) }); msg.textContent = "Sbloccate ✓"; }
+        catch (e) { msg.textContent = "Errore: " + e.message; }
+        setTimeout(loadOpen, 900); return;
+      }
       const orig = Object.fromEntries((g.files || []).map(f => [f.n, f.o || f.n]));
       const bn = p => p.split("/").pop().toLowerCase();
       const want = o.photos.map(n => ({ n, path: orig[n] || n }));

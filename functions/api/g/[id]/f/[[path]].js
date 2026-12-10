@@ -8,6 +8,7 @@ export async function onRequestGet({ env, params, request }) {
   if (!KINDS.includes(kind) || !okName(name)) return json({ error: "Not found." }, 404);
   const g = await getGallery(env, params.id);
   if (!g || !g.ready || g.expired) return json({ error: "Not found." }, 404);
+  let clean = !!g.paid;   // può vedere le versioni senza watermark?
   if (g.kind === "open") {
     // open session: anteprime per tutti finché la gallery è online; versioni pulite solo per chi ha pagato quelle foto
     const u = new URL(request.url);
@@ -17,10 +18,15 @@ export async function onRequestGet({ env, params, request }) {
       const o = await getOrder(env, params.id, u.searchParams.get("o"), u.searchParams.get("k"));
       const mine = o && o.status === "paid" && o.photos.some(n => n === name || thumbOf(n) === name);
       if (!mine) return json({ error: "Available after payment." }, 403);
-    }
+      clean = true;
+    } else clean = false;
   } else if (!PUBLIC_KINDS.includes(kind) && !g.paid) return json({ error: "Available after payment." }, 403);
   const hasRange = request.headers.has("range");
-  const obj = await env.GALLERY.get(key(params.id, kind, name), hasRange ? { range: request.headers, onlyIf: request.headers } : { onlyIf: request.headers });
+  const opts = hasRange ? { range: request.headers, onlyIf: request.headers } : { onlyIf: request.headers };
+  let obj = await env.GALLERY.get(key(params.id, kind, name), opts);
+  // gallery caricate prima delle miniature col watermark: al loro posto l'anteprima (anche lei col watermark)
+  if (!obj && kind === "tw") obj = await env.GALLERY.get(key(params.id, "prev", name), opts);
+  if (!obj && kind === "tw" && clean) obj = await env.GALLERY.get(key(params.id, "thumb", name), opts);
   if (!obj) return json({ error: "Not found." }, 404);
   const h = new Headers();
   obj.writeHttpMetadata(h);

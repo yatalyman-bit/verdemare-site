@@ -15,6 +15,9 @@ export async function onRequestPatch({ env, params, request }) {
   const sets = [], vals = [];
   if ("paid" in b) { sets.push("paid = ?"); vals.push(b.paid ? 1 : 0); }
   if ("due" in b) { sets.push("due = ?"); vals.push(Math.max(0, Math.min(1e6, Math.round((+b.due || 0) * 100)))); }
+  // gallery privata → "sceglie lui": il cliente sceglie quali foto comprare (prezzi delle open session).
+  // pick = 2: le versioni pulite sono già online, per sbloccare basta segnare l'ordine pagato.
+  if (b.pick && g.kind === "private") { sets.push("kind = 'open'", "pick = 2", "listed = 0", "paid = 0"); }
   if ("listed" in b) { sets.push("listed = ?"); vals.push(b.listed ? 1 : 0); }
   if ("ready" in b) { sets.push("ready = ?"); vals.push(b.ready ? 1 : 0); }
   if ("zip_size" in b) { sets.push("zip_size = ?"); vals.push(Math.max(0, parseInt(b.zip_size) || 0)); }

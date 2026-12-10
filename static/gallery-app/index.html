@@ -156,7 +156,7 @@ function render() {
   }
   if (G.prints && G.prints.length) top += `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>`;
   $("#app").innerHTML = top + `<div class="grid" id="grid">${G.files.map((f, i) => `
-    <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F("thumb", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>` + `<p class="small" style="margin:26px 0 120px">Questions? <a href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! A question about my gallery (" + G.client + "):")}" target="_blank" rel="noopener">Message me on WhatsApp</a>, I always reply myself.</p>`;
+    <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F(G.paid ? "thumb" : "tw", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>` + `<p class="small" style="margin:26px 0 120px">Questions? <a href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! A question about my gallery (" + G.client + "):")}" target="_blank" rel="noopener">Message me on WhatsApp</a>, I always reply myself.</p>`;
   $("#grid").onclick = e => {
     const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i;
     if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c);
@@ -328,7 +328,7 @@ async function checkout() {
     const items = [...sel.entries()];
     const sub = items.reduce((a, [, v]) => a + price(v.size) * v.qty, 0);
     $("#cobox").innerHTML = `<h2>Your prints</h2>
-      ${items.map(([n, v]) => { const f = G.files.find(x => x.n === n); return `<div class="item" data-n="${esc(n)}"><img src="${F("thumb", thumbName(f))}" alt="">
+      ${items.map(([n, v]) => { const f = G.files.find(x => x.n === n); return `<div class="item" data-n="${esc(n)}"><img src="${F(G.paid ? "thumb" : "tw", thumbName(f))}" alt="">
         <div class="row"><select class="sz">${G.prints.map(p => `<option value="${esc(p.id)}"${p.id === v.size ? " selected" : ""}>${esc(p.label)} · ${eur(p.price)}</option>`).join("")}</select>
         <label class="small">Qty <input class="qt" type="number" min="1" max="20" value="${v.qty}"></label></div><button class="rm" aria-label="Remove">✕</button></div>`; }).join("")}
       <div class="tot"><span>Prints</span><span>${eur(sub)}</span></div>
@@ -468,7 +468,7 @@ function renderOpen() {
 }
 function gridHTML(only) {
   return `<div class="grid" id="grid">${G.files.map((f, i) => only && !only.has(f.n) ? "" : `
-    <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F("thumb", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>`;
+    <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F(G.paid ? "thumb" : "tw", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>`;
 }
 function bindGrid() {
   $("#grid").onclick = e => { const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i; if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c); open(i); };
@@ -477,7 +477,7 @@ function bindGrid() {
 function openCheckout() {
   const n = sel.size, total = openPrice(n, G.tiers, G.extra);
   $("#cobox").innerHTML = `<h2>Your photos</h2>
-    <div class="mini">${[...sel.keys()].slice(0, 12).map(k => { const f = G.files.find(x => x.n === k); return `<img src="${F("thumb", thumbName(f))}" alt="">`; }).join("")}${n > 12 ? `<span>+${n - 12}</span>` : ""}</div>
+    <div class="mini">${[...sel.keys()].slice(0, 12).map(k => { const f = G.files.find(x => x.n === k); return `<img src="${F(G.paid ? "thumb" : "tw", thumbName(f))}" alt="">`; }).join("")}${n > 12 ? `<span>+${n - 12}</span>` : ""}</div>
     <div class="tot" style="font-size:1.2rem"><span>${n} photo${n > 1 ? "s" : ""}</span><span>${eur(total)}</span></div>
     <form class="f" id="oof">
       <label>Your name<input name="name" required autocomplete="name"></label>
