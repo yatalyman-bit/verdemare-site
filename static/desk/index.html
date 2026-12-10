@@ -35,6 +35,11 @@ input[type=color]{padding:2px;height:36px}input[type=range]{padding:0}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;background:#fff;cursor:pointer}
 .drop.over{border-color:var(--o);background:#fff6ef}
 .set{display:grid;grid-template-columns:1fr 1fr;gap:8px}.set .full{grid-column:1/-1}
+.set select{width:100%}
+.adv{margin-top:12px;border-top:1px solid #e3e8e6;padding-top:8px}.adv>summary{cursor:pointer;font-weight:600;color:var(--o)}
+.grp{margin:12px 0 0;font-weight:700;font-size:13px;border-bottom:1px solid #e3e8e6;padding-bottom:4px}
+.set .ck{display:flex;gap:6px;align-items:center;font-weight:400}
+.posgrid{display:grid;grid-template-columns:repeat(3,26px);gap:3px}.posgrid button{width:26px;height:26px;padding:0;border-radius:5px;background:#e9eeec;border:1px solid #cfd8d5}.posgrid button.on{background:var(--o);border-color:var(--o)}
 .pv{background:#1b2426;border-radius:14px;min-height:420px;display:grid;place-items:center;position:relative;overflow:hidden;user-select:none}
 .pv canvas{max-width:100%;max-height:70vh;display:block}
 .pv .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.15);width:42px;height:42px;border-radius:50%;padding:0;font-size:20px}
@@ -84,21 +89,61 @@ td .row button{padding:6px 10px;font-size:12px}
       <input type="file" id="din" webkitdirectory hidden>
     </div>
     <div class="card"><div class="row" style="justify-content:space-between"><strong id="cnt">Nessun file</strong><button class="ghost" id="clear" type="button" hidden>Svuota</button></div><span class="note" id="srcdir"></span></div>
-    <details class="card" open><summary><strong>Watermark</strong> <span class="note">(come fotowm)</span></summary>
+    <details class="card" open><summary><strong>Watermark</strong></summary>
       <div class="set" style="margin-top:10px">
-        <label class="full">Testo<input id="s_text"></label>
+        <label class="full">Testo<input id="s_text" placeholder="VERDEMARE"></label>
+        <label class="full">Font<select id="s_font"></select></label>
         <label>Dimensione testo<input id="s_size" type="number" min="8" max="400"></label>
-        <label>Angolo°<input id="s_angle" type="number" min="-90" max="90"></label>
-        <label>Colore<input id="s_color" type="color"></label>
         <label>Opacità % <input id="s_alpha" type="number" min="0" max="100"></label>
-        <label>Spazio orizz.<input id="s_sx" type="number" min="20" max="2000"></label>
-        <label>Spazio vert.<input id="s_sy" type="number" min="20" max="2000"></label>
-        <label>Larghezza max<input id="s_w" type="number" min="200" max="8000"></label>
-        <label>Altezza max<input id="s_h" type="number" min="200" max="8000"></label>
-        <label class="full">Qualità JPG <span id="qv"></span><input id="s_q" type="range" min="50" max="100"></label>
-        <label class="full" style="display:flex;gap:6px;align-items:center;font-weight:400"><input id="s_shadow" type="checkbox"> Ombra sotto il testo</label>
-        <div class="full row"><button class="ghost" id="reset" type="button">Valori originali</button></div>
+        <label>Colore<input id="s_color" type="color"></label>
+        <label>Angolo°<input id="s_angle" type="number" min="-90" max="90"></label>
       </div>
+      <details class="adv"><summary>Opzioni avanzate</summary>
+        <div class="set">
+          <p class="full grp">Testo</p>
+          <label>Peso<select id="s_weight"></select></label>
+          <label>Spaziatura lettere %<input id="s_ls" type="number" min="-20" max="100"></label>
+          <label class="ck"><input id="s_upper" type="checkbox"> Tutto maiuscolo</label>
+          <label class="ck"><input id="s_italic" type="checkbox"> Corsivo</label>
+          <label class="full">Seconda riga <span class="note">(es. @verdemare.photo, vuota = niente)</span><input id="s_text2"></label>
+          <label>Dimensione 2ª riga %<input id="s_size2" type="number" min="10" max="200"></label>
+          <div class="full row" style="gap:6px"><button class="ghost" id="fontUp" type="button">Carica un tuo font</button><button class="ghost" id="fontDel" type="button" hidden>Elimina questo font</button><input type="file" id="fontIn" accept=".ttf,.otf,.woff,.woff2" hidden></div>
+
+          <p class="full grp">Disposizione</p>
+          <label class="full">Come<select id="s_layout"><option value="tile">Ripetuto su tutta la foto</option><option value="single">Una volta sola</option></select></label>
+          <div class="full tileonly set" style="margin:0">
+            <label>Spazio orizz.<input id="s_sx" type="number" min="20" max="2000"></label>
+            <label>Spazio vert.<input id="s_sy" type="number" min="20" max="2000"></label>
+            <label class="ck full"><input id="s_stagger" type="checkbox"> Righe sfalsate</label>
+          </div>
+          <div class="full singleonly" style="display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center">
+            <div class="posgrid" id="posgrid"><button type="button" data-p="tl" aria-label="In alto a sinistra"></button><button type="button" data-p="t" aria-label="In alto"></button><button type="button" data-p="tr" aria-label="In alto a destra"></button><button type="button" data-p="l" aria-label="A sinistra"></button><button type="button" data-p="c" aria-label="Al centro"></button><button type="button" data-p="r" aria-label="A destra"></button><button type="button" data-p="bl" aria-label="In basso a sinistra"></button><button type="button" data-p="b" aria-label="In basso"></button><button type="button" data-p="br" aria-label="In basso a destra"></button></div>
+            <label>Distanza dal bordo %<input id="s_margin" type="number" min="0" max="40"></label>
+          </div>
+          <p class="full note singleonly" style="margin:0">Le anteprime delle gallery online restano sempre ripetute su tutta la foto: una scritta sola si taglia via in un attimo. "Una volta sola" vale per le foto che salvi da condividere.</p>
+
+          <p class="full grp">Stile</p>
+          <label>Contorno (spessore %)<input id="s_stroke" type="number" min="0" max="30"></label>
+          <label>Colore contorno<input id="s_strokeColor" type="color"></label>
+          <label>Ombra<select id="s_shadow"><option value="none">Nessuna</option><option value="hard">Netta</option><option value="soft">Morbida</option></select></label>
+          <label>Fusione<select id="s_blend"><option value="source-over">Normale</option><option value="overlay">Sovrapponi</option><option value="soft-light">Luce soffusa</option><option value="screen">Schiarisci</option><option value="multiply">Moltiplica</option><option value="difference">Differenza</option></select></label>
+
+          <p class="full grp">Logo</p>
+          <div class="full row" style="gap:6px;align-items:center"><button class="ghost" id="logoUp" type="button">Carica logo (PNG trasparente)</button><button class="ghost" id="logoDel" type="button" hidden>Togli logo</button><img id="logoPv" alt="" hidden style="height:34px;background:#1b2426;border-radius:6px;padding:3px"><input type="file" id="logoIn" accept="image/png,image/webp,image/svg+xml" hidden></div>
+          <label>Uso<select id="s_logo"><option value="off">Niente logo</option><option value="with">Sopra il testo</option><option value="replace">Al posto del testo</option></select></label>
+          <label>Altezza logo %<input id="s_logoSize" type="number" min="20" max="600"></label>
+          <label class="ck full"><input id="s_logoTint" type="checkbox"> Colora il logo col colore del testo</label>
+
+          <p class="full grp">Misura e qualità <span class="note" style="font-weight:400">(foto salvate e anteprime online)</span></p>
+          <label>Larghezza max<input id="s_w" type="number" min="200" max="8000"></label>
+          <label>Altezza max<input id="s_h" type="number" min="200" max="8000"></label>
+          <label class="full">Qualità JPG <span id="qv"></span><input id="s_q" type="range" min="50" max="100"></label>
+
+          <p class="full grp">Preset</p>
+          <label class="full">Usa un preset<select id="presetSel"><option value="">—</option></select></label>
+          <div class="full row" style="gap:6px"><button class="ghost" id="presetSave" type="button">Salva come preset…</button><button class="ghost" id="presetDel" type="button" hidden>Elimina preset</button><button class="ghost" id="reset" type="button">Valori originali</button></div>
+        </div>
+      </details>
     </details>
     <div class="card" style="display:grid;gap:10px">
       <strong>Solo watermark</strong>
@@ -184,21 +229,186 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   if (b.dataset.t === "bookings") loadBookings();
 });
 
+/* ---------- watermark ----------
+   Un "timbro" (logo, testo, seconda riga) disegnato una volta, poi ripetuto a tappeto (righe sfalsate, ruotato)
+   o messo una volta sola in un punto. k = scala (miniature, zoom, video), minA = opacità minima. */
+const WM_FONTS = [   // font inclusi (tutti open source, OFL): [nome, famiglia, pesi, file]
+  ["Montserrat", "Montserrat", [400, 600, 700, 900], w => w === 900 ? "/fonts/wm/montserrat-900.woff2" : `/fonts/montserrat-${w}.woff2`],
+  ["Norwester (titoli del sito)", "Norwester", [400], () => "/fonts/norwester.woff2"],
+  ["Bebas Neue", "WM Bebas", [400], () => "/fonts/wm/bebas-400.woff2"],
+  ["Anton", "WM Anton", [400], () => "/fonts/wm/anton-400.woff2"],
+  ["Archivo Black", "WM Archivo Black", [400], () => "/fonts/wm/archivo-black-400.woff2"],
+  ["Oswald", "WM Oswald", [400, 700], w => `/fonts/wm/oswald-${w}.woff2`],
+  ["Rammetto One (anni '70)", "WM Rammetto", [400], () => "/fonts/wm/rammetto-400.woff2"],
+  ["Playfair Display (graziato)", "WM Playfair", [400, 700, 900], w => `/fonts/wm/playfair-${w}.woff2`],
+  ["DM Serif Display", "WM DM Serif", [400], () => "/fonts/wm/dm-serif-400.woff2"],
+  ["Space Mono", "WM Space Mono", [400, 700], w => `/fonts/wm/space-mono-${w}.woff2`],
+  ["Pacifico (corsivo)", "WM Pacifico", [400], () => "/fonts/wm/pacifico-400.woff2"],
+  ["Lobster (corsivo)", "WM Lobster", [400], () => "/fonts/wm/lobster-400.woff2"],
+  ["Caveat (scritto a mano)", "WM Caveat", [400, 700], w => `/fonts/wm/caveat-${w}.woff2`],
+  ["Permanent Marker (pennarello)", "WM Marker", [400], () => "/fonts/wm/marker-400.woff2"],
+];
+let MY_FONTS = []; try { MY_FONTS = JSON.parse(localStorage.getItem("vd-wm-fonts") || "[]"); } catch {}   // font caricati da te (file in IndexedDB)
+const fontInfo = id => { const f = WM_FONTS.find(f => f[1] === id); if (f) return { fam: f[1], weights: f[2], url: f[3] }; if (MY_FONTS.includes(id)) return { fam: id, weights: [400], mine: true }; return { fam: "Montserrat", weights: [400, 600, 700, 900], url: WM_FONTS[0][3] }; };
+const fontW = s => { const fi = fontInfo(s.font); const w = +s.weight || 700; return fi.weights.reduce((a, b) => Math.abs(b - w) < Math.abs(a - w) ? b : a); };
+const fontLoads = new Map();
+async function loadFont(s) {
+  const fi = fontInfo(s.font), w = fontW(s), k = fi.fam + "|" + w;
+  if (!fontLoads.has(k)) fontLoads.set(k, (async () => {
+    const src = fi.mine ? await idbGet("wm-font:" + fi.fam) : null;
+    if (fi.mine && !src) throw new Error("font non trovato");
+    const ff = new FontFace(fi.fam, fi.mine ? src : `url(${fi.url(w)})`, { weight: fi.mine ? "100 900" : String(w) });
+    document.fonts.add(await ff.load());
+  })().catch(e => { fontLoads.delete(k); console.warn("font", e); }));
+  return fontLoads.get(k);
+}
+let LOGO = null;   // ImageBitmap del logo (salvato in IndexedDB come file)
+async function wmReady(s = S) { await loadFont(s); if (s.logo !== "off" && !LOGO) { try { const b = await idbGet("wm-logo"); if (b) LOGO = await createImageBitmap(b); } catch {} } }
+function stamp(s, k) {
+  const size = s.size * k, fam = fontInfo(s.font).fam, wt = fontW(s);
+  const t1 = s.upper ? (s.text || "").toUpperCase() : (s.text || ""), t2 = s.upper ? (s.text2 || "").toUpperCase() : (s.text2 || "");
+  const size2 = size * (s.size2 || 45) / 100, logo = s.logo !== "off" && LOGO ? LOGO : null;
+  const useText = !(logo && s.logo === "replace"), lh = logo ? size * (s.logoSize || 150) / 100 : 0, lw = logo ? lh * logo.width / logo.height : 0;
+  const font = (px, w) => `${s.italic ? "italic " : ""}${w} ${px}px "${fam}", Montserrat, Arial, sans-serif`;
+  const m = new OffscreenCanvas(1, 1).getContext("2d");
+  const meas = (t, px, w) => { if (!t) return 0; m.font = font(px, w); try { m.letterSpacing = (s.ls || 0) / 100 * px + "px"; } catch {} return m.measureText(t).width; };
+  const w1 = useText ? meas(t1, size, wt) : 0, w2 = useText ? meas(t2, size2, wt) : 0;
+  const rows = [];   // [tipo, altezza]
+  if (logo) rows.push(["logo", lh]);
+  if (useText && t1) rows.push(["t1", size * 1.05]);
+  if (useText && t2) rows.push(["t2", size2 * 1.15]);
+  if (!rows.length) return null;
+  const gap = size * .18, sw = (s.stroke || 0) / 100 * size, sh = s.shadow === "soft" ? size * .3 : s.shadow === "hard" ? Math.max(1, size / 20) : 0;
+  const pad = Math.ceil(sw + sh * 2 + 4), bw = Math.max(lw, w1, w2), bh = rows.reduce((a, r) => a + r[1], 0) + gap * (rows.length - 1);
+  const c = new OffscreenCanvas(Math.ceil(bw + pad * 2), Math.ceil(bh + pad * 2)), x = c.getContext("2d");
+  x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round";
+  const cx = c.width / 2; let y = pad;
+  for (const [kind, h] of rows) {
+    if (kind === "logo") {
+      let img = logo;
+      if (s.logoTint) { const t = new OffscreenCanvas(Math.ceil(lw), Math.ceil(lh)), tx = t.getContext("2d"); tx.drawImage(logo, 0, 0, lw, lh); tx.globalCompositeOperation = "source-in"; tx.fillStyle = s.color; tx.fillRect(0, 0, lw, lh); img = t; }
+      if (s.shadow === "soft") { x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = sh; }
+      if (s.shadow === "hard") { x.shadowColor = "rgba(0,0,0,.75)"; x.shadowOffsetX = x.shadowOffsetY = sh; }
+      x.drawImage(img, cx - lw / 2, y, lw, lh); x.shadowColor = "transparent"; x.shadowBlur = x.shadowOffsetX = x.shadowOffsetY = 0;
+    } else {
+      const px = kind === "t1" ? size : size2, t = kind === "t1" ? t1 : t2, ty = y + h / 2;
+      x.font = font(px, wt); try { x.letterSpacing = (s.ls || 0) / 100 * px + "px"; } catch {}
+      if (s.shadow === "hard") { x.fillStyle = "rgba(0,0,0,.75)"; x.fillText(t, cx + sh, ty + sh); }
+      if (s.shadow === "soft") { x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = sh; }
+      if (sw > 0) { x.strokeStyle = s.strokeColor || "#000000"; x.lineWidth = sw * 2; x.strokeText(t, cx, ty); x.shadowColor = "transparent"; }
+      x.fillStyle = s.color; x.fillText(t, cx, ty); x.shadowColor = "transparent"; x.shadowBlur = 0;
+    }
+    y += h + gap;
+  }
+  return { c, w: bw, h: bh };
+}
+function watermark(c, s = S, k = 1, minA = 0) {
+  const a = Math.max(s.alpha, minA) / 100;
+  if (a <= 0 || (!s.text && !s.text2 && !(s.logo !== "off" && LOGO))) return c;
+  const st = stamp(s, k); if (!st) return c;
+  const x = c.getContext("2d"), W = c.width, H = c.height, ang = s.angle * Math.PI / 180, size = s.size * k;
+  x.save(); x.globalAlpha = a; x.globalCompositeOperation = s.blend || "source-over";
+  if (s.layout === "single") {
+    const bw = Math.abs(st.w * Math.cos(ang)) + Math.abs(st.h * Math.sin(ang)), bh = Math.abs(st.w * Math.sin(ang)) + Math.abs(st.h * Math.cos(ang));   // ingombro reale, senza il margine per ombra e contorno
+    const mg = (s.margin ?? 4) / 100 * Math.min(W, H), p = s.pos || "c";
+    const cx = p.includes("l") ? mg + bw / 2 : p.includes("r") ? W - mg - bw / 2 : W / 2;
+    const cy = p.includes("t") ? mg + bh / 2 : p.includes("b") ? H - mg - bh / 2 : H / 2;
+    x.translate(cx, cy); x.rotate(ang); x.drawImage(st.c, -st.c.width / 2, -st.c.height / 2);
+  } else {
+    x.translate(W / 2, H / 2); x.rotate(ang);
+    const sx = Math.max(s.sx * k, st.w + size * .8), sy = Math.max(s.sy * k, st.h + size * .6);   // i timbri non si toccano mai
+    const R = Math.hypot(W, H) / 2 + sx;
+    let row = 0;
+    for (let y = -R; y <= R; y += sy, row++) {
+      const off = s.stagger !== false && row % 2 ? sx / 2 : 0;
+      for (let xx = -R - sx + off; xx <= R + sx; xx += sx) x.drawImage(st.c, xx - st.c.width / 2, y - st.c.height / 2);
+    }
+  }
+  x.restore();
+  return c;
+}
 /* ---------- impostazioni (stessi valori di fotowm) ---------- */
-const DEF = { text: "VERDEMARE", size: 40, angle: -45, color: "#ffffff", alpha: 25, sx: 200, sy: 190, w: 1200, h: 600, q: 90, shadow: true };
+const DEF = { text: "VERDEMARE", size: 40, angle: -45, color: "#ffffff", alpha: 25, sx: 200, sy: 190, w: 1200, h: 600, q: 90, shadow: "hard",
+  font: "Montserrat", weight: 700, italic: false, upper: false, ls: 0, text2: "", size2: 45, layout: "tile", pos: "br", margin: 4, stagger: true,
+  stroke: 0, strokeColor: "#000000", blend: "source-over", logo: "off", logoSize: 150, logoTint: false };
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem("vd-wm") || "{}")); } catch {}
-const F = { text: "s_text", size: "s_size", angle: "s_angle", color: "s_color", alpha: "s_alpha", sx: "s_sx", sy: "s_sy", w: "s_w", h: "s_h", q: "s_q", shadow: "s_shadow" };
-function fillSettings() { for (const [k, id] of Object.entries(F)) { const el = $("#" + id); if (el.type === "checkbox") el.checked = S[k]; else el.value = S[k]; } $("#qv").textContent = S.q; }
+if (S.shadow === true) S.shadow = "hard"; if (S.shadow === false) S.shadow = "none";   // impostazioni salvate prima delle opzioni avanzate
+const F = { text: "s_text", font: "s_font", size: "s_size", alpha: "s_alpha", color: "s_color", angle: "s_angle", weight: "s_weight", ls: "s_ls", upper: "s_upper", italic: "s_italic",
+  text2: "s_text2", size2: "s_size2", layout: "s_layout", sx: "s_sx", sy: "s_sy", stagger: "s_stagger", margin: "s_margin", stroke: "s_stroke", strokeColor: "s_strokeColor",
+  shadow: "s_shadow", blend: "s_blend", logo: "s_logo", logoSize: "s_logoSize", logoTint: "s_logoTint", w: "s_w", h: "s_h", q: "s_q" };
+function fontOptions() {
+  $("#s_font").innerHTML = WM_FONTS.map(f => `<option value="${f[1]}">${f[0]}</option>`).join("") + (MY_FONTS.length ? `<optgroup label="I tuoi font">${MY_FONTS.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("")}</optgroup>` : "");
+  if (!WM_FONTS.some(f => f[1] === S.font) && !MY_FONTS.includes(S.font)) S.font = "Montserrat";
+}
+function weightOptions() {
+  const fi = fontInfo(S.font), names = { 400: "Normale", 600: "Semi-grassetto", 700: "Grassetto", 900: "Nero" };
+  $("#s_weight").innerHTML = fi.weights.map(w => `<option value="${w}">${names[w] || w}</option>`).join(""); $("#s_weight").value = fontW(S); $("#s_weight").disabled = fi.weights.length < 2;
+  $("#fontDel").hidden = !fi.mine;
+}
+function layoutVis() {
+  const single = S.layout === "single";
+  document.querySelectorAll(".singleonly").forEach(e => e.hidden = !single); document.querySelectorAll(".tileonly").forEach(e => e.hidden = single);
+  document.querySelectorAll("#posgrid button").forEach(b => b.classList.toggle("on", b.dataset.p === S.pos));
+}
+function fillSettings() {
+  fontOptions();
+  for (const [k, id] of Object.entries(F)) { const el = $("#" + id); if (el.type === "checkbox") el.checked = !!S[k]; else el.value = S[k] ?? ""; }
+  $("#qv").textContent = S.q; weightOptions(); layoutVis();
+}
 fillSettings();
 let pvTimer;
-for (const [k, id] of Object.entries(F)) $("#" + id).addEventListener("input", e => {
-  const el = e.target; S[k] = el.type === "checkbox" ? el.checked : (el.type === "number" || el.type === "range") ? +el.value : el.value;
+const saveS = () => { try { localStorage.setItem("vd-wm", JSON.stringify(S)); } catch {} $("#presetSel").value = ""; $("#presetDel").hidden = true; };
+const changed = () => { saveS(); clearTimeout(pvTimer); pvTimer = setTimeout(preview, 120); };
+for (const [k, id] of Object.entries(F)) $("#" + id).addEventListener(/^(SELECT)$/.test($("#" + id).tagName) || $("#" + id).type === "checkbox" ? "change" : "input", e => {
+  const el = e.target; S[k] = el.type === "checkbox" ? el.checked : (el.type === "number" || el.type === "range" || k === "weight") ? +el.value : el.value;
   $("#qv").textContent = S.q;
-  try { localStorage.setItem("vd-wm", JSON.stringify(S)); } catch {}
-  clearTimeout(pvTimer); pvTimer = setTimeout(preview, 120);
+  if (k === "font") weightOptions();
+  if (k === "layout") layoutVis();
+  changed();
 });
-$("#reset").onclick = () => { if (!confirm("Riporto il watermark ai valori originali di fotowm? Le tue modifiche al watermark si perdono.")) return; S = { ...DEF }; fillSettings(); try { localStorage.removeItem("vd-wm"); } catch {} preview(); };
+$("#posgrid").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.pos = b.dataset.p; layoutVis(); changed(); };
+// font tuoi: il file resta nel browser (IndexedDB), non va online
+$("#fontUp").onclick = () => $("#fontIn").click();
+$("#fontIn").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const name = f.name.replace(/\.(ttf|otf|woff2?)$/i, "").replace(/[^\w\s-]+/g, " ").trim().slice(0, 40) || "Font";
+  try { const buf = await f.arrayBuffer(); await new FontFace(name, buf).load(); await idbSet("wm-font:" + name, buf); }
+  catch { return alert("Questo file non è un font che il browser riesce a leggere (servono .ttf, .otf, .woff o .woff2)."); }
+  if (!MY_FONTS.includes(name)) MY_FONTS.push(name); try { localStorage.setItem("vd-wm-fonts", JSON.stringify(MY_FONTS)); } catch {}
+  S.font = name; fillSettings(); changed();
+};
+$("#fontDel").onclick = async () => {
+  if (!confirm(`Elimino il font "${S.font}" da Studio?`)) return;
+  MY_FONTS = MY_FONTS.filter(n => n !== S.font); try { localStorage.setItem("vd-wm-fonts", JSON.stringify(MY_FONTS)); await idbSet("wm-font:" + S.font, null); } catch {}
+  S.font = "Montserrat"; fillSettings(); changed();
+};
+// logo: un file solo, resta nel browser (IndexedDB)
+const logoShow = async () => { let b = null; try { b = await idbGet("wm-logo"); } catch {} $("#logoDel").hidden = $("#logoPv").hidden = !b; if (b) { $("#logoPv").src = URL.createObjectURL(b); } };
+$("#logoUp").onclick = () => $("#logoIn").click();
+$("#logoIn").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { LOGO = await createImageBitmap(f); } catch { return alert("Non riesco a leggere questa immagine. Usa un PNG con lo sfondo trasparente."); }
+  await idbSet("wm-logo", f); if (S.logo === "off") { S.logo = "with"; $("#s_logo").value = "with"; } logoShow(); changed();
+};
+$("#logoDel").onclick = async () => { LOGO = null; try { await idbSet("wm-logo", null); } catch {} S.logo = "off"; $("#s_logo").value = "off"; logoShow(); changed(); };
+// preset: tutte le impostazioni con un nome (es. "Gallery", "Instagram")
+let PRESETS = {}; try { PRESETS = JSON.parse(localStorage.getItem("vd-wm-presets") || "{}"); } catch {}
+const presetOptions = () => { $("#presetSel").innerHTML = `<option value="">—</option>` + Object.keys(PRESETS).map(n => `<option>${esc(n)}</option>`).join(""); };
+presetOptions();
+$("#presetSave").onclick = () => {
+  const n = (prompt("Nome del preset (es. Gallery, Instagram):") || "").trim().slice(0, 40); if (!n) return;
+  if (PRESETS[n] && !confirm(`Esiste già "${n}". Lo sovrascrivo?`)) return;
+  PRESETS[n] = { ...S }; try { localStorage.setItem("vd-wm-presets", JSON.stringify(PRESETS)); } catch {}
+  presetOptions(); $("#presetSel").value = n; $("#presetDel").hidden = false;
+};
+$("#presetSel").onchange = () => {
+  const n = $("#presetSel").value; $("#presetDel").hidden = !n; if (!n) return;
+  S = { ...DEF, ...PRESETS[n] }; fillSettings(); try { localStorage.setItem("vd-wm", JSON.stringify(S)); } catch {} $("#presetSel").value = n; $("#presetDel").hidden = false; preview();
+};
+$("#presetDel").onclick = () => { const n = $("#presetSel").value; if (!n || !confirm(`Elimino il preset "${n}"?`)) return; delete PRESETS[n]; try { localStorage.setItem("vd-wm-presets", JSON.stringify(PRESETS)); } catch {} presetOptions(); $("#presetDel").hidden = true; };
+$("#reset").onclick = () => { if (!confirm("Riporto il watermark ai valori originali? Le modifiche non salvate in un preset si perdono.")) return; S = { ...DEF }; fillSettings(); try { localStorage.removeItem("vd-wm"); } catch {} preview(); };
+Promise.resolve().then(() => { logoShow(); wmReady().then(() => preview()); });
 
 /* ---------- file ---------- */
 let items = []; // {file, kind:'p'|'v', name, thumbURL}
@@ -319,28 +529,6 @@ function canvasOf(src, w, h) {
   x.drawImage(s, 0, 0, w, h);
   return c;
 }
-function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
-// Watermark a tappeto, righe sfalsate di mezzo passo, ruotato (porting di fotowm)
-function watermark(c, s = S) {
-  if (!s.text || s.alpha <= 0) return c;
-  const x = c.getContext("2d"), W = c.width, H = c.height, a = s.alpha / 100;
-  x.save();
-  x.translate(W / 2, H / 2); x.rotate(s.angle * Math.PI / 180);
-  x.font = `700 ${s.size}px Montserrat, Arial, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
-  const sx = Math.max(s.sx, x.measureText(s.text).width + s.size * 0.8); // le parole non si toccano mai
-  const sy = Math.max(s.sy, s.size * 1.6);
-  const R = Math.hypot(W, H) / 2 + sx;
-  let row = 0;
-  for (let y = -R; y <= R; y += sy, row++) {
-    const off = (row % 2) * sx / 2;
-    for (let xx = -R - sx + off; xx <= R + sx; xx += sx) {
-      if (s.shadow) { x.fillStyle = `rgba(0,0,0,${a * 3 / 4})`; x.fillText(s.text, xx + Math.max(1, s.size / 20), y + Math.max(1, s.size / 20)); }
-      x.fillStyle = hexA(s.color, a); x.fillText(s.text, xx, y);
-    }
-  }
-  x.restore();
-  return c;
-}
 const jpg = (c, q) => c.convertToBlob({ type: "image/jpeg", quality: q });
 
 /* video: un fotogramma */
@@ -369,6 +557,7 @@ async function sourceOf(it) {
 /* ---------- anteprima live ---------- */
 let pvToken = 0, pvCache = { i: -1 };
 async function preview() {
+  await wmReady();
   const cv = $("#cv"), it = items[cur];
   $("#pv").querySelector("p").hidden = !!it; cv.hidden = !it;
   $("#pl").hidden = $("#pr").hidden = items.length < 2;
@@ -394,6 +583,7 @@ if (!window.showDirectoryPicker) $("#saveNote").textContent = "Questo browser no
 $("#saveDir").onclick = () => saveWatermarked(chosen().filter(i => i.kind === "p"), $("#g_client").value.trim(), $("#saveDir"));
 async function saveWatermarked(photos, client, btn) {
   if (!photos.length) return;
+  await wmReady();
   const label = btn.textContent;
   let dir = null;
   if (window.showDirectoryPicker) { try { dir = await showDirectoryPicker({ mode: "readwrite", id: "vd-wm" }); } catch { return; } }
@@ -505,12 +695,12 @@ async function videoPreview(id, it, W) {
       let [cw, ch] = fit(w0, h0, 1280, 1280); cw -= cw % 2; ch -= ch % 2;
       const cv = new OffscreenCanvas(cw, ch), x = cv.getContext("2d");
       const [pw] = fit(w0, h0, W.w, W.h), k = cw / pw;   // watermark alla stessa scala dell'anteprima delle foto
-      const wm = watermark(new OffscreenCanvas(cw, ch), { ...W, size: W.size * k, sx: W.sx * k, sy: W.sy * k, alpha: Math.max(W.alpha, 28) });
+      const wm = watermark(new OffscreenCanvas(cw, ch), { ...W, blend: "source-over" }, k, 28);
       const len = Math.min(15, dur), start = dur > 20 ? Math.max(0, dur / 3 - len / 2) : 0, end = dur > 20 ? start + len : dur;
       const out = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: "in-memory" }), target: new MB.BufferTarget() });
       const conv = await MB.Conversion.init({ input, output: out, trim: { start, end }, audio: { discard: true }, showWarnings: false,
         video: { codec: "avc", bitrate: 2.5e6, frameRate: 25, forceTranscode: true, processedWidth: cw, processedHeight: ch,
-          process: s => { s.drawWithFit(x, { fit: "contain" }); x.drawImage(wm, 0, 0); return cv; } } });
+          process: s => { s.drawWithFit(x, { fit: "contain" }); x.globalCompositeOperation = W.blend || "source-over"; x.drawImage(wm, 0, 0); x.globalCompositeOperation = "source-over"; return cv; } } });
       if (conv.isValid) { await conv.execute(); await upload(id, "clip", base(it.name) + ".mp4", new Blob([out.target.buffer], { type: "video/mp4" })); clip = true; }
     } catch (e) { if (e.stopped || e.fatal) throw e; console.warn("clip", e); }
     return { clip, src };
@@ -527,11 +717,11 @@ async function processItem(id, it, W, isOpen) {
   const [tw, th] = fit(src.w, src.h, 360, 360);   // miniature piccole: inutili se rubate
   await upload(id, "thumb", tn, await jpg(canvasOf(src.bmp, tw, th), .72));   // pulita: solo dopo il saldo
   { const [pw0] = fit(src.w, src.h, W.w, W.h), k = tw / pw0 * 1.6;   // miniatura col watermark: quella che si vede prima di pagare
-    await upload(id, "tw", tn, await jpg(watermark(canvasOf(src.bmp, tw, th), { ...W, size: W.size * k, sx: W.sx * k, sy: W.sy * k, alpha: Math.max(W.alpha, 30) }), .72)); }
+    await upload(id, "tw", tn, await jpg(watermark(canvasOf(src.bmp, tw, th), W, k, 30), .72)); }
   const [pw, ph] = fit(src.w, src.h, W.w, W.h);
   await upload(id, "prev", tn, await jpg(watermark(canvasOf(src.bmp, pw, ph), W), Math.min(W.q, 82) / 100));   // anteprima: ridotta alla misura del watermark (1200×600) + watermark
   // versione per lo zoom col pizzico: 1600 px, watermark più fitto, qualità bassa → si vedono i dettagli ma non è usabile
-  if (it.kind === "p") { const [zw, zh] = fit(src.w, src.h, 1600, 1600); const k = zw / pw; await upload(id, "zoom", tn, await jpg(watermark(canvasOf(src.bmp, zw, zh), { ...W, size: W.size * k * .8, sx: W.sx * k * .8, sy: W.sy * k * .8, alpha: Math.max(W.alpha, 28) }), .7)); }
+  if (it.kind === "p") { const [zw, zh] = fit(src.w, src.h, 1600, 1600); const k = zw / pw; await upload(id, "zoom", tn, await jpg(watermark(canvasOf(src.bmp, zw, zh), W, k * .8, 28), .7)); }
   // open session: qui si ferma (solo anteprime con watermark). Le versioni pulite si caricano dopo il pagamento, solo per chi compra.
   if (!isOpen && it.kind === "p") { const [ww, wh] = fit(src.w, src.h, 2560, 2560); await upload(id, "web", it.name, await jpg(canvasOf(src.bmp, ww, wh), .9)); }
   if (src.bmp.close) src.bmp.close();
@@ -584,7 +774,8 @@ $("#publish").onclick = async () => {
   const stat = m => $("#pstat").textContent = m;
   // tutto quello che serve si legge adesso: mentre carica puoi già preparare la gallery successiva
   const title = $("#g_title").value.trim(), days = +$("#g_days").value || (isOpen ? OPEN_DAYS : 90), listed = !pick && $("#g_listed").checked;
-  const paid = !isOpen && $("#g_paid").value === "1", dir = lastDir, W = { ...S };
+  await wmReady();
+  const paid = !isOpen && $("#g_paid").value === "1", dir = lastDir, W = { ...S, layout: "tile" };   // online sempre a tappeto
   const zipVideos = $("#g_zipv").checked;
   // la lista e i campi si svuotano subito: quella che carica non si confonde con la prossima
   const back = { client, title, due: $("#g_due").value, paid: $("#g_paid").value, days: $("#g_days").value, listed };
@@ -789,7 +980,7 @@ async function editPhotos(tr, g) {
     const bar = () => $$("[data-bar]").style.width = Math.min(100, sent / (total || 1) * 100).toFixed(1) + "%";
     const guard = e => { e.preventDefault(); e.returnValue = ""; }; addEventListener("beforeunload", guard);
     try {
-      const W = { ...S }; let next = 0, done = 0;
+      await wmReady(); const W = { ...S, layout: "tile" }; let next = 0, done = 0;
       const worker = async () => { while (next < added.length) { const a = added[next++]; const r = await processItem(g.id, a, W, false); a.meta = r.meta; sent += a.file.size * 1.1; bar(); st(`Carico le nuove: ${++done}/${added.length}`); } };
       await Promise.all([worker(), worker(), worker()]);
       const list = final.map(f => f.add ? f.add.meta : (({ keep, ...m }) => m)(f));
