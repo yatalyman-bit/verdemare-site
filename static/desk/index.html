@@ -580,7 +580,8 @@ const showClean = on => { const cv = $("#cv"); if (!pvCache.clean) return; const
 ["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("#hold").addEventListener(ev, () => showClean(false)));
 
 /* ---------- salva solo watermark (in cartella, o zip se il browser non lo permette) ---------- */
-if (!window.showDirectoryPicker) $("#saveNote").textContent = "Questo browser non sceglie cartelle: scarichi uno zip con le foto. (Con Chrome o Edge salvi direttamente in una cartella.)";
+const PHONE = matchMedia("(pointer:coarse)").matches;
+if (!window.showDirectoryPicker) $("#saveNote").textContent = PHONE ? "Sul telefono si apre la condivisione: le mandi dritte su WhatsApp, Instagram o in Foto." : "Le foto arrivano una per una, come normali JPG, nella cartella Download (niente zip). La prima volta il browser chiede se permettere più download: rispondi Consenti. (Con Chrome o Edge scegli tu la cartella.)";
 $("#saveDir").onclick = () => saveWatermarked(chosen().filter(i => i.kind === "p"), $("#g_client").value.trim(), $("#saveDir"));
 async function saveWatermarked(photos, client, btn) {
   if (!photos.length) return;
@@ -588,7 +589,6 @@ async function saveWatermarked(photos, client, btn) {
   const label = btn.textContent;
   let dir = null;
   if (window.showDirectoryPicker) { try { dir = await showDirectoryPicker({ mode: "readwrite", id: "vd-wm" }); } catch { return; } }
-  const tag = (client || "foto").replace(/[^\w-]+/g, "-").slice(0, 40), zipName = `watermark-${tag}-${new Date().toISOString().slice(0, 10)}.zip`;
   btn.disabled = true;
   const outs = [];
   for (let i = 0; i < photos.length; i++) {
@@ -597,25 +597,35 @@ async function saveWatermarked(photos, client, btn) {
     const blob = await jpg(watermark(canvasOf(b, w, h)), S.q / 100); b.close();
     const name = base(it.name) + ".jpg";
     if (dir) { const fh = await dir.getFileHandle(name, { create: true }); const ws = await fh.createWritable(); await ws.write(blob); await ws.close(); }
-    else outs.push({ name, input: blob });
+    else outs.push(new File([blob], name, { type: "image/jpeg" }));
   }
-  if (dir) { SAVED = { dir, n: photos.length }; try { await idbSet("wm-saved", dir); } catch {} }
-  else SAVED = { zip: zipName, n: photos.length };
+  // niente zip: sul telefono non si aprono. Telefono → condivisione (WhatsApp, Foto…); computer → un JPG per foto in Download
+  if (!dir && PHONE && navigator.canShare && navigator.canShare({ files: outs })) {
+    btn.textContent = "Condividi"; btn.disabled = false;
+    await new Promise(res => { btn.onclick = async () => { try { await navigator.share({ files: outs }); } catch {} res(); }; });
+    btn.onclick = null; btn.textContent = label; return;
+  }
+  if (!dir) for (const [i, f] of outs.entries()) {
+    btn.textContent = `Scarico ${i + 1}/${outs.length}…`;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 6e4); await new Promise(r => setTimeout(r, 300));
+  }
+  SAVED = dir ? { dir, n: photos.length } : { dl: true, n: photos.length };
+  if (dir) { try { await idbSet("wm-saved", dir); } catch {} }
   showSavedInfo();
-  if (!dir) { const z = await downloadZip(outs).blob(); const a = document.createElement("a"); a.href = URL.createObjectURL(z); a.download = zipName; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
   btn.textContent = `Fatto ✓ (${photos.length})`; setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2500);
 }
 
 // Dove sono finite le foto con watermark. Il browser non può aprire Esplora file:
 // con Chrome/Edge si apre la finestra "Apri file" già dentro quella cartella (da lì si possono anche cancellare);
-// con Brave/Firefox sono un .zip nella cartella Download.
+// con Brave/Firefox sono JPG singoli nella cartella Download.
 let SAVED = null;
-try { const s = JSON.parse(localStorage.getItem("vd-wm-saved") || "null"); if (s && s.zip) SAVED = s; } catch {}
+try { const s = JSON.parse(localStorage.getItem("vd-wm-saved") || "null"); if (s && s.dl) SAVED = s; } catch {}
 function showSavedInfo() {
   if (!SAVED) return;
-  if (SAVED.zip) { try { localStorage.setItem("vd-wm-saved", JSON.stringify(SAVED)); } catch {} }
+  if (SAVED.dl) { try { localStorage.setItem("vd-wm-saved", JSON.stringify(SAVED)); } catch {} }
   $("#showSaved").hidden = false;
-  $("#savedWhere").textContent = SAVED.dir ? `Ultime: nella cartella "${SAVED.dir.name}"` : `Ultime: Download → ${SAVED.zip}`;
+  $("#savedWhere").textContent = SAVED.dir ? `Ultime: nella cartella "${SAVED.dir.name}"` : `Ultime: ${SAVED.n} foto nella cartella Download`;
 }
 $("#showSaved").onclick = async () => {
   let dir = SAVED && SAVED.dir;
@@ -624,7 +634,7 @@ $("#showSaved").onclick = async () => {
     try { await showOpenFilePicker({ startIn: dir, multiple: true }); } catch {}
     return;
   }
-  alert(`Le foto con watermark sono nel file ${SAVED && SAVED.zip ? SAVED.zip : "watermark-….zip"}, nella cartella Download.\n\nSu Windows: premi Win+E, a sinistra clicca "Download". Da lì puoi aprirlo o cancellarlo (tasto destro → Elimina).\n\nCon Chrome o Edge invece le salvo in una cartella che scegli tu, e questo pulsante la apre.`);
+  alert(`Le foto con watermark sono nella cartella Download, una per una (stesso nome dell'originale).\n\nSu Windows: premi Win+E, a sinistra clicca "Download". Da lì le trascini su WhatsApp Web o dove vuoi.\n\nCon Chrome o Edge invece le salvo in una cartella che scegli tu, e questo pulsante la apre.`);
 };
 showSavedInfo();
 if (!SAVED && window.showOpenFilePicker) idbGet("wm-saved").then(d => { if (d) { SAVED = { dir: d }; showSavedInfo(); } }).catch(() => {});
