@@ -36,6 +36,7 @@ input[type=color]{padding:2px;height:36px}input[type=range]{padding:0}
 .drop.over{border-color:var(--o);background:#fff6ef}
 .set{display:grid;grid-template-columns:1fr 1fr;gap:8px}.set .full{grid-column:1/-1}
 .set select{width:100%}
+.lnk{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
 .adv{margin-top:12px;border-top:1px solid #e3e8e6;padding-top:8px}.adv>summary{cursor:pointer;font-weight:600;color:var(--o)}
 .grp{margin:12px 0 0;font-weight:700;font-size:13px;border-bottom:1px solid #e3e8e6;padding-bottom:4px}
 .set .ck{display:flex;gap:6px;align-items:center;font-weight:400}
@@ -870,12 +871,12 @@ async function loadGalleries() {
     if (!list.length) { box.innerHTML = `<p class="note">Nessuna gallery. Creane una dalla scheda Studio.</p>`; return; }
     const iso = s => s ? new Date(s).toISOString().slice(0, 10) : "";
     box.innerHTML = `<table><thead><tr><th>Cliente</th><th>Stato</th><th>File</th><th>Scade</th><th></th></tr></thead><tbody>${list.map(g => `
-      <tr data-id="${g.id}"><td><a href="${esc(galleryURL(g.id))}" target="_blank" rel="noopener" title="Apri la gallery come la vede il cliente" style="color:inherit"><strong>${esc(g.client)}</strong></a><br><span class="note">${esc(g.title)} · ${d(g.created)}</span><br><button data-a="edit" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica nome e titolo</button>${g.kind !== "open" && g.ready ? ` <button data-a="photos" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica foto</button>` : ""}${g.kind !== "open" && g.ready && !g.paid ? ` <button data-a="pick" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Fai scegliere le foto al cliente</button>` : ""}${g.kind === "open" && !g.pick ? `<br><label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-listed ${g.listed ? "checked" : ""}> In "Find your photos"</label>` : ""}</td>
+      <tr data-id="${g.id}"><td>${g.ready && !g.pruned ? `<button data-a="photos" class="lnk" title="Vedi e modifica foto e video (vista tua, non del cliente)"><strong>${esc(g.client)}</strong></button>` : `<strong>${esc(g.client)}</strong>`}<br><span class="note">${esc(g.title)} · ${d(g.created)}</span><br><button data-a="edit" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica nome e titolo</button>${g.ready && !g.pruned ? ` <button data-a="photos" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Foto e video</button>` : ""}${g.kind !== "open" && g.ready && !g.paid ? ` <button data-a="pick" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Fai scegliere le foto al cliente</button>` : ""}${g.kind === "open" && !g.pick ? `<br><label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-listed ${g.listed ? "checked" : ""}> In "Find your photos"</label>` : ""}</td>
       <td>${g.claimed && !g.paid ? `<span class="pill claim">💶 Dice di aver pagato${g.claimed_how ? " (" + esc(g.claimed_how) + ")" : ""}</span><br>` : ""}${!g.ready ? '<span class="pill w">Incompleta</span>' : g.kind === "open" ? `<span class="pill w">${g.pick ? "Sceglie lui" : "Open session"}</span><br><span class="note">${g.orders} ordini${g.pruned ? " · solo foto pagate" : ""}</span>` : g.paid ? '<span class="pill y">Pagata</span>' : `<span class="pill n">Da pagare</span><br><button data-a="due" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cambia il saldo">${g.due ? "Saldo " + eur2(g.due / 100) : "Metti il saldo"}</button>`}</td>
       <td>${g.count} file${use && use.by[g.id] ? `<br><strong>${mb(use.by[g.id])}</strong>` : ""}</td><td><input type="date" data-exp value="${iso(g.expires)}" min="${iso(new Date().toISOString())}" style="max-width:150px" aria-label="Scadenza"><br><span class="note">cambia la data per allungare o accorciare</span></td>
       <td><div class="row">
         ${g.kind === "open" ? "" : `<button data-a="paid" ${g.paid ? 'class="ghost"' : ""}>${g.paid ? "Segna non pagata" : "Segna pagata"}</button>`}
-        <a href="${esc(galleryURL(g.id))}" target="_blank" rel="noopener"><button type="button">Apri</button></a>
+        <a href="${esc(galleryURL(g.id))}" target="_blank" rel="noopener" title="Come la vede il cliente"><button type="button">Vista cliente</button></a>
         <button data-a="copy" class="ghost">Copia link</button>
         <button data-a="wa" class="ghost">WhatsApp</button>
         <button data-a="del" class="red">Elimina</button></div></td></tr>`).join("")}</tbody></table>`;
@@ -919,16 +920,18 @@ async function editPhotos(tr, g) {
   const cell = row.firstElementChild;
   let G; try { G = await api(`galleries/${g.id}`); } catch (e) { cell.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
   const files = G.files.map(f => ({ ...f, keep: true })), added = [];
+  // open session e "sceglie lui" nuove: online solo le anteprime (le versioni pulite si caricano allo sblocco). Ex gallery privata (pick 2) e privata: tutto.
+  const isOpen = G.kind === "open" && G.pick !== 2, hasZip = G.kind !== "open", noVid = G.kind === "open";
   const photoBytes = files.filter(f => f.t === "p").reduce((a, f) => a + (f.s || 0), 0);
   const vidsInZip = files.some(f => f.t === "v") && (G.zip_size || 0) > photoBytes * 1.02 + 1e6;   // lo zip era stato fatto con i video?
   const th = n => `/api/g/${g.id}/f/tw/${encodeURIComponent(base(n) + ".jpg")}`;
   cell.innerHTML = `<div style="display:grid;gap:10px">
-    <div class="row" style="justify-content:space-between;align-items:center"><strong>Foto di ${esc(g.client)}</strong><span class="note" data-c></span></div>
-    <p class="note" style="margin:0">Togli la spunta alle foto da togliere, aggiungi quelle nuove, poi salva. Il link resta lo stesso; lo zip degli originali si rifà da solo.</p>
+    <div class="row" style="justify-content:space-between;align-items:center"><strong>Foto e video di ${esc(g.client)}</strong><span class="note" data-c></span></div>
+    <p class="note" style="margin:0">Togli la spunta ai file da togliere, aggiungi quelli nuovi, poi salva. Il link resta lo stesso${hasZip ? "; lo zip degli originali si rifà da solo" : ""}.${noVid ? " In questo tipo di gallery i video non si vendono: si aggiungono solo foto." : ""}</p>
     <div class="strip" data-s style="max-height:420px"></div>
     <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
-      <button type="button" class="ghost" data-add>＋ Aggiungi foto o video</button><input type="file" data-in multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,.m4v" hidden>
-      <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-zv ${vidsInZip ? "checked" : ""}> Metti anche i video nello zip degli originali</label>
+      <button type="button" class="ghost" data-add>＋ Aggiungi ${noVid ? "foto" : "foto o video"}</button><input type="file" data-in multiple accept="${noVid ? "image/jpeg,image/png,image/webp" : "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,.m4v"}" hidden>
+      ${hasZip ? `<label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-zv ${vidsInZip ? "checked" : ""}> Metti anche i video nello zip degli originali</label>` : ""}
     </div>
     <div class="row" style="gap:8px"><button type="button" data-save>Salva modifiche</button><button type="button" class="ghost" data-close>Chiudi</button></div>
     <div data-pb hidden style="display:grid;gap:6px"><div class="prog"><i data-bar></i></div><span class="note" data-st></span></div>
@@ -936,11 +939,13 @@ async function editPhotos(tr, g) {
   const $$ = q => cell.querySelector(q);
   const draw = () => {
     const st = $$("[data-s]"); st.innerHTML = "";
-    const all = [...files.map(f => ({ name: f.n, kind: f.t, src: th(f.n), on: f.keep, set: v => f.keep = v, isNew: false })),
+    const big = f => f.t === "v" && f.c ? `/api/g/${g.id}/f/clip/${encodeURIComponent(base(f.n) + (f.c === "webm" ? ".webm" : ".mp4"))}` : `/api/g/${g.id}/f/prev/${encodeURIComponent(base(f.n) + ".jpg")}`;
+    const all = [...files.map(f => ({ name: f.n, kind: f.t, src: th(f.n), big: big(f), on: f.keep, set: v => f.keep = v, isNew: false })),
                  ...added.map((a, i) => ({ name: a.name, kind: a.kind, src: a.kind === "p" ? (a.url ||= URL.createObjectURL(a.file)) : "", on: true, set: () => { a.url && URL.revokeObjectURL(a.url); added.splice(i, 1); draw(); }, isNew: true }))];
     for (const f of all) {
       const d = document.createElement("div"); d.className = "th" + (f.on ? "" : " off");
-      const im = document.createElement("img"); im.alt = f.name; im.title = f.name; im.loading = "lazy";
+      const im = document.createElement("img"); im.alt = f.name; im.title = f.big ? f.name + " · clic per vederla grande" : f.name; im.loading = "lazy";
+      if (f.big) { im.style.cursor = "zoom-in"; im.onclick = () => open(f.big, "_blank"); }
       im.src = f.src || "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#1d2a2e"/><path d="M4 3l3 2-3 2z" fill="#fff"/></svg>');
       const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = f.on; cb.title = f.isNew ? "Togli questa foto nuova" : "Tieni questa foto";
       cb.onchange = () => { f.set(cb.checked); if (!f.isNew) { d.classList.toggle("off", !cb.checked); count(); } };
@@ -957,7 +962,7 @@ async function editPhotos(tr, g) {
     let dup = 0;
     for (const file of e.target.files) {
       if (SYS.test(file.name)) continue;
-      const kind = IMG.test(file.name) ? "p" : VID.test(file.name) ? "v" : null; if (!kind) continue;
+      const kind = IMG.test(file.name) ? "p" : VID.test(file.name) && !noVid ? "v" : null; if (!kind) continue;
       const k = safe(file.name) + "|" + file.size;
       if (same.has(k)) { dup++; continue; } same.add(k);   // già nella gallery (o già aggiunta): non la carico due volte
       let name = safe(file.name), b = base(name); const ext = name.slice(b.length); let i = 2;
@@ -973,11 +978,11 @@ async function editPhotos(tr, g) {
     const keep = files.filter(f => f.keep), gone = files.filter(f => !f.keep);
     if (!gone.length && !added.length) return alert("Non hai cambiato niente.");
     if (!keep.length && !added.length) return alert("La gallery resterebbe vuota. Se non serve più, eliminala.");
-    const zipV = $$("[data-zv]").checked;
+    const zipV = hasZip && $$("[data-zv]").checked;
     const final = [...keep, ...added.map(a => ({ n: a.name, t: a.kind, add: a }))].sort((a, b) => natural.compare(a.n, b.n));
-    const inZip = final.filter(f => f.t === "p" || zipV);
+    const inZip = hasZip ? final.filter(f => f.t === "p" || zipV) : [];
     const zipBytes = inZip.reduce((a, f) => a + (f.add ? f.add.file.size : f.s || 0), 0), upBytes = added.reduce((a, x) => a + x.file.size, 0) * 1.1;
-    if (!confirm(`${gone.length ? `Tolgo ${gone.length} file. ` : ""}${added.length ? `Aggiungo ${added.length} file. ` : ""}Poi rifaccio lo zip degli originali (${mb(zipBytes)}).\nIl link della gallery resta lo stesso. Continuo?`)) return;
+    if (!confirm(`${gone.length ? `Tolgo ${gone.length} file. ` : ""}${added.length ? `Aggiungo ${added.length} file. ` : ""}${hasZip ? `Poi rifaccio lo zip degli originali (${mb(zipBytes)}).\n` : ""}Il link della gallery resta lo stesso. Continuo?`)) return;
     row.dataset.busy = "1"; cell.querySelectorAll("button,input").forEach(x => x.disabled = true);
     $$("[data-pb]").hidden = false;
     const st = m => $$("[data-st]").textContent = m, total = upBytes + zipBytes; let sent = 0;
@@ -985,11 +990,12 @@ async function editPhotos(tr, g) {
     const guard = e => { e.preventDefault(); e.returnValue = ""; }; addEventListener("beforeunload", guard);
     try {
       await wmReady(); const W = { ...S, layout: "tile" }; let next = 0, done = 0;
-      const worker = async () => { while (next < added.length) { const a = added[next++]; const r = await processItem(g.id, a, W, false); a.meta = r.meta; sent += a.file.size * 1.1; bar(); st(`Carico le nuove: ${++done}/${added.length}`); } };
+      const worker = async () => { while (next < added.length) { const a = added[next++]; const r = await processItem(g.id, a, W, isOpen); a.meta = r.meta; sent += a.file.size * 1.1; bar(); st(`Carico le nuove: ${++done}/${added.length}`); } };
       await Promise.all([worker(), worker(), worker()]);
       const list = final.map(f => f.add ? f.add.meta : (({ keep, ...m }) => m)(f));
       await api(`galleries/${g.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: list }) });
       for (const [i, f] of gone.entries()) { st(`Tolgo i file: ${i + 1}/${gone.length}`); await api(`galleries/${g.id}/upload?name=${encodeURIComponent(f.n)}`, { method: "DELETE" }); }
+      if (hasZip) {
       st("Rifaccio lo zip degli originali…");
       const before = sent;
       async function* entries() {
@@ -1002,6 +1008,7 @@ async function editPhotos(tr, g) {
       }
       const zsize = await uploadZip(g.id, entries(), b => { sent = before + b; bar(); st(`Zip degli originali: ${(b / 1e6).toFixed(0)} di ${(zipBytes / 1e6).toFixed(0)} MB`); });
       await api(`galleries/${g.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ zip_size: zsize }) });
+      }
       sent = total; bar(); st("Salvato ✓ Il cliente vede già la gallery aggiornata, con lo stesso link.");
       added.forEach(a => a.url && URL.revokeObjectURL(a.url));
       delete row.dataset.busy; setTimeout(loadGalleries, 1500);
