@@ -81,6 +81,32 @@ footer{padding:30px 16px;color:var(--muted);font-size:.8rem;text-align:center}
 .chip.pay{text-decoration:none}.chip.pay b{font-weight:700}
 .linkbtn{background:none;border:0;padding:0 4px;color:var(--o);text-decoration:underline;cursor:pointer;font:inherit}
 [hidden]{display:none!important}
+/* ===== versione nuova (prova: ?v=2) — idee di Cedric: foto al centro, sfondo scuro, prima le foto e poi i soldi ===== */
+body.v2{--ink:#ecebe7;--muted:#a3aaa8;--light:#172024;--line:#2a3539;background:#0d1214}
+.v2 header.top{border-bottom:0}.v2 a{color:var(--o)}
+@media (min-width:700px){.v2 .grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}}.v2.hashero header.top{position:absolute;left:0;right:0;top:0;z-index:4;background:linear-gradient(#0009,#0000)}
+.v2 header.top b{color:#fff}
+.v2 .btn.o{background:transparent}.v2 .chip,.v2 .tiers span{background:#1d272b;color:var(--ink)}
+.v2 .cell{background:#172024}.v2 .bar{background:#11181b}
+.v2 .expire{background:#2a2115;border-color:#5c4527;color:#f2e3cc}.v2 .keep{background:#14261c;border-color:#2c5a3d;color:#d8eadf}
+.v2 .paid-ok{background:#14261c}.v2 .due{background:rgba(255,255,255,.06)}
+.v2 #co .box{background:#151d20}.v2 form.f input,.v2 form.f select,.v2 form.f textarea,.v2 .item select,.v2 .item input{background:#0f1517;border-color:var(--line)}
+.v2 h1{margin-top:0}
+.hero2{position:relative;width:100vw;margin-left:calc(50% - 50vw);height:100svh;max-height:1100px;background:#000;overflow:hidden;cursor:zoom-in;margin-bottom:22px}
+.hero2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
+.hero2 img.on{opacity:1}
+.hero2::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0006 0%,#0000 25%,#0000 55%,#000c 100%);pointer-events:none}
+.hero2 .cap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:0 max(16px,calc(50vw - 584px)) 34px;pointer-events:none}
+.hero2 .cap h1{color:#fff;margin:0 0 6px;font-size:clamp(2.6rem,9vw,5.5rem)}
+.hero2 .cap p{color:#e6e6e6;margin:0 0 16px}
+.hero2 .cap .btn{pointer-events:auto}
+.hero2 .dots{position:absolute;right:max(16px,calc(50vw - 584px));bottom:40px;z-index:2;display:flex;gap:6px}
+.hero2 .dots i{width:7px;height:7px;border-radius:50%;background:#fff6}.hero2 .dots i.on{background:#fff}
+.paylater{margin:8px 0 40px}body:has(.bar.on) .hero2{height:calc(100svh - 76px)}
+.paylater h2{font-family:Norwester,sans-serif;font-weight:400;color:var(--o);font-size:2rem;margin:0 0 12px}
+.topnote{color:var(--muted);margin:0 0 14px}
+@media (prefers-reduced-motion:reduce){.hero2 img{transition:none}}
+
 .paid-ok{background:#e8f5ec;border-radius:10px;padding:12px 14px;font-weight:600;margin:10px 0}.claimbox{margin-top:12px}
 </style></head>
 <body>
@@ -206,6 +232,52 @@ function alertMsg(el, m) { const p = document.createElement("p"); p.className = 
 
 /* ---------- lightbox ---------- */
 const bigURL = f => G.paid ? F("web", f.n) : F("prev", thumbName(f));
+// ===== versione nuova (prova: aggiungi ?v=2 al link) =====
+const V2 = new URLSearchParams(location.search).get("v") === "2";
+if (V2) {
+  document.body.classList.add("v2");
+  let heroTimer = null;
+  const unlocked = () => G.paid || (G.order && G.order.status === "paid");
+  const layout = () => {
+    const app = $("#app"); if (!app || app.querySelector(".hero2") || !$("#grid")) return;
+    // 1) primo schermo: presentazione a tutto schermo delle sue foto (dalla copertina), nome sopra
+    const ph = G.files.filter(f => !isVid(f)); if (!ph.length) return;
+    const ci = Math.max(0, ph.findIndex(f => f.n === G.cover)), list = [...ph.slice(ci), ...ph.slice(0, ci)].slice(0, 12);
+    const src = f => unlocked() ? F("web", f.n) : F("prev", thumbName(f));
+    const h1 = app.querySelector("h1"), sub = h1 && h1.nextElementSibling && h1.nextElementSibling.classList.contains("sub") ? h1.nextElementSibling : null;
+    const hero = document.createElement("section"); hero.className = "hero2";
+    hero.innerHTML = list.map((f, i) => `<img alt="" ${i < 2 ? `src="${src(f)}"` : `data-src="${src(f)}"`} class="${i ? "" : "on"}">`).join("")
+      + `<div class="cap"><h1>${esc(G.client)}</h1>${sub ? `<p>${sub.innerHTML}</p>` : G.title ? `<p>${esc(G.title)}</p>` : ""}<button class="btn" id="seeall">See your photos ↓</button></div>`
+      + (list.length > 1 ? `<div class="dots">${list.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : "");
+    if (h1) h1.remove(); if (sub) sub.remove();
+    app.prepend(hero); document.body.classList.add("hashero");
+    const imgs = [...hero.querySelectorAll("img")], dots = [...hero.querySelectorAll(".dots i")]; let k = 0;
+    clearInterval(heroTimer);
+    if (list.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) heroTimer = setInterval(() => {
+      if (document.hidden || $("#lb").classList.contains("on")) return;
+      const n = (k + 1) % imgs.length, nn = imgs[(n + 1) % imgs.length];
+      if (nn.dataset.src) { nn.src = nn.dataset.src; delete nn.dataset.src; }   // la successiva si scarica prima
+      if (imgs[n].dataset.src) { imgs[n].src = imgs[n].dataset.src; delete imgs[n].dataset.src; }
+      imgs[k].classList.remove("on"); imgs[n].classList.add("on"); if (dots.length) { dots[k].classList.remove("on"); dots[n].classList.add("on"); } k = n;
+    }, 4500);
+    hero.onclick = e => { if (e.target.id === "seeall") return; const i = G.files.indexOf(list[k]); if (i >= 0) open(i); };
+    $("#seeall").onclick = () => $("#grid").scrollIntoView({ behavior: "smooth" });
+    // 2) prima le foto, poi i soldi: le parti col prezzo/pagamento scendono sotto le foto (solo finché non è pagata)
+    if (!unlocked() && !document.body.classList.contains("day")) {
+      const grid = $("#grid"), money = [...app.children].filter(el => el !== hero && el.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING && el.classList.contains("panel"));
+      if (money.length) {
+        const box = document.createElement("section"); box.className = "paylater";
+        box.innerHTML = `<h2>${G.kind === "open" ? "Choose & pay" : "Love them? Unlock them"}</h2>`;
+        money.forEach(el => box.appendChild(el));
+        grid.after(box); grid.style.marginBottom = "24px";
+        const note = document.createElement("p"); note.className = "topnote";
+        note.innerHTML = `Watermarked previews · tap a photo to see it big. ${G.kind === "open" ? "Pick your favourites, prices are" : "How to unlock them is"} <a href="#" id="tobottom" style="color:var(--o)">at the bottom ↓</a>`;
+        grid.before(note); $("#tobottom").onclick = e => { e.preventDefault(); box.scrollIntoView({ behavior: "smooth" }); };
+      }
+    }
+  };
+  new MutationObserver(layout).observe(document.getElementById("app"), { childList: true });
+}
 function open(i) { idx = i; $("#lb").classList.add("on"); show(); document.body.style.overflow = "hidden"; }
 function close() { $("#lb").classList.remove("on"); $("#lbstage").querySelectorAll("img,video").forEach(x => x.remove()); document.body.style.overflow = ""; }
 function show() {

@@ -8,7 +8,7 @@ export async function onRequestGet({ env, params, request }) {
   if (!g || !g.ready) return json({ error: "Gallery not found." }, 404);
   const u = new URL(request.url);
   const site = await siteData(env, request.url);
-  const base = { client: g.client, title: g.title, expires: g.expires, kind: g.kind, whatsapp: site.whatsapp || "", instagram: site.instagram || "" };
+  const base = { client: g.client, title: g.title, expires: g.expires, kind: g.kind, cover: g.cover || "", whatsapp: site.whatsapp || "", instagram: site.instagram || "" };
   if (g.kind === "open") {
     const order = await getOrder(env, params.id, u.searchParams.get("o"), u.searchParams.get("k")) || (g.pick ? await lastOrder(env, params.id) : null);
     if ((g.expired || g.pruned) && !(order && order.status === "paid")) return json({ error: "This gallery has expired." }, 410);

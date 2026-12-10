@@ -58,3 +58,6 @@ export async function onRequestGet({ env, params, request }) {
   h.set("content-length", String(obj.size));
   return new Response(obj.body, { headers: h });
 }
+
+// HEAD (anteprime dei link su Instagram/Facebook): stesse regole del GET, senza il file
+export async function onRequestHead(ctx) { const r = await onRequestGet(ctx); if (r.body) r.body.cancel(); return new Response(null, { status: r.status, headers: r.headers }); }

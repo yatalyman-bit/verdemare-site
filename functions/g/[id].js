@@ -25,7 +25,7 @@ export async function onRequestGet({ env, request }) {
 <meta property="og:url" content="${esc(origin + "/g/" + id)}"><meta name="twitter:card" content="summary_large_image">`;
       if (cover) {
         const k = Math.min(1, 1600 / Math.max(cover.w || 1, cover.h || 1));
-        meta += `\n<meta property="og:image" content="${esc(`${origin}/api/g/${id}/f/prev/${encodeURIComponent(thumbOf(cover.n))}`)}"><meta property="og:image:type" content="image/jpeg">`
+        meta += `\n<meta property="og:image" content="${esc(`${origin}/api/g/${id}/f/prev/${encodeURIComponent(thumbOf(cover.n))}`)}"><meta property="og:image:secure_url" content="${esc(`${origin}/api/g/${id}/f/prev/${encodeURIComponent(thumbOf(cover.n))}`)}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:alt" content="${esc(title)}">`
           + (cover.w && cover.h ? `<meta property="og:image:width" content="${Math.round(cover.w * k)}"><meta property="og:image:height" content="${Math.round(cover.h * k)}">` : "");
       }
       html = html.replace(/<title>[^<]*<\/title>/, meta);
@@ -38,3 +38,6 @@ export async function onRequestGet({ env, request }) {
   h.set("Referrer-Policy", "no-referrer");
   return new Response(html, { status: res.status, headers: h });
 }
+
+// alcuni lettori di anteprime (Instagram/Facebook) controllano prima con HEAD
+export async function onRequestHead(ctx) { const r = await onRequestGet(ctx); return new Response(null, { status: r.status, headers: r.headers }); }

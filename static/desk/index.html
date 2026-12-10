@@ -920,8 +920,7 @@ async function loadGalleries() {
             await api("open-orders/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ gallery: id, total: +t || 0 }) });
           }
           if (g.pick !== 2) alert(`Segnata pagata. Questa gallery è di prima: per sbloccarle vai in Open e premi "Carica e sblocca" (dal computer, con la cartella delle foto).`);
-          else if (confirm(`Sbloccate ✓ ${g.client} le vede già al suo link, in alta qualità.\n\nGli mando un messaggio su WhatsApp per dirglielo?`))   // il sito non manda messaggi da solo: lo prepari tu, già scritto
-            open("https://wa.me/?text=" + encodeURIComponent(`Hi ${g.client}! Payment received, thank you 🙏\nYour photos are unlocked, full quality and no watermark:\n${galleryURL(id)}\n\nSave them on your phone soon and keep a backup: the link stays online for ${PAID_DAYS} days. Enjoy! 🌊`), "_blank");
+          else msgBox(`Sbloccate ✓ ${g.client} le vede già al suo link, in alta qualità. Avvisalo:`, `Hi ${g.client}! Payment received, thank you 🙏\nYour photos are unlocked, full quality and no watermark:\n${galleryURL(id)}\n\nSave them on your phone soon and keep a backup: the link stays online for ${PAID_DAYS} days. Enjoy! 🌊`);
         } catch (e) { alert(e.message); }
         loadGalleries(); return;
       }
@@ -951,6 +950,20 @@ async function loadGalleries() {
   } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
 }
 $("#grefresh").onclick = loadGalleries;
+// messaggio già scritto per il cliente: WhatsApp (si apre col testo) o copia per Instagram (lì il testo non si può precompilare)
+function msgBox(title, text) {
+  const d = document.createElement("div");
+  d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:grid;place-items:center;padding:16px";
+  d.innerHTML = `<div class="card" style="max-width:520px;width:100%;display:grid;gap:10px"><strong>${esc(title)}</strong><textarea rows="7" style="width:100%">${esc(text)}</textarea>
+    <div class="row"><button type="button" data-wa>WhatsApp</button><button type="button" class="ghost" data-cp>Copia (per Instagram)</button><button type="button" class="ghost" data-x>Chiudi</button></div>
+    <span class="note">Instagram non permette di preparare il testo: copialo e incollalo nella chat.</span></div>`;
+  document.body.appendChild(d);
+  const t = () => d.querySelector("textarea").value;
+  d.querySelector("[data-wa]").onclick = () => open("https://wa.me/?text=" + encodeURIComponent(t()), "_blank");
+  d.querySelector("[data-cp]").onclick = async e => { try { await navigator.clipboard.writeText(t()); e.target.textContent = "Copiato ✓"; } catch { d.querySelector("textarea").select(); } };
+  d.querySelector("[data-x]").onclick = () => d.remove();
+  d.onclick = e => { if (e.target === d) d.remove(); };
+}
 $("#ntfytest").onclick = async () => {
   try { const r = await api("notify-test", { method: "POST" });
     alert(r.ok ? "Notifica di prova mandata ✓\nSe sul telefono non arriva entro un minuto: apri l'app ntfy e controlla di essere iscritto all'argomento giusto (lo stesso nome messo in NTFY_TOPIC su Cloudflare)." : "Le notifiche NON sono attive: su Cloudflare manca NTFY_TOPIC.\nCloudflare → Workers & Pages → verdemare-site → Settings → Variables and Secrets → aggiungi NTFY_TOPIC (un nome lungo e segreto, lo stesso a cui ti iscrivi nell'app ntfy), poi rifai il deploy.");
