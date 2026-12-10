@@ -48,7 +48,7 @@ body.day .cell.on .chk::after{content:"♥"}.fine body.day .cell .chk::after{fon
 /* lightbox */
 #lb{position:fixed;inset:0;background:#0d1314;display:none;z-index:20;flex-direction:column}
 #lb.on{display:flex}
-#lb .stage{flex:1;display:grid;place-items:center;min-height:0;position:relative;touch-action:pan-y}
+#lb .stage{flex:1;display:grid;grid-template:100% / 100%;place-items:center;min-height:0;position:relative;touch-action:pan-y}   /* riga e colonna al 100%: così la foto sta tutta nello schermo (max-height:100% funziona) */
 #lb img,#lb video{max-width:100%;max-height:100%;object-fit:contain}
 #lb img{transform-origin:0 0;will-change:transform;touch-action:none;position:relative;z-index:1}
 #lb img.ph{position:absolute;inset:0;margin:auto;z-index:0;max-width:none;max-height:none;will-change:auto;pointer-events:none}#lb .stage{overflow:hidden}
