@@ -135,7 +135,7 @@ td .row button{padding:6px 10px;font-size:12px}
           <label>Altezza logo %<input id="s_logoSize" type="number" min="20" max="600"></label>
           <label class="ck full"><input id="s_logoTint" type="checkbox"> Colora il logo col colore del testo</label>
 
-          <p class="full grp">Misura e qualità <span class="note" style="font-weight:400">(foto salvate e anteprime online)</span></p>
+          <p class="full grp">Misura e qualità <span class="note" style="font-weight:400">(foto salvate col watermark; online le anteprime sono sempre 1600 px, zoom 2400 px)</span></p>
           <label>Larghezza max<input id="s_w" type="number" min="200" max="8000"></label>
           <label>Altezza max<input id="s_h" type="number" min="200" max="8000"></label>
           <label class="full">Qualità JPG <span id="qv"></span><input id="s_q" type="range" min="50" max="100"></label>
@@ -736,10 +736,12 @@ async function processItem(id, it, W, isOpen) {
   await upload(id, "thumb", tn, await jpg(canvasOf(src.bmp, tw, th), .72));   // pulita: solo dopo il saldo
   { const [pw0] = fit(src.w, src.h, W.w, W.h), k = tw / pw0 * 1.6;   // miniatura col watermark: quella che si vede prima di pagare
     await upload(id, "tw", tn, await jpg(watermark(canvasOf(src.bmp, tw, th), W, k, 30), .72)); }
-  const [pw, ph] = fit(src.w, src.h, W.w, W.h);
-  await upload(id, "prev", tn, await jpg(watermark(canvasOf(src.bmp, pw, ph), W), Math.min(W.q, 82) / 100));   // anteprima: ridotta alla misura del watermark (1200×600) + watermark
+  // anteprima online: 1600 px di lato (prima dipendeva da "Misura" del watermark: 900×600, troppo piccola per uno schermo)
+  // il watermark resta in proporzione a come lo vedi nell'anteprima di Studio
+  const [bw] = fit(src.w, src.h, W.w, W.h), [pw, ph] = fit(src.w, src.h, 1600, 1600);
+  await upload(id, "prev", tn, await jpg(watermark(canvasOf(src.bmp, pw, ph), W, pw / bw), .82));
   // versione per lo zoom: 2400 px, watermark più fitto → il cliente vede bene nitidezza e dettagli, ma col watermark non è usabile
-  if (it.kind === "p") { const [zw, zh] = fit(src.w, src.h, 2400, 2400); const k = zw / pw; await upload(id, "zoom", tn, await jpg(watermark(canvasOf(src.bmp, zw, zh), W, k * .8, 28), .8)); }
+  if (it.kind === "p") { const [zw, zh] = fit(src.w, src.h, 2400, 2400); const k = zw / bw; await upload(id, "zoom", tn, await jpg(watermark(canvasOf(src.bmp, zw, zh), W, k * .8, 28), .8)); }
   // open session: qui si ferma (solo anteprime con watermark). Le versioni pulite si caricano dopo il pagamento, solo per chi compra.
   if (!isOpen && it.kind === "p") { const [ww, wh] = fit(src.w, src.h, 2560, 2560); await upload(id, "web", it.name, await jpg(canvasOf(src.bmp, ww, wh), .9)); }
   if (src.bmp.close) src.bmp.close();
