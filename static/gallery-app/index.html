@@ -20,6 +20,7 @@ h1{font-family:Norwester,sans-serif;font-weight:400;color:var(--o);font-size:cla
 .btn{display:inline-flex;align-items:center;gap:8px;background:var(--o);color:#fff;border:2px solid var(--o);font-weight:700;font-size:.95rem;padding:.75em 1.3em;border-radius:99px;cursor:pointer;text-decoration:none}
 .btn.o{background:#fff;color:var(--o)}.btn:disabled{opacity:.5;cursor:default}
 .panel{background:var(--light);border-radius:14px;padding:16px 18px;margin:0 0 20px;display:grid;gap:12px}
+.expire{background:#fff4e8;border:1px solid #f3c99f;border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:.95rem}
 .panel p{margin:0}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .small{font-size:.85rem;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-bottom:120px}
@@ -113,6 +114,12 @@ const credQ = () => CRED ? `?o=${encodeURIComponent(CRED.o)}&k=${encodeURICompon
 const F = (kind, n) => `/api/g/${id}/f/${kind}/${encodeURIComponent(n)}` + (G && G.kind === "open" && ["web", "orig"].includes(kind) || (G && G.archived) ? credQ() : "");
 const DL = u => u + (u.includes("?") ? "&" : "?") + "dl=1";
 const isVid = f => f.t === "v";
+// open session / "sceglie lui": i video si scelgono e si comprano solo se hanno un prezzo (site.yaml → open.video_tiers)
+const sellV = () => (G.video_tiers || []).length > 0;
+const canPick = f => !isVid(f) || sellV();
+const splitN = keys => { let p = 0, v = 0; for (const k of keys) { const f = G.files.find(x => x.n === k); if (f) isVid(f) ? v++ : p++; } return [p, v]; };
+const priceOf = keys => { const [p, v] = splitN(keys); return openTotal(p, v, G); };
+const what = (p, v) => [p && `${p} photo${p > 1 ? "s" : ""}`, v && `${v} video${v > 1 ? "s" : ""}`].filter(Boolean).join(" + ") || "0 photos";
 const thumbName = f => isVid(f) ? f.n.replace(/\.[^.]+$/, "") + ".jpg" : f.n.replace(/\.[^.]+$/, "") + ".jpg";
 let G = null, idx = 0, selecting = false, mode = "print";
 const sel = new Map(); // n -> {size, qty}
@@ -217,7 +224,7 @@ function show() {
   if (!isVid(f) && !show.hinted) { show.hinted = true; const h = document.createElement("div"); h.className = "zhint"; h.textContent = FINE ? "Scroll or double-click to zoom" : "Pinch or double-tap to zoom"; st.appendChild(h); setTimeout(() => h.style.opacity = 0, 2200); setTimeout(() => h.remove(), 2800); }
   $("#lbinfo").textContent = `${idx + 1} / ${G.files.length}`;
   const a = $("#lbact"); a.innerHTML = "";
-  if (selecting && !isVid(f)) {
+  if (selecting && (!isVid(f) || (mode === "open" && sellV()))) {
     const b = document.createElement("button"); b.className = "btn" + (sel.has(f.n) ? "" : " o");
     const day = mode === "open" && VIEW === "day", on = day ? MINE.has(f.n) : sel.has(f.n);
     b.className = "btn" + (on ? "" : " o");
@@ -294,7 +301,7 @@ addEventListener("mouseup", () => mpan = null);
 function startSelect() { selecting = true; document.body.classList.add("sel"); $("#selbar").classList.add("on"); count(); window.scrollTo({ top: $("#grid").offsetTop - 70, behavior: "smooth" }); }
 function stopSelect() { selecting = false; document.body.classList.remove("sel"); $("#selbar").classList.remove("on"); }
 function toggle(i, c) {
-  const f = G.files[i]; if (isVid(f)) return;
+  const f = G.files[i]; if (isVid(f) && !(mode === "open" && sellV())) return;
   if (mode === "open" && VIEW === "day") {
     if (MINE.has(f.n)) { MINE.delete(f.n); sel.delete(f.n); c && c.classList.remove("on"); } else { MINE.add(f.n); c && c.classList.add("on"); }
     saveMine(); return count();
@@ -305,21 +312,23 @@ function toggle(i, c) {
 function count() {
   if (mode === "open" && VIEW === "day") {
     const n = [...MINE].filter(k => G.files.some(f => f.n === k)).length;
-    $("#selcount").innerHTML = `<b>♥ ${n} photo${n === 1 ? "" : "s"} of you</b><br><span class="small">${n ? "Found them all? See your photos" : FINE ? "Click ♡ on the photos where you are" : "Tap the photos where you are"}</span>`;
+    $("#selcount").innerHTML = `<b>♥ ${what(...splitN(MINE))} of you</b><br><span class="small">${n ? "Found them all? See your photos" : FINE ? "Click ♡ on the photos where you are" : "Tap the photos where you are"}</span>`;
     $("#selgo").textContent = "My photos →"; $("#selgo").disabled = !n; return;
   }
   if (mode === "open") $("#selgo").textContent = "Continue";
   if (mode === "open") {
-    const n = sel.size, p = openPrice(n, G.tiers, G.extra);
+    const n = sel.size, [np, nv] = splitN(sel.keys()), p = priceOf(sel.keys());
     let hint = FINE ? "click a photo to enlarge" : "⤢ to enlarge";
-    if (n) {
+    if (nv && np && G.bundle && p === G.bundle) hint = "Best price: photos + videos";
+    else if (nv && !np && G.bundle) hint = `Add your photos too: everything max ${eur(G.bundle)}`;
+    else if (n && !nv) {
       let m = n + 1; while (m < n + 10 && openPrice(m, G.tiers, G.extra) === p && !isAllPrice(p)) m++;
       const nx = openPrice(n + 1, G.tiers, G.extra);
       if (m - 1 > n) hint = `Add ${m - 1 - n} more for free`;
       else if (isAllPrice(p)) hint = n >= MINE.size ? "Best price: all your photos" : `Same price for all ${MINE.size} of yours`;
       else if (nx > p && nx - p <= (G.extra || 0)) hint = `Add 1 more for ${eur(money(nx - p))}`;
     }
-    $("#selcount").innerHTML = `<b>${n} selected${n ? " · " + eur(p) : ""}</b><br><span class="small">${hint}</span>`;
+    $("#selcount").innerHTML = `<b>${n ? what(np, nv) + " · " + eur(p) : "0 selected"}</b><br><span class="small">${hint}</span>`;
   } else $("#selcount").innerHTML = `<b>${sel.size} selected</b><br><span class="small">${FINE ? "click a photo to enlarge" : "⤢ to enlarge"}</span>`;
   $("#selgo").disabled = !sel.size;
 }
@@ -419,11 +428,13 @@ function priceLine() {
   const lab = (t, i) => { const prev = i ? packs[i - 1].photos + 1 : 1; return t.photos === 1 ? "1 photo" : G.extra && prev < t.photos ? `${prev}–${t.photos} photos` : `${t.photos} photos`; };
   return packs.map((t, i) => `<span><b>${lab(t, i)}</b> ${eur(t.price)}</span>`).join("")
     + (G.extra ? `<span><b>Each extra photo</b> +${eur(G.extra)}</span>` : "")
-    + (all ? `<span><b>All your photos</b> ${G.extra ? "max " : ""}${eur(all.price)}</span>` : "");
+    + (all ? `<span><b>All your photos</b> ${G.extra ? "max " : ""}${eur(all.price)}</span>` : "")
+    + (sellV() && G.files.some(isVid) ? (G.video_tiers || []).slice().sort((a, b) => (a.videos || 1e9) - (b.videos || 1e9)).map(t => `<span><b>${t.videos ? `${t.videos} video${t.videos > 1 ? "s" : ""}` : "All your videos"}</b> ${eur(t.price)}</span>`).join("")
+      + (G.bundle ? `<span><b>Everything: photos + videos</b> ${eur(G.bundle)}</span>` : "") : "");
 }
 function renderOpen() {
   mode = "open";
-  if (!renderOpen.loaded && G.pick) { G.files.forEach(f => { if (!isVid(f)) { MINE.add(f.n); sel.set(f.n, {}); } }); VIEW = "mine"; }   // gallery solo sua: niente "trova te stesso"
+  if (!renderOpen.loaded && G.pick) { G.files.forEach(f => { if (canPick(f)) { MINE.add(f.n); sel.set(f.n, {}); } }); VIEW = "mine"; }   // gallery solo sua: niente "trova te stesso"
   if (!renderOpen.loaded) { renderOpen.loaded = true; try { JSON.parse(localStorage.getItem("vm-mine-" + id) || "[]").forEach(n => { if (G.files.some(f => f.n === n)) MINE.add(n); }); } catch {} }
   let o = G.order;
   // "sceglie lui": un ordine non pagato (e non segnalato come pagato) non blocca niente. Si riparte sempre dalla scelta,
@@ -437,25 +448,31 @@ function renderOpen() {
   const privateLine = `<p class="small" style="margin:26px 0 8px">Questions? <a href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! A question about " + G.client + " " + G.title + ":")}" target="_blank" rel="noopener">Message me on WhatsApp</a>, I always reply myself.</p><p class="small" style="margin:0 0 120px">Want the camera only on you? <a href="/">Private surf sessions →</a></p>`;
   if (o && o.status === "paid") {
     G.paid = true; G.files = G.files.filter(f => o.photos.includes(f.n));
-    $("#app").innerHTML = head + `<div class="panel"><p><strong>Your ${o.photos.length} photo${o.photos.length > 1 ? "s are" : " is"} ready.</strong> Full quality, no watermark. Available until ${fmtDate(new Date(new Date(o.paid || Date.now()).getTime() + (G.kept_days || 30) * 864e5))}.</p>
+    const [pp, pv] = splitN(o.photos);
+    $("#app").innerHTML = head + `<div class="panel"><p><strong>Your ${what(pp, pv)} ${o.photos.length > 1 ? "are" : "is"} ready.</strong> Full quality, no watermark.${pv ? " Videos: open each one and tap Save." : ""} Available until ${fmtDate(new Date(new Date(o.paid || Date.now()).getTime() + (G.kept_days || 30) * 864e5))}.</p>
       ${canShareFiles ? `<div class="row"><button class="btn" id="saveall">Save all to my phone</button></div><div id="savebox" class="row"></div>` : ""}
       <div class="row"><button class="btn ${canShareFiles ? "o" : ""}" id="zipdl">Download originals (.zip)</button></div>
-      <p class="small">${canShareFiles ? "The phone version is high quality and ready for Instagram. The zip has the full-size originals, best on a computer." : "The zip has the full-size originals."}</p></div>` + gridHTML() + privateLine;
-    bindGrid(); const sa = $("#saveall"); if (sa) sa.onclick = prepareBatches; $("#zipdl").onclick = zipOriginals; return;
+      <p class="small">${canShareFiles ? "The phone version is high quality and ready for Instagram. The zip has the full-size originals, best on a computer." : "The zip has the full-size originals."}</p></div>`
+      + (pp && G.prints && G.prints.length ? `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>` : "")
+      + gridHTML() + privateLine;
+    bindGrid(); const sa = $("#saveall"); if (sa) sa.onclick = prepareBatches; $("#zipdl").onclick = zipOriginals;
+    const pb = $("#printbtn"); if (pb) pb.onclick = () => { mode = "print"; sel.clear(); startSelect(); };   // stampe delle foto comprate
+    return;
   }
   document.body.classList.add("locked");
   document.addEventListener("contextmenu", e => { if (e.target.tagName === "IMG" || e.target.tagName === "VIDEO") e.preventDefault(); });
-  let top = head;
+  // la scadenza si vede subito: dopo quella data le foto si cancellano
+  let top = head + `<p class="expire">⏳ <strong>Online until ${fmtDate(G.expires)}.</strong> After that these photos are deleted. Need more time? <a href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! Could I have a few more days for my photos (" + G.client + ")?")}" target="_blank" rel="noopener">Ask me</a>.</p>`;
   if (o && o.status === "new") {
-    top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${o.photos.length} photo${o.photos.length > 1 ? "s" : ""} · ${eur(o.total)}</strong> — waiting for payment.</p><p class="small">The photos marked ✓ below are in your order.</p><p><strong>Pay now:</strong></p>${payChips(o.total, G.pick ? "Verdemare · " + G.client : "Order " + o.id)}
+    top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${what(...splitN(o.photos))} · ${eur(o.total)}</strong> — waiting for payment.</p><p class="small">The photos marked ✓ below are in your order.</p><p><strong>Pay now:</strong></p>${payChips(o.total, G.pick ? "Verdemare · " + G.client : "Order " + o.id)}
       ${claimBox("order", { o: o.id, k: CRED && CRED.k }, "Thanks! I'm checking the payment: your photos unlock right here as soon as I see it." + (G.pick ? "" : " Keep this link."), o.claimed)}
       <div class="row" style="margin-top:10px"><button class="btn o" id="neworder">Change my order</button></div></div>`;
   } else if (VIEW === "mine") {
-    const n = MINE.size;
-    top += `<div class="panel">${G.pick ? "" : `<p class="step">Step 2 of 2</p>`}<p><strong>Your photos (${n}).</strong> Choose the ones you want: all of them, or just a few. ${FINE ? "Click a photo to see it big, click the circle to select or unselect it." : "Tap to select or unselect, ⤢ to see it big."}</p><div class="tiers">${priceLine()}</div>
-      <div class="row" style="margin-top:12px"><button class="btn" id="allmine">All my photos · ${eur(openPrice(n, G.tiers, G.extra))}</button>${G.pick ? "" : `<button class="btn o" id="backday">← Find more of me</button>`}</div>${G.pick ? `<p class="small" style="margin-top:10px">Online until ${fmtDate(G.expires)}.</p>` : ""}</div>`;
+    const mine = [...MINE].map(k => G.files.find(f => f.n === k)).filter(Boolean), mp = mine.filter(f => !isVid(f)).map(f => f.n), mv = mine.filter(isVid).map(f => f.n);
+    top += `<div class="panel">${G.pick ? "" : `<p class="step">Step 2 of 2</p>`}<p><strong>Your ${mv.length ? "photos and videos" : "photos"} (${what(mp.length, mv.length)}).</strong> Choose the ones you want: all of them, or just a few. ${FINE ? "Click a photo to see it big, click the circle to select or unselect it." : "Tap to select or unselect, ⤢ to see it big."}</p><div class="tiers">${priceLine()}</div>
+      <div class="row" style="margin-top:12px">${mp.length ? `<button class="btn" id="allmine">All my photos · ${eur(openTotal(mp.length, 0, G))}</button>` : ""}${mv.length ? `<button class="btn" id="allvid">All my videos · ${eur(openTotal(0, mv.length, G))}</button>` : ""}${mp.length && mv.length ? `<button class="btn" id="allall">Everything · ${eur(openTotal(mp.length, mv.length, G))}</button>` : ""}${G.pick ? "" : `<button class="btn o" id="backday">← Find more of me</button>`}</div></div>`;
   } else {
-    top += `<div class="panel"><p class="step">Step 1 of 2</p><p><strong>Find yourself.</strong> ${FINE ? "Click ♡ on every photo where you are (click the photo to see it big and zoom in)." : "Tap every photo where you are (⤢ to see it big and zoom in)."} They go into <b>My photos</b>, where you choose what to buy. Online until ${fmtDate(G.expires)}.</p><div class="tiers">${priceLine()}</div></div>`;
+    top += `<div class="panel"><p class="step">Step 1 of 2</p><p><strong>Find yourself.</strong> ${FINE ? "Click ♡ on every photo where you are (click the photo to see it big and zoom in)." : "Tap every photo where you are (⤢ to see it big and zoom in)."} They go into <b>My photos</b>, where you choose what to buy.</p><div class="tiers">${priceLine()}</div></div>`;
   }
   const gm = !(o && o.status === "new") && VIEW === "mine" ? MINE : null;
   $("#app").innerHTML = top + gridHTML(gm) + privateLine;
@@ -475,7 +492,11 @@ function renderOpen() {
   selecting = true; document.body.classList.add("sel"); $("#selbar").classList.add("on");
   $("#selcancel").hidden = VIEW === "day"; $("#selcancel").textContent = "Clear"; $("#selcancel").onclick = () => { sel.clear(); document.querySelectorAll(".cell.on").forEach(c => c.classList.remove("on")); count(); };
   if (VIEW === "mine") {
-    $("#allmine").onclick = () => { MINE.forEach(k => sel.set(k, {})); mark(); count(); };
+    const only = keys => { sel.clear(); keys.forEach(k => sel.set(k, {})); mark(); count(); };
+    const mine = [...MINE].map(k => G.files.find(f => f.n === k)).filter(Boolean);
+    if ($("#allmine")) $("#allmine").onclick = () => only(mine.filter(f => !isVid(f)).map(f => f.n));
+    if ($("#allvid")) $("#allvid").onclick = () => only(mine.filter(isVid).map(f => f.n));
+    if ($("#allall")) $("#allall").onclick = () => only(mine.map(f => f.n));
     if ($("#backday")) $("#backday").onclick = goDay;
   }
   count();
@@ -489,10 +510,10 @@ function bindGrid() {
   $("#grid").onkeydown = e => { if (e.key === "Enter") e.target.closest(".cell")?.click(); };
 }
 function openCheckout() {
-  const n = sel.size, total = openPrice(n, G.tiers, G.extra);
-  $("#cobox").innerHTML = `<h2>Your photos</h2>
+  const n = sel.size, total = priceOf(sel.keys()), [np, nv] = splitN(sel.keys());
+  $("#cobox").innerHTML = `<h2>Your ${nv ? "photos and videos" : "photos"}</h2>
     <div class="mini">${[...sel.keys()].slice(0, 12).map(k => { const f = G.files.find(x => x.n === k); return `<img src="${F(G.paid ? "thumb" : "tw", thumbName(f))}" alt="">`; }).join("")}${n > 12 ? `<span>+${n - 12}</span>` : ""}</div>
-    <div class="tot" style="font-size:1.2rem"><span>${n} photo${n > 1 ? "s" : ""}</span><span>${eur(total)}</span></div>
+    <div class="tot" style="font-size:1.2rem"><span>${what(np, nv)}</span><span>${eur(total)}</span></div>
     <form class="f" id="oof">
       <label>Your name<input name="name" required autocomplete="name"></label>
       <label>Instagram or WhatsApp<input name="contact" required placeholder="@yourname or +351…"></label>
@@ -511,11 +532,11 @@ function openCheckout() {
     const link = `${location.origin}/g/${id}#o=${j.id}&k=${j.k}`;
     if (!G.pick) history.replaceState(null, "", `#o=${j.id}&k=${j.k}`);
     $("#cobox").innerHTML = G.pick   // gallery solo sua: il link è già il suo, niente da salvare
-      ? `<h2>Pay ${eur(j.total)}</h2><p>${j.count} photo${j.count > 1 ? "s" : ""} · as soon as I see the payment they unlock right here, in full quality and without watermark.</p>
+      ? `<h2>Pay ${eur(j.total)}</h2><p>${what(j.count - (j.videos || 0), j.videos || 0)} · as soon as I see the payment they unlock right here, in full quality and without watermark.</p>
         ${payChips(j.total, "Verdemare · " + G.client)}
         ${claimBox("order", { o: j.id, k: j.k }, "Thanks! I'm checking the payment: your photos unlock right here as soon as I see it.")}
         <div class="row" style="margin-top:12px"><button class="btn o" id="cochg">Change my selection</button></div>`
-      : `<h2>Order sent ✓</h2><p>Order <strong>${esc(j.id)}</strong> · ${j.count} photos · <strong>${eur(j.total)}</strong></p>
+      : `<h2>Order sent ✓</h2><p>Order <strong>${esc(j.id)}</strong> · ${what(j.count - (j.videos || 0), j.videos || 0)} · <strong>${eur(j.total)}</strong></p>
       <p><strong>Pay now:</strong></p>${payChips(j.total, "Order " + j.id)}
       ${claimBox("order", { o: j.id, k: j.k }, "Thanks! I'm checking the payment: your photos unlock at your link as soon as I see it.")}
       <p style="margin-top:14px">Your photos unlock at this link. <strong>Save it</strong> (it works on any device):</p>

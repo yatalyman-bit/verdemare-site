@@ -17,6 +17,7 @@ export async function onRequestGet({ env, params, request }) {
       ...base, archived: !!g.pruned, paid: false, pick: !!g.pick,
       files: files.map(f => ({ n: f.n, t: f.t, w: f.w, h: f.h, z: f.z ? 1 : 0, c: f.c ? (f.c === "webm" ? "webm" : 1) : 0 })),
       tiers: (site.open && site.open.tiers) || [], extra: (site.open && site.open.extra) || 0, payments: site.payments || [], kept_days: (site.open && site.open.kept_days) || 30,
+      video_tiers: (site.open && site.open.video_tiers) || [], bundle: (site.open && site.open.bundle) || 0, prints: site.prints || [], shipping: site.shipping || 0,
       order: order ? { id: order.id, status: order.status, photos: order.photos, total: order.total, paid: order.paid, claimed: !!order.claimed } : null,
     }, 200, { "X-Robots-Tag": "noindex" });
   }

@@ -149,12 +149,9 @@ td .row button{padding:6px 10px;font-size:12px}
     <div class="card" style="display:grid;gap:10px">
       <strong>Solo watermark</strong>
       <button id="saveDir" type="button" disabled>Salva le foto con watermark</button>
-      <button id="shareLink" type="button" class="ghost" disabled>Crea un link da condividere</button>
       <button id="showSaved" type="button" class="ghost" hidden>📂 Dove sono le foto salvate</button>
       <span class="note" id="savedWhere"></span>
       <p class="note" id="saveNote">Scegli una cartella: dentro creo una sottocartella col nome del cliente e la data, così i lavori non si mischiano.</p>
-      <p class="note">Il link: le foto col watermark vanno online, mandi il link (WhatsApp Web, Instagram…) e chi lo apre le vede e le salva dal telefono, anche tutte insieme. Resta online 30 giorni.</p>
-      <div id="shareOut" hidden style="display:grid;gap:6px"></div>
     </div>
   </div>
 
@@ -168,7 +165,7 @@ td .row button{padding:6px 10px;font-size:12px}
     <div class="card" style="display:grid;gap:10px">
       <strong>Pubblica una gallery</strong>
       <div class="set">
-        <label class="full">Tipo<select id="g_kind"><option value="private">Cliente privato (sessione privata)</option><option value="open">Open session: i surfisti scelgono e comprano le loro foto</option><option value="pick">Una persona sceglie e compra le sue foto (es. da una open session)</option></select></label>
+        <label class="full">Tipo<select id="g_kind"><option value="private">Cliente privato (sessione privata)</option><option value="open">Open session: i surfisti scelgono e comprano le loro foto</option><option value="pick">Link per una persona: sceglie e compra le sue foto e video</option></select></label>
         <label><span id="l_client">Nome cliente</span><input id="g_client" placeholder="Anna & Marco"></label>
         <label><span id="l_title">Titolo</span><input id="g_title" placeholder="Supertubos · 27 Nov"></label>
         <label>Giorni online<input id="g_days" type="number" min="1" max="365" value="90"></label>
@@ -457,7 +454,7 @@ function counts() {
   $("#selinfo").textContent = off ? `${c.length} di ${items.length} selezionate: si pubblicano solo quelle con la spunta.` : `Tutte selezionate. Togli la spunta a quelle da non pubblicare.`;
   $("#selDrop").hidden = !off;
   const fd = srcFolder(); $("#srcdir").textContent = items.length ? (fd ? `Dalla cartella "${fd}" del tuo computer` : "Scelte una per una dal tuo computer") : ""; 
-  $("#saveDir").disabled = $("#shareLink").disabled = !p; $("#publish").disabled = !c.length || BUSY;
+  $("#saveDir").disabled = !p; $("#publish").disabled = !c.length || BUSY;
 }
 function refreshList() {
   $("#clear").hidden = $("#selbar").hidden = !items.length;
@@ -622,35 +619,6 @@ async function saveWatermarked(photos, client, btn) {
   btn.textContent = `Fatto ✓ (${photos.length})`; setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2500);
 }
 
-// Link da condividere: le foto col watermark vanno online in una gallery "da condividere" (già sbloccata, niente saldo)
-$("#shareLink").onclick = async () => {
-  const photos = chosen().filter(i => i.kind === "p"); if (!photos.length) return;
-  const client = $("#g_client").value.trim() || (prompt("Per chi è il link? (nome, compare solo a te in Studio)") || "").trim(); if (!client) return;
-  const btn = $("#shareLink"), label = btn.textContent, out = $("#shareOut"); btn.disabled = true; out.hidden = true;
-  const guard = e => { e.preventDefault(); e.returnValue = ""; }; addEventListener("beforeunload", guard);
-  try {
-    await wmReady(); const W = { ...S };
-    const { id } = await api("galleries/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client, title: $("#g_title").value.trim(), days: 30, kind: "share" }) });
-    const files = [], blobs = [];
-    for (let i = 0; i < photos.length; i++) {
-      btn.textContent = `Carico ${i + 1}/${photos.length}…`;
-      const it = photos[i], b = await bitmap(it.file), [w, h] = fit(b.width, b.height, W.w, W.h), c = watermark(canvasOf(b, w, h), W);
-      const name = base(it.name) + ".jpg", blob = await jpg(c, W.q / 100), [tw, th] = fit(w, h, 360, 360);
-      await upload(id, "thumb", name, await jpg(canvasOf(c, tw, th), .72));
-      await upload(id, "web", name, blob); await upload(id, "orig", name, blob);
-      files.push({ n: name, t: "p", w, h, s: blob.size, z: 0 }); blobs.push(new File([blob], name, { type: "image/jpeg" })); b.close();
-    }
-    btn.textContent = "Ultimo passo…";
-    const zsize = await uploadZip(id, blobs.map(f => ({ name: f.name, input: f })), () => {});
-    await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ files, zip_size: zsize, ready: 1, paid: 1 }) });
-    const url = galleryURL(id), txt = `Hi ${client}! Here are your photos 🌊\n${url}\nTag @verdemare.photo if you post them!`;
-    out.hidden = false;
-    out.innerHTML = `<strong>Link per ${esc(client)} (${files.length} foto)</strong><input readonly value="${esc(url)}"><div class="row"><button type="button" data-c>Copia link</button><a href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><button type="button" class="ghost">Invia su WhatsApp</button></a><a href="${esc(url)}" target="_blank" rel="noopener"><button type="button" class="ghost">Apri</button></a></div><span class="note">Lo trovi anche nella scheda Gallery.</span>`;
-    out.querySelector("[data-c]").onclick = e => { navigator.clipboard.writeText(url); e.target.textContent = "Copiato ✓"; };
-  } catch (e) { alert("Link non creato: " + e.message); }
-  removeEventListener("beforeunload", guard); btn.textContent = label; btn.disabled = !chosen().length;
-};
-
 // Dove sono finite le foto con watermark. Il browser non può aprire Esplora file:
 // con Chrome/Edge si apre la finestra "Apri file" già dentro quella cartella (da lì si possono anche cancellare);
 // con Brave/Firefox sono JPG singoli nella cartella Download.
@@ -805,8 +773,9 @@ $("#publish").onclick = async () => {
   const isOpen = kindOpen(), pick = $("#g_kind").value === "pick";
   const client = $("#g_client").value.trim(); if (!client) { $("#g_client").focus(); return alert(isOpen && !pick ? "Scrivi lo spot." : "Scrivi il nome del cliente."); }
   const sel = chosen(); if (!sel.length) return;
-  const list = isOpen ? sel.filter(i => i.kind === "p") : sel;   // open session: solo foto
-  if (isOpen && list.length < sel.length && !confirm(`${pick ? "Quando sceglie il cliente si caricano" : "Le open session sono"} solo foto: ${sel.length - list.length} video verranno saltati. Continuo?`)) return;
+  const list = sel;   // anche i video: nelle open session e "sceglie lui" si comprano coi loro prezzi
+  // "sceglie lui": si caricano subito anche le versioni pulite (bloccate finché non paga), così lo sblocco è immediato
+  const lite = isOpen && !pick;
   const due = !isOpen && $("#g_paid").value !== "1" ? Math.max(0, +$("#g_due").value || 0) : 0;
   if (!isOpen && $("#g_paid").value !== "1" && !due && !confirm("Non hai scritto il saldo da pagare: il cliente vedrà solo \"scrivimi per pagare\", senza importo. Continuo?")) { $("#g_due").focus(); return; }
   const vids = list.filter(i => i.kind === "v");
@@ -841,7 +810,7 @@ $("#publish").onclick = async () => {
     refreshList(); return " Ho rimesso foto e dati qui sopra per riprovare.";
   };
   const zipItems = isOpen ? [] : sel.filter(i => i.kind === "p" || zipVideos);   // open session: niente zip (ognuno compra le sue)
-  const totalBytes = isOpen ? list.length : list.reduce((a, i) => a + i.file.size, 0) * 1.1 + zipItems.reduce((a, i) => a + i.file.size, 0);
+  const totalBytes = lite ? list.length : list.reduce((a, i) => a + i.file.size, 0) * 1.1 + zipItems.reduce((a, i) => a + i.file.size, 0);
   let sent = 0; const bar = () => $("#pbar").style.width = Math.min(100, sent / totalBytes * 100).toFixed(1) + "%";
   addEventListener("beforeunload", warn);
   try {
@@ -853,8 +822,8 @@ $("#publish").onclick = async () => {
     const worker = async () => {
       while (next < list.length) {
         const i = next++, it = list[i];
-        const r = await processItem(id, it, W, isOpen);
-        sent += isOpen ? 1 : it.file.size * 1.1; bar();
+        const r = await processItem(id, it, W, lite);
+        sent += lite ? 1 : it.file.size * 1.1; bar();
         files[i] = r.meta;
         stat(`Caricati ${++done}/${list.length}`);
         if (r.ph) log(`${it.name}: video non leggibile in questo browser, al posto dell'anteprima c'è un'icona.`);
@@ -869,8 +838,8 @@ $("#publish").onclick = async () => {
       zsize = await uploadZip(id, zipItems.map(localEntry), b => { sent = before + b; bar(); stat(`Zip degli originali: ${(b / 1e6).toFixed(0)} MB`); });
     }
     await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ files, zip_size: zsize, ready: 1, paid }) });
-    if (isOpen && dir) { try { await idbSet(id, { dir, at: Date.now() }); } catch {} }
-    sent = totalBytes; bar(); stat("Pubblicata ✓" + (isOpen ? (dir ? " · cartella ricordata: per sbloccare gli ordini non dovrai cercare niente" : " · per sbloccare gli ordini ti chiederò la cartella della giornata") + ". Per 7 giorni non rinominare e non cancellare queste foto dal computer." : ""));
+    if (lite && dir) { try { await idbSet(id, { dir, at: Date.now() }); } catch {} }
+    sent = totalBytes; bar(); stat("Pubblicata ✓" + (lite ? (dir ? " · cartella ricordata: per sbloccare gli ordini non dovrai cercare niente" : " · per sbloccare gli ordini ti chiederò la cartella della giornata") + ". Per 7 giorni non rinominare e non cancellare queste foto dal computer." : ""));
     showLink(id, client, isOpen && !pick ? title : null, pick);
     $("#pwho").textContent = `Pubblicata: ${client}${title ? " · " + title : ""} ✓`;
     { const ph = sel.filter(i => i.kind === "p"); if (ph.length) { const b = $("#pwm"); b.hidden = false; b.onclick = () => saveWatermarked(ph, client, b); } }
@@ -966,13 +935,13 @@ async function editPhotos(tr, g) {
   let G; try { G = await api(`galleries/${g.id}`); } catch (e) { cell.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
   const files = G.files.map(f => ({ ...f, keep: true })), added = [];
   // open session e "sceglie lui" nuove: online solo le anteprime (le versioni pulite si caricano allo sblocco). Ex gallery privata (pick 2) e privata: tutto.
-  const isOpen = G.kind === "open" && G.pick !== 2, hasZip = G.kind !== "open", noVid = G.kind === "open";
+  const isOpen = G.kind === "open" && G.pick !== 2, hasZip = G.kind !== "open", noVid = false;   // i video si vendono anche nelle open session (prezzi in site.yaml)
   const photoBytes = files.filter(f => f.t === "p").reduce((a, f) => a + (f.s || 0), 0);
   const vidsInZip = files.some(f => f.t === "v") && (G.zip_size || 0) > photoBytes * 1.02 + 1e6;   // lo zip era stato fatto con i video?
   const th = n => `/api/g/${g.id}/f/tw/${encodeURIComponent(base(n) + ".jpg")}`;
   cell.innerHTML = `<div style="display:grid;gap:10px">
     <div class="row" style="justify-content:space-between;align-items:center"><strong>Foto e video di ${esc(g.client)}</strong><span class="note" data-c></span></div>
-    <p class="note" style="margin:0">Togli la spunta ai file da togliere, aggiungi quelli nuovi, poi salva. Il link resta lo stesso${hasZip ? "; lo zip degli originali si rifà da solo" : ""}.${noVid ? " In questo tipo di gallery i video non si vendono: si aggiungono solo foto." : ""}</p>
+    <p class="note" style="margin:0">Togli la spunta ai file da togliere, aggiungi quelli nuovi, poi salva. Il link resta lo stesso${hasZip ? "; lo zip degli originali si rifà da solo" : ""}.</p>
     <div class="strip" data-s style="max-height:420px"></div>
     <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
       <button type="button" class="ghost" data-add>＋ Aggiungi ${noVid ? "foto" : "foto o video"}</button><input type="file" data-in multiple accept="${noVid ? "image/jpeg,image/png,image/webp" : "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,.m4v"}" hidden>
@@ -1075,7 +1044,7 @@ async function loadOpen() {
     const nw = list.filter(o => o.status === "new").length; $("#newop").textContent = nw ? `(${nw})` : "";
     if (!list.length) { box.innerHTML = `<p class="note">Nessun ordine per ora. Pubblica una open session dalla scheda Studio (Tipo: Open session).</p>`; return; }
     box.innerHTML = `<table><thead><tr><th>Ordine</th><th>Foto scelte</th><th>Chi</th><th>Stato</th></tr></thead><tbody>${list.map(o => `
-      <tr data-id="${esc(o.id)}"><td><strong>${esc(o.id)}</strong><br><span class="note">${d(o.created)} · ${esc(o.gclient || "gallery eliminata")} ${esc(o.gtitle || "")}</span><br><strong>${o.photos.length} foto · ${o.total}€</strong><br><button type="button" class="ghost" data-price style="margin-top:4px;font-size:12px;padding:4px 8px">Cambia prezzo</button>${o.removed && o.removed.length && o.status !== "paid" ? `<br><button type="button" class="ghost" data-restore style="margin-top:4px;font-size:12px;padding:4px 8px">↩ Rimetti ${o.removed.length === 1 ? "la foto tolta" : `le ${o.removed.length} foto tolte`}</button>` : ""}</td>
+      <tr data-id="${esc(o.id)}"><td><strong>${esc(o.id)}</strong><br><span class="note">${d(o.created)} · ${esc(o.gclient || "gallery eliminata")} ${esc(o.gtitle || "")}</span><br><strong>${(v => [o.photos.length - v && `${o.photos.length - v} foto`, v && `${v} video`].filter(Boolean).join(" + "))(o.photos.filter(n => VID.test(n)).length)} · ${o.total}€</strong><br><button type="button" class="ghost" data-price style="margin-top:4px;font-size:12px;padding:4px 8px">Cambia prezzo</button>${o.removed && o.removed.length && o.status !== "paid" ? `<br><button type="button" class="ghost" data-restore style="margin-top:4px;font-size:12px;padding:4px 8px">↩ Rimetti ${o.removed.length === 1 ? "la foto tolta" : `le ${o.removed.length} foto tolte`}</button>` : ""}</td>
       <td><div class="ophotos">${o.photos.map(n => `<span><img loading="lazy" src="/api/g/${esc(o.gallery)}/f/tw/${encodeURIComponent(n.replace(/\.[^.]+$/, "") + ".jpg")}" alt="${esc(n)}" title="${esc(n)}" onerror="this.outerHTML='<span class=note style=display:block;width:56px;font-size:10px;word-break:break-all>'+this.alt+'</span>'">${o.status === "new" ? `<button type="button" data-rm="${esc(n)}" title="Togli questa foto">✕</button>` : ""}</span>`).join("")}</div></td>
       <td>${esc(o.name)}<br><span class="note">${esc(o.contact)}</span>${o.note ? `<br><em>${esc(o.note)}</em>` : ""}</td>
       <td>${o.status === "new" && o.verified ? `<span class="pill y">✓ Pagamento verificato: carica le foto</span><br>` : o.status === "new" && o.claimed ? `<span class="pill claim">💶 Dice di aver pagato${o.claimed_how ? " (" + esc(o.claimed_how) + ")" : ""}</span><br>` : ""}${o.status === "new" ? `<button type="button" data-up>📤 Carica le foto e sblocca</button><br><button type="button" class="ghost" data-st="cancelled" style="margin-top:6px">Annulla</button>`
@@ -1132,8 +1101,7 @@ async function loadOpen() {
         for (const [n, f] of found) {
           if (!f) continue;
           msg.textContent = `Carico ${++k}/${found.length - missing.length}…`;
-          const bm = await bitmap(f), [ww, wh] = fit(bm.width, bm.height, 2560, 2560);
-          await upload(o.gallery, "web", n, await jpg(canvasOf(bm, ww, wh), .9)); bm.close();
+          if (!VID.test(n)) { const bm = await bitmap(f), [ww, wh] = fit(bm.width, bm.height, 2560, 2560); await upload(o.gallery, "web", n, await jpg(canvasOf(bm, ww, wh), .9)); bm.close(); }   // i video: solo l'originale
           await upload(o.gallery, "orig", n, f);
         }
         if (o.status !== "paid") await api("open-orders/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: o.id, status: "paid" }) });

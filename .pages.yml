@@ -53,6 +53,14 @@ content:
             fields:
               - { name: photos, label: Numero di foto, type: number }
               - { name: price, label: Prezzo €, type: number }
+          - name: video_tiers
+            label: "Prezzi dei video (video 0 = tutti i tuoi video)"
+            type: object
+            list: true
+            fields:
+              - { name: videos, label: Numero di video, type: number }
+              - { name: price, label: Prezzo €, type: number }
+          - { name: bundle, label: "Tutto: foto + video € (il massimo per chi prende tutto)", type: number }
       - name: payments
         label: Metodi di pagamento
         type: object

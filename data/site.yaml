@@ -45,6 +45,10 @@ open:          # OPEN SESSION: vendita delle foto della giornata. Link solo tuo 
     - { photos: 1, price: 10 }
     - { photos: 4, price: 20 }
     - { photos: 0, price: 30 }
+  video_tiers:    # prezzi dei video: videos 0 = tutti i tuoi video
+    - { videos: 1, price: 10 }
+    - { videos: 0, price: 20 }
+  bundle: 40      # "Tutto: foto + video": il massimo che paga chi prende foto e video
 payments:       # come pagare. url vuoto = solo il nome. PayPal e Wise si aprono con l'importo già scritto
   - { name: PayPal, url: "https://www.paypal.me/FlavioVerde89" }
   - { name: Revolut, url: "https://revolut.me/verdemare" }

@@ -1,6 +1,6 @@
 import { getGallery, getOrder, siteData, json, needBindings, newId } from "../../../../lib/gallery.js";
 import { ensureSchema } from "../../../../lib/access.js";
-import { openPrice } from "../../../../lib/openprice.js";
+import { openTotal } from "../../../../lib/openprice.js";
 
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
 
@@ -13,14 +13,16 @@ export async function onRequestPost({ env, params, request }) {
   if (text.length > 60000) return json({ error: "Too large." }, 413);
   let b; try { b = JSON.parse(text); } catch { return json({ error: "Invalid request." }, 400); }
   if (b.website) return json({ ok: true, id: "x", k: "x" }); // trappola per i bot
-  const names = new Set(g.files.filter(f => f.t !== "v").map(f => f.n));
+  const site = await siteData(env, request.url), op = site.open || {};
+  const sellVideos = (op.video_tiers || []).length > 0;   // i video si vendono solo se hanno un prezzo
+  const names = new Set(g.files.filter(f => f.t !== "v" || sellVideos).map(f => f.n)), vids = new Set(g.files.filter(f => f.t === "v").map(f => f.n));
   const photos = [...new Set((Array.isArray(b.photos) ? b.photos : []).map(String))];
   if (!photos.length) return json({ error: "Pick at least one photo." }, 400);
   if (photos.some(n => !names.has(n))) return json({ error: "Some photos are not in this gallery." }, 400);
   const name = clip(b.name, 120) || (g.pick ? g.client : ""), contact = clip(b.contact, 160) || (g.pick ? "—" : ""), note = clip(b.note, 400);   // "sceglie lui": nome e contatto li hai già
   if (!name || !contact) return json({ error: "Please add your name and your Instagram or WhatsApp." }, 400);
-  const site = await siteData(env, request.url);
-  const total = openPrice(photos.length, (site.open && site.open.tiers) || [], (site.open && site.open.extra) || 0);
+  const nv = photos.filter(n => vids.has(n)).length;
+  const total = openTotal(photos.length - nv, nv, op);
   if (!isFinite(total)) return json({ error: "Prices not set." }, 500);
   const id = newId(8), k = newId(24);
   await ensureSchema(env.DB);
@@ -33,5 +35,5 @@ export async function onRequestPost({ env, params, request }) {
     const old = await getOrder(env, params.id, String(b.replace.o || ""), String(b.replace.k || ""));
     if (old && old.status === "new") await env.DB.prepare("UPDATE open_orders SET status = 'cancelled', note = ? WHERE id = ?").bind(clip(`${old.note ? old.note + " · " : ""}replaced by ${id}`, 400), old.id).run();
   }
-  return json({ ok: true, id, k, total, count: photos.length });
+  return json({ ok: true, id, k, total, count: photos.length, videos: nv });
 }

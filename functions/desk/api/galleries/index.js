@@ -16,7 +16,7 @@ export async function onRequestPost({ env, request }) {
   let b; try { b = await request.json(); } catch { return json({ error: "JSON non valido." }, 400); }
   const client = String(b.client || "").trim().slice(0, 120), title = String(b.title || "").trim().slice(0, 160);
   if (!client) return json({ error: "Manca il nome del cliente." }, 400);
-  const pick = b.kind === "pick" ? 1 : 0;   // una persona sceglie e compra le sue foto: tecnicamente una open session, ma non in "Find your photos"
+  const pick = b.kind === "pick" ? 2 : 0;   // 2 = le versioni pulite si caricano subito (bloccate finché non paga): sblocco immediato   // una persona sceglie e compra le sue foto: tecnicamente una open session, ma non in "Find your photos"
   const share = b.kind === "share" ? 1 : 0;   // link da condividere: foto già col watermark, si vedono e si salvano senza pagare
   const kind = b.kind === "open" || pick ? "open" : "private";
   const days = Math.max(1, Math.min(365, parseInt(b.days) || (kind === "open" ? 7 : 90)));
