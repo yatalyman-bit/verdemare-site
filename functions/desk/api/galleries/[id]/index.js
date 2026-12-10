@@ -21,6 +21,7 @@ export async function onRequestPatch({ env, params, request }) {
   if ("listed" in b) { sets.push("listed = ?"); vals.push(b.listed ? 1 : 0); }
   if ("ready" in b) { sets.push("ready = ?"); vals.push(b.ready ? 1 : 0); }
   if ("zip_size" in b) { sets.push("zip_size = ?"); vals.push(Math.max(0, parseInt(b.zip_size) || 0)); }
+  if ("cover" in b && g.files.some(f => f.n === b.cover)) { sets.push("cover = ?"); vals.push(String(b.cover)); }   // copertina per l'anteprima del link
   if ("client" in b) { sets.push("client = ?"); vals.push(String(b.client).slice(0, 120)); }
   if ("title" in b) { sets.push("title = ?"); vals.push(String(b.title).slice(0, 160)); }
   if ("expires" in b) {   // nuova scadenza scelta a mano (data AAAA-MM-GG): si può anche accorciare

@@ -38,6 +38,7 @@ input[type=color]{padding:2px;height:36px}input[type=range]{padding:0}
 .drop.over{border-color:var(--o);background:#fff6ef}
 .set{display:grid;grid-template-columns:1fr 1fr;gap:8px}.set .full{grid-column:1/-1}
 .set select{width:100%}
+.covbtn{position:absolute;top:4px;right:4px;font-size:12px;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;border:0;cursor:pointer;z-index:2}.covbtn.on{background:var(--o)}
 .lnk{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
 .adv{margin-top:12px;border-top:1px solid #e3e8e6;padding-top:8px}.adv>summary{cursor:pointer;font-weight:600;color:var(--o)}
 .grp{margin:12px 0 0;font-weight:700;font-size:13px;border-bottom:1px solid #e3e8e6;padding-bottom:4px}
@@ -939,6 +940,7 @@ async function editPhotos(tr, g) {
   const cell = row.firstElementChild;
   let G; try { G = await api(`galleries/${g.id}`); } catch (e) { cell.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
   const files = G.files.map(f => ({ ...f, keep: true })), added = [];
+  let cover = G.cover || (G.files.find(f => f.t !== "v") || G.files[0] || {}).n;
   // open session e "sceglie lui" nuove: online solo le anteprime (le versioni pulite si caricano allo sblocco). Ex gallery privata (pick 2) e privata: tutto.
   const isOpen = G.kind === "open" && G.pick !== 2, hasZip = G.kind !== "open", noVid = false;   // i video si vendono anche nelle open session (prezzi in site.yaml)
   const photoBytes = files.filter(f => f.t === "p").reduce((a, f) => a + (f.s || 0), 0);
@@ -946,7 +948,7 @@ async function editPhotos(tr, g) {
   const th = n => `/api/g/${g.id}/f/tw/${encodeURIComponent(base(n) + ".jpg")}`;
   cell.innerHTML = `<div style="display:grid;gap:10px">
     <div class="row" style="justify-content:space-between;align-items:center"><strong>Foto e video di ${esc(g.client)}</strong><span class="note" data-c></span></div>
-    <p class="note" style="margin:0">Togli la spunta ai file da togliere, aggiungi quelli nuovi, poi salva. Il link resta lo stesso${hasZip ? "; lo zip degli originali si rifà da solo" : ""}.</p>
+    <p class="note" style="margin:0">☆ = scegli la copertina (la foto che si vede quando mandi il link su WhatsApp). Togli la spunta ai file da togliere, aggiungi quelli nuovi, poi salva. Il link resta lo stesso${hasZip ? "; lo zip degli originali si rifà da solo" : ""}.</p>
     <div class="strip" data-s style="max-height:420px"></div>
     <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
       <button type="button" class="ghost" data-add>＋ Aggiungi ${noVid ? "foto" : "foto o video"}</button><input type="file" data-in multiple accept="${noVid ? "image/jpeg,image/png,image/webp" : "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,.m4v"}" hidden>
@@ -969,7 +971,14 @@ async function editPhotos(tr, g) {
       const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = f.on; cb.title = f.isNew ? "Togli questa foto nuova" : "Tieni questa foto";
       cb.onchange = () => { f.set(cb.checked); if (!f.isNew) { d.classList.toggle("off", !cb.checked); count(); } };
       const nm = document.createElement("span"); nm.textContent = (f.isNew ? "NUOVA · " : "") + f.name;
-      d.append(im, cb, nm); st.appendChild(d);
+      d.append(im, cb, nm);
+      if (!f.isNew) {   // copertina: la foto che si vede nell'anteprima del link (WhatsApp…)
+        const cv = document.createElement("button"); cv.type = "button"; cv.className = "covbtn" + (cover === f.name ? " on" : ""); cv.textContent = cover === f.name ? "★ Copertina" : "☆";
+        cv.title = "Usa come copertina: è la foto che si vede quando mandi il link su WhatsApp";
+        cv.onclick = async e => { e.stopPropagation(); try { await api(`galleries/${g.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ cover: f.name }) }); cover = f.name; draw(); } catch (er) { alert(er.message); } };
+        d.appendChild(cv);
+      }
+      st.appendChild(d);
     }
     count();
   };
