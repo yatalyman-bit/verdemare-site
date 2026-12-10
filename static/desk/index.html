@@ -196,8 +196,8 @@ td .row button{padding:6px 10px;font-size:12px}
 
 <!-- ============ OPEN SESSION ============ -->
 <section id="t-open">
-  <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Open session: ordini</h2><button class="ghost" id="oprefresh" type="button">Aggiorna</button></div>
-  <p class="note" style="margin-bottom:10px">Online ci sono solo anteprime con watermark. Il surfista sceglie le foto e manda l'ordine. 1) Controlla che le foto siano sue (✕ toglie una foto e ricalcola il prezzo). 2) Quando ti paga → <b>📤 Carica le foto e sblocca</b>: scegli dal computer le sue foto (o tutta la cartella della giornata, prende solo quelle giuste) e si sbloccano sul suo link. Le gallery delle open session restano online 7 giorni; le foto pagate restano scaricabili per 30 giorni.</p>
+  <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Open session: ordini</h2><div class="row"><button class="ghost" id="ntfytest" type="button" title="Controlla che le notifiche arrivino sul telefono">🔔 Prova notifica</button><button class="ghost" id="oprefresh" type="button">Aggiorna</button></div></div>
+  <p class="note" style="margin-bottom:10px">Online ci sono solo anteprime con watermark. Il surfista sceglie le foto e manda l'ordine. 1) Controlla che le foto siano sue (✕ toglie una foto e ricalcola il prezzo). 2) Quando ti paga → <b>📤 Carica le foto e sblocca</b>: scegli dal computer le sue foto (o tutta la cartella della giornata, prende solo quelle giuste) e si sbloccano sul suo link. Le gallery delle open session restano online 7 giorni; le foto pagate restano scaricabili per 14 giorni. Per le gallery "sceglie lui" basta <b>✓ Pagato</b> (o "🔓 Segna pagata e sblocca" nella scheda Gallery): le versioni pulite sono già online.</p>
   <div id="oplist"><p class="note">Caricamento…</p></div>
 </section>
 
@@ -892,7 +892,9 @@ async function loadGalleries() {
     const iso = s => s ? new Date(s).toISOString().slice(0, 10) : "";
     box.innerHTML = `<table><thead><tr><th>Cliente</th><th>Stato</th><th>File</th><th>Scade</th><th></th></tr></thead><tbody>${list.map(g => `
       <tr data-id="${g.id}"><td>${g.ready && !g.pruned && !g.share ? `<button data-a="photos" class="lnk" title="Vedi e modifica foto e video (vista tua, non del cliente)"><strong>${esc(g.client)}</strong></button>` : `<strong>${esc(g.client)}</strong>`}<br><span class="note">${esc(g.title)} · ${d(g.created)}</span><br><button data-a="edit" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica nome e titolo</button>${g.ready && !g.pruned && !g.share ? ` <button data-a="photos" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Foto e video</button>` : ""}${g.kind !== "open" && g.ready && !g.paid ? ` <button data-a="pick" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Fai scegliere le foto al cliente</button>` : ""}${g.kind === "open" && !g.pick ? `<br><label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-listed ${g.listed ? "checked" : ""}> In "Find your photos"</label>` : ""}</td>
-      <td>${g.claimed && !g.paid ? `<span class="pill claim">💶 Dice di aver pagato${g.claimed_how ? " (" + esc(g.claimed_how) + ")" : ""}</span><br>` : ""}${!g.ready ? '<span class="pill w">Incompleta</span>' : g.kind === "open" ? `<span class="pill w">${g.pick ? "Sceglie lui" : "Open session"}</span><br><span class="note">${g.orders} ordini${g.pruned ? " · solo foto pagate" : ""}</span>` : g.share ? '<span class="pill y">Da condividere</span>' : g.paid ? '<span class="pill y">Pagata</span>' : `<span class="pill n">Da pagare</span><br><button data-a="due" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cambia il saldo">${g.due ? "Saldo " + eur2(g.due / 100) : "Metti il saldo"}</button>`}</td>
+      <td>${g.claimed && !g.paid ? `<span class="pill claim">💶 Dice di aver pagato${g.claimed_how ? " (" + esc(g.claimed_how) + ")" : ""}</span><br>` : ""}${!g.ready ? '<span class="pill w">Incompleta</span>' : g.kind === "open" && g.pick ? (g.oclaim != null ? `<span class="pill claim">💶 Dice di aver pagato${g.oclaim.slice(0, -1) ? " (" + esc(g.oclaim.slice(0, -1)) + ")" : ""}</span>` : g.opaid ? '<span class="pill y">Pagata ✓</span>' : g.onew ? '<span class="pill n">Ha scelto, da pagare</span>' : '<span class="pill w">Sceglie lui: non ha ancora scelto</span>')
+        + (g.opaid ? "" : `<br><button data-a="unlock" style="margin-top:6px">🔓 Segna pagata e sblocca</button>`)
+      : g.kind === "open" ? `<span class="pill w">Open session</span><br><span class="note">${g.orders} ordini${g.pruned ? " · solo foto pagate" : ""}</span>` : g.share ? '<span class="pill y">Da condividere</span>' : g.paid ? '<span class="pill y">Pagata</span>' : `<span class="pill n">Da pagare</span><br><button data-a="due" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cambia il saldo">${g.due ? "Saldo " + eur2(g.due / 100) : "Metti il saldo"}</button>`}</td>
       <td>${g.count} file${use && use.by[g.id] ? `<br><strong>${mb(use.by[g.id])}</strong>` : ""}</td><td><input type="date" data-exp value="${iso(g.expires)}" min="${iso(new Date().toISOString())}" style="max-width:150px" aria-label="Scadenza"><br><span class="note">cambia la data per allungare o accorciare</span></td>
       <td><div class="row">
         ${g.kind === "open" || g.share ? "" : `<button data-a="paid" ${g.paid ? 'class="ghost"' : ""}>${g.paid ? "Segna non pagata" : "Segna pagata"}</button>`}
@@ -905,6 +907,22 @@ async function loadGalleries() {
       const a = b.dataset.a;
       if (a === "copy") { await navigator.clipboard.writeText(galleryURL(id)); b.textContent = "Copiato ✓"; return; }
       if (a === "photos") { editPhotos(tr, g); return; }
+      if (a === "unlock") {   // "sceglie lui": sblocca da qui, senza cercare l'ordine
+        let orders = []; try { orders = (await api("open-orders/")).filter(o => o.gallery === id && o.status === "new"); } catch (e) { return alert(e.message); }
+        const o = orders.find(o => o.claimed) || orders[0];
+        try {
+          if (o) {
+            const v = o.photos.filter(n => VID.test(n)).length, w = [o.photos.length - v && `${o.photos.length - v} foto`, v && `${v} video`].filter(Boolean).join(" + ");
+            if (!confirm(`Sblocco l'ordine di ${o.name}: ${w} · ${o.total}€${o.claimed ? ` (dice di aver pagato${o.claimed_how ? " con " + o.claimed_how : ""})` : ""}?\nLe vede subito al suo link, senza watermark.`)) return;
+            await api("open-orders/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: o.id, status: "paid" }) });
+          } else {
+            const t = prompt(`${g.client} non ha ancora mandato un ordine. Sblocco tutte le foto e i video: quanto ha pagato? (€)`, "40"); if (t === null) return;
+            await api("open-orders/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ gallery: id, total: +t || 0 }) });
+          }
+          alert(g.pick === 2 ? `Sbloccate ✓ ${g.client} le vede già al suo link, in alta qualità.` : `Segnata pagata. Questa gallery è di prima: per sbloccarle vai in Open e premi "Carica e sblocca" (dal computer, con la cartella delle foto).`);
+        } catch (e) { alert(e.message); }
+        loadGalleries(); return;
+      }
       if (a === "pick") {
         if (!confirm(`Trasformo la gallery di ${g.client} in "sceglie lui": niente saldo fisso, ${g.client} sceglie quali foto comprare (una, alcune o tutte) con i prezzi delle open session e ti manda l'ordine. Lo sblocchi dalla scheda degli ordini open session.\nIl link resta lo stesso. I video non si possono scegliere così: il cliente vede solo le foto.\n\nContinuo?`)) return;
         try { await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ pick: true }) }); } catch (e) { alert(e.message); } loadGalleries(); return;
@@ -931,6 +949,11 @@ async function loadGalleries() {
   } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
 }
 $("#grefresh").onclick = loadGalleries;
+$("#ntfytest").onclick = async () => {
+  try { const r = await api("notify-test", { method: "POST" });
+    alert(r.ok ? "Notifica di prova mandata ✓\nSe sul telefono non arriva entro un minuto: apri l'app ntfy e controlla di essere iscritto all'argomento giusto (lo stesso nome messo in NTFY_TOPIC su Cloudflare)." : "Le notifiche NON sono attive: su Cloudflare manca NTFY_TOPIC.\nCloudflare → Workers & Pages → verdemare-site → Settings → Variables and Secrets → aggiungi NTFY_TOPIC (un nome lungo e segreto, lo stesso a cui ti iscrivi nell'app ntfy), poi rifai il deploy.");
+  } catch (e) { alert(e.message); }
+};
 
 /* ---------- modifica le foto di una gallery già pubblicata (stesso link) ---------- */
 async function editPhotos(tr, g) {

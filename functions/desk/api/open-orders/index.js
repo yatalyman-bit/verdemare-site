@@ -1,4 +1,4 @@
-import { json, siteData } from "../../../../lib/gallery.js";
+import { json, siteData, needBindings, newId } from "../../../../lib/gallery.js";
 import { ensureSchema } from "../../../../lib/access.js";
 import { openTotal } from "../../../../lib/openprice.js";
 
@@ -12,6 +12,23 @@ export async function onRequestGet({ env }) {
 
 // PATCH {id, status?: new|paid|cancelled, remove?: [foto], restore?: true, total?: €, gift?: [file]} — togliere/rimettere foto ricalcola il prezzo.
 // gift: foto o video regalati, si aggiungono all'ordine senza cambiare il prezzo.
+// POST {gallery, total, photos?} — Flavio sblocca a mano (es. ha pagato senza mandare l'ordine): crea un ordine già pagato.
+// Senza photos: tutte le foto e i video della gallery. Poi si possono togliere o regalare foto come negli altri ordini.
+export async function onRequestPost({ env, request }) {
+  const miss = needBindings(env); if (miss) return miss;
+  await ensureSchema(env.DB);
+  const b = await request.json().catch(() => ({}));
+  const g = await env.DB.prepare("SELECT id, client, kind, pick, files FROM galleries WHERE id = ?").bind(String(b.gallery || "")).first();
+  if (!g || g.kind !== "open") return json({ error: "Gallery non trovata (serve una open session o una \"sceglie lui\")." }, 404);
+  const names = JSON.parse(g.files || "[]").map(f => f.n), photos = Array.isArray(b.photos) ? b.photos.map(String).filter(n => names.includes(n)) : names;
+  if (!photos.length) return json({ error: "Nessuna foto." }, 400);
+  const id = newId(8), now = new Date().toISOString(), total = Math.max(0, Math.round(+b.total || 0));
+  await env.DB.prepare("INSERT INTO open_orders (id, gallery, k, created, photos, total, name, contact, note, status, paid, verified) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(id, g.id, newId(24), now, JSON.stringify(photos), total, String(b.name || g.client).slice(0, 120), "—", "sbloccato da Studio", "paid", now, now).run();
+  if (g.pick) await env.DB.prepare("UPDATE open_orders SET status = 'cancelled', note = ? WHERE gallery = ? AND status = 'new' AND id != ?").bind(`replaced by ${id}`, g.id, id).run();
+  return json({ ok: true, id, clean: g.pick === 2 });
+}
+
 export async function onRequestPatch({ env, request }) {
   if (!env.DB) return json({ error: "Database non collegato." }, 503);
   let b; try { b = await request.json(); } catch { return json({ error: "JSON non valido." }, 400); }

@@ -7,8 +7,12 @@ export async function onRequestGet({ env, request }) {
   await ensureSchema(env.DB);
   const site = await siteData(env, request.url);
   await cleanup(env, (site.open && site.open.kept_days) || 30);
-  const { results } = await env.DB.prepare("SELECT g.id, g.client, g.title, g.created, g.expires, g.paid, g.due, g.claimed, g.claimed_how, g.listed, g.ready, g.zip_size, g.files, g.kind, g.pick, g.share, g.pruned, (SELECT COUNT(*) FROM open_orders o WHERE o.gallery = g.id) AS orders FROM galleries g ORDER BY g.created DESC").all();
-  return json((results || []).map(r => ({ ...r, files: undefined, count: JSON.parse(r.files || "[]").length, paid: !!r.paid, ready: !!r.ready, pruned: !!r.pruned, listed: !!r.listed, pick: !!r.pick, share: !!r.share })));
+  const { results } = await env.DB.prepare(`SELECT g.id, g.client, g.title, g.created, g.expires, g.paid, g.due, g.claimed, g.claimed_how, g.listed, g.ready, g.zip_size, g.files, g.kind, g.pick, g.share, g.pruned, (SELECT COUNT(*) FROM open_orders o WHERE o.gallery = g.id) AS orders,
+    (SELECT COUNT(*) FROM open_orders o WHERE o.gallery = g.id AND o.status = 'paid') AS opaid,
+    (SELECT COUNT(*) FROM open_orders o WHERE o.gallery = g.id AND o.status = 'new') AS onew,
+    (SELECT o.claimed_how || '|' FROM open_orders o WHERE o.gallery = g.id AND o.status = 'new' AND o.claimed IS NOT NULL ORDER BY o.created DESC LIMIT 1) AS oclaim
+    FROM galleries g ORDER BY g.created DESC`).all();
+  return json((results || []).map(r => ({ ...r, files: undefined, count: JSON.parse(r.files || "[]").length, paid: !!r.paid, ready: !!r.ready, pruned: !!r.pruned, listed: !!r.listed, pick: r.pick || 0, share: !!r.share })));
 }
 
 export async function onRequestPost({ env, request }) {
