@@ -439,7 +439,7 @@ function renderOpen() {
   let o = G.order;
   // "sceglie lui": un ordine non pagato (e non segnalato come pagato) non blocca niente. Si riparte sempre dalla scelta,
   // con le foto di quell'ordine già selezionate: se ci ripensa, cambia e va avanti.
-  if (G.pick && o && o.status === "new" && !o.claimed) {
+  if (G.pick && o && o.status === "new" && !o.claimed && !(o.gifts || []).length) {
     if (!renderOpen.pend) { renderOpen.pend = true; sel.clear(); o.photos.forEach(n => { if (MINE.has(n)) sel.set(n, {}); }); }
     o = null; VIEW = "mine";
   }
@@ -449,7 +449,7 @@ function renderOpen() {
   if (o && o.status === "paid") {
     G.paid = true; G.files = G.files.filter(f => o.photos.includes(f.n));
     const [pp, pv] = splitN(o.photos);
-    $("#app").innerHTML = head + `<div class="panel"><p><strong>Your ${what(pp, pv)} ${o.photos.length > 1 ? "are" : "is"} ready.</strong> Full quality, no watermark.${pv ? " Videos: open each one and tap Save." : ""} Available until ${fmtDate(new Date(new Date(o.paid || Date.now()).getTime() + (G.kept_days || 30) * 864e5))}.</p>
+    $("#app").innerHTML = head + `<div class="panel"><p><strong>Your ${what(pp, pv)} ${o.photos.length > 1 ? "are" : "is"} ready.</strong> Full quality, no watermark.${pv ? " Videos: open each one and tap Save." : ""}${(o.gifts || []).length ? ` 🎁 ${what(...splitN(o.gifts))} as a gift from me, enjoy!` : ""} Available until ${fmtDate(new Date(new Date(o.paid || Date.now()).getTime() + (G.kept_days || 30) * 864e5))}.</p>
       ${canShareFiles ? `<div class="row"><button class="btn" id="saveall">Save all to my phone</button></div><div id="savebox" class="row"></div>` : ""}
       <div class="row"><button class="btn ${canShareFiles ? "o" : ""}" id="zipdl">Download originals (.zip)</button></div>
       <p class="small">${canShareFiles ? "The phone version is high quality and ready for Instagram. The zip has the full-size originals, best on a computer." : "The zip has the full-size originals."}</p></div>`
@@ -464,7 +464,7 @@ function renderOpen() {
   // la scadenza si vede subito: dopo quella data le foto si cancellano
   let top = head + `<p class="expire">⏳ <strong>Online until ${fmtDate(G.expires)}.</strong> After that these photos are deleted. Need more time? <a href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! Could I have a few more days for my photos (" + G.client + ")?")}" target="_blank" rel="noopener">Ask me</a>.</p>`;
   if (o && o.status === "new") {
-    top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${what(...splitN(o.photos))} · ${eur(o.total)}</strong> — waiting for payment.</p><p class="small">The photos marked ✓ below are in your order.</p><p><strong>Pay now:</strong></p>${payChips(o.total, G.pick ? "Verdemare · " + G.client : "Order " + o.id)}
+    top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${what(...splitN(o.photos))} · ${eur(o.total)}</strong> — waiting for payment.</p>${(o.gifts || []).length ? `<p>🎁 <strong>${what(...splitN(o.gifts))} as a gift from me</strong>, already in your order.</p>` : ""}<p class="small">The photos marked ✓ below are in your order.</p><p><strong>Pay now:</strong></p>${payChips(o.total, G.pick ? "Verdemare · " + G.client : "Order " + o.id)}
       ${claimBox("order", { o: o.id, k: CRED && CRED.k }, "Thanks! I'm checking the payment: your photos unlock right here as soon as I see it." + (G.pick ? "" : " Keep this link."), o.claimed)}
       <div class="row" style="margin-top:10px"><button class="btn o" id="neworder">Change my order</button></div></div>`;
   } else if (VIEW === "mine") {

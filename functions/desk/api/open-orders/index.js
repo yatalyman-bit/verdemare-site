@@ -6,21 +6,27 @@ import { openTotal } from "../../../../lib/openprice.js";
 export async function onRequestGet({ env }) {
   if (!env.DB) return json({ error: "Database non collegato." }, 503);
   await ensureSchema(env.DB);
-  const { results } = await env.DB.prepare("SELECT o.id, o.gallery, o.created, o.photos, o.removed, o.total, o.name, o.contact, o.note, o.status, o.paid, o.claimed, o.claimed_how, o.verified, g.client AS gclient, g.title AS gtitle FROM open_orders o LEFT JOIN galleries g ON g.id = o.gallery ORDER BY o.created DESC LIMIT 500").all();
-  return json((results || []).map(r => ({ ...r, photos: JSON.parse(r.photos || "[]"), removed: JSON.parse(r.removed || "[]") })));
+  const { results } = await env.DB.prepare("SELECT o.id, o.gallery, o.created, o.photos, o.removed, o.total, o.name, o.contact, o.note, o.status, o.paid, o.claimed, o.claimed_how, o.verified, o.gifts, g.client AS gclient, g.title AS gtitle FROM open_orders o LEFT JOIN galleries g ON g.id = o.gallery ORDER BY o.created DESC LIMIT 500").all();
+  return json((results || []).map(r => ({ ...r, photos: JSON.parse(r.photos || "[]"), removed: JSON.parse(r.removed || "[]"), gifts: JSON.parse(r.gifts || "[]") })));
 }
 
-// PATCH {id, status?: new|paid|cancelled, remove?: [foto], restore?: true, total?: €} — togliere/rimettere foto ricalcola il prezzo.
+// PATCH {id, status?: new|paid|cancelled, remove?: [foto], restore?: true, total?: €, gift?: [file]} — togliere/rimettere foto ricalcola il prezzo.
+// gift: foto o video regalati, si aggiungono all'ordine senza cambiare il prezzo.
 export async function onRequestPatch({ env, request }) {
   if (!env.DB) return json({ error: "Database non collegato." }, 503);
   let b; try { b = await request.json(); } catch { return json({ error: "JSON non valido." }, 400); }
   const o = await env.DB.prepare("SELECT * FROM open_orders WHERE id = ?").bind(String(b.id || "")).first();
   if (!o) return json({ error: "Ordine non trovato." }, 404);
-  let photos = JSON.parse(o.photos || "[]"), removed = JSON.parse(o.removed || "[]"), total = o.total, status = o.status, paid = o.paid;
-  const reprice = async () => { const site = await siteData(env, request.url), nv = photos.filter(n => /\.(mp4|mov|m4v)$/i.test(n)).length; total = openTotal(photos.length - nv, nv, site.open || {}); };
+  let photos = JSON.parse(o.photos || "[]"), removed = JSON.parse(o.removed || "[]"), gifts = JSON.parse(o.gifts || "[]"), total = o.total, status = o.status, paid = o.paid;
+  const reprice = async () => { const site = await siteData(env, request.url), paidFor = photos.filter(n => !gifts.includes(n)), nv = paidFor.filter(n => /\.(mp4|mov|m4v)$/i.test(n)).length; total = openTotal(paidFor.length - nv, nv, site.open || {}); };
+  if (Array.isArray(b.gift) && b.gift.length) {
+    const g = await env.DB.prepare("SELECT files FROM galleries WHERE id = ?").bind(o.gallery).first();
+    const names = new Set(JSON.parse((g && g.files) || "[]").map(f => f.n)), add = b.gift.map(String).filter(n => names.has(n) && !photos.includes(n));
+    photos = [...photos, ...add]; gifts = [...new Set([...gifts, ...add])];
+  }
   if (Array.isArray(b.remove) && b.remove.length) {
     removed = [...new Set([...removed, ...photos.filter(n => b.remove.includes(n))])];
-    photos = photos.filter(n => !b.remove.includes(n));
+    photos = photos.filter(n => !b.remove.includes(n)); gifts = gifts.filter(n => photos.includes(n));
     await reprice();
   }
   if (b.restore) {   // rimette le foto tolte per sbaglio
@@ -36,6 +42,6 @@ export async function onRequestPatch({ env, request }) {
     if (!["new", "paid", "cancelled"].includes(b.status)) return json({ error: "Stato non valido." }, 400);
     status = b.status; paid = status === "paid" ? (paid || new Date().toISOString()) : null;
   }
-  await env.DB.prepare("UPDATE open_orders SET photos = ?, removed = ?, total = ?, status = ?, paid = ? WHERE id = ?").bind(JSON.stringify(photos), JSON.stringify(removed), total, status, paid, o.id).run();
-  return json({ ok: true, photos, removed, total, status });
+  await env.DB.prepare("UPDATE open_orders SET photos = ?, removed = ?, total = ?, status = ?, paid = ?, gifts = ? WHERE id = ?").bind(JSON.stringify(photos), JSON.stringify(removed), total, status, paid, JSON.stringify(gifts), o.id).run();
+  return json({ ok: true, photos, removed, total, status, gifts });
 }
