@@ -757,8 +757,8 @@ async function processItem(id, it, W, isOpen) {
 const localEntry = it => ({ name: it.name, input: it.file, lastModified: it.file.lastModified ? new Date(it.file.lastModified) : undefined });
 const kindOpen = () => ["open", "pick"].includes($("#g_kind").value);   // "pick" funziona come una open session, per una persona sola
 const galleryURL = id => `${location.origin}/g/${id}`;
-let OPEN_DAYS = 7, PRIV_DAYS = 30;
-fetch("/site.json").then(r => r.json()).then(j => { if (j.open && j.open.days) OPEN_DAYS = j.open.days; if (j.open && j.open.private_days) PRIV_DAYS = j.open.private_days; $("#g_days").value = kindOpen() ? OPEN_DAYS : PRIV_DAYS; }).catch(() => {});
+let OPEN_DAYS = 7, PRIV_DAYS = 30, PAID_DAYS = 14;
+fetch("/site.json").then(r => r.json()).then(j => { if (j.open && j.open.days) OPEN_DAYS = j.open.days; if (j.open && j.open.private_days) PRIV_DAYS = j.open.private_days; if (j.open && j.open.kept_days) PAID_DAYS = j.open.kept_days; $("#g_days").value = kindOpen() ? OPEN_DAYS : PRIV_DAYS; }).catch(() => {});
 const dueVis = () => { const open = kindOpen(); document.querySelectorAll(".due-only").forEach(e => e.hidden = open || $("#g_paid").value === "1"); };
 $("#g_paid").addEventListener("change", dueVis);
 $("#g_kind").onchange = () => {
@@ -919,7 +919,9 @@ async function loadGalleries() {
             const t = prompt(`${g.client} non ha ancora mandato un ordine. Sblocco tutte le foto e i video: quanto ha pagato? (€)`, "40"); if (t === null) return;
             await api("open-orders/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ gallery: id, total: +t || 0 }) });
           }
-          alert(g.pick === 2 ? `Sbloccate ✓ ${g.client} le vede già al suo link, in alta qualità.` : `Segnata pagata. Questa gallery è di prima: per sbloccarle vai in Open e premi "Carica e sblocca" (dal computer, con la cartella delle foto).`);
+          if (g.pick !== 2) alert(`Segnata pagata. Questa gallery è di prima: per sbloccarle vai in Open e premi "Carica e sblocca" (dal computer, con la cartella delle foto).`);
+          else if (confirm(`Sbloccate ✓ ${g.client} le vede già al suo link, in alta qualità.\n\nGli mando un messaggio su WhatsApp per dirglielo?`))   // il sito non manda messaggi da solo: lo prepari tu, già scritto
+            open("https://wa.me/?text=" + encodeURIComponent(`Hi ${g.client}! Payment received, thank you 🙏\nYour photos are unlocked, full quality and no watermark:\n${galleryURL(id)}\n\nSave them on your phone soon and keep a backup: the link stays online for ${PAID_DAYS} days. Enjoy! 🌊`), "_blank");
         } catch (e) { alert(e.message); }
         loadGalleries(); return;
       }
