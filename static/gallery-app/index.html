@@ -425,7 +425,13 @@ function renderOpen() {
   mode = "open";
   if (!renderOpen.loaded && G.pick) { G.files.forEach(f => { if (!isVid(f)) { MINE.add(f.n); sel.set(f.n, {}); } }); VIEW = "mine"; }   // gallery solo sua: niente "trova te stesso"
   if (!renderOpen.loaded) { renderOpen.loaded = true; try { JSON.parse(localStorage.getItem("vm-mine-" + id) || "[]").forEach(n => { if (G.files.some(f => f.n === n)) MINE.add(n); }); } catch {} }
-  const o = G.order;
+  let o = G.order;
+  // "sceglie lui": un ordine non pagato (e non segnalato come pagato) non blocca niente. Si riparte sempre dalla scelta,
+  // con le foto di quell'ordine già selezionate: se ci ripensa, cambia e va avanti.
+  if (G.pick && o && o.status === "new" && !o.claimed) {
+    if (!renderOpen.pend) { renderOpen.pend = true; sel.clear(); o.photos.forEach(n => { if (MINE.has(n)) sel.set(n, {}); }); }
+    o = null; VIEW = "mine";
+  }
   document.title = `${G.client} · Verdemare`;
   const head = `<h1>${esc(G.client)}</h1><p class="sub">${esc(G.title)}</p>`;
   const privateLine = `<p class="small" style="margin:26px 0 8px">Questions? <a href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! A question about " + G.client + " " + G.title + ":")}" target="_blank" rel="noopener">Message me on WhatsApp</a>, I always reply myself.</p><p class="small" style="margin:0 0 120px">Want the camera only on you? <a href="/">Private surf sessions →</a></p>`;
@@ -441,7 +447,7 @@ function renderOpen() {
   document.addEventListener("contextmenu", e => { if (e.target.tagName === "IMG" || e.target.tagName === "VIDEO") e.preventDefault(); });
   let top = head;
   if (o && o.status === "new") {
-    top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${o.photos.length} photo${o.photos.length > 1 ? "s" : ""} · ${eur(o.total)}</strong> — waiting for payment.</p><p class="small">The photos marked ✓ below are in your order.</p><p><strong>Pay now:</strong></p>${payChips(o.total, "Order " + o.id)}
+    top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${o.photos.length} photo${o.photos.length > 1 ? "s" : ""} · ${eur(o.total)}</strong> — waiting for payment.</p><p class="small">The photos marked ✓ below are in your order.</p><p><strong>Pay now:</strong></p>${payChips(o.total, G.pick ? "Verdemare · " + G.client : "Order " + o.id)}
       ${claimBox("order", { o: o.id, k: CRED && CRED.k }, "Thanks! I'm checking the payment: your photos unlock right here as soon as I see it." + (G.pick ? "" : " Keep this link."), o.claimed)}
       <div class="row" style="margin-top:10px"><button class="btn o" id="neworder">Change my order</button></div></div>`;
   } else if (VIEW === "mine") {
