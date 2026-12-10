@@ -149,9 +149,12 @@ td .row button{padding:6px 10px;font-size:12px}
     <div class="card" style="display:grid;gap:10px">
       <strong>Solo watermark</strong>
       <button id="saveDir" type="button" disabled>Salva le foto con watermark</button>
+      <button id="shareLink" type="button" class="ghost" disabled>Crea un link da condividere</button>
       <button id="showSaved" type="button" class="ghost" hidden>📂 Dove sono le foto salvate</button>
       <span class="note" id="savedWhere"></span>
-      <p class="note" id="saveNote">Scegli una cartella: le foto vengono salvate lì con lo stesso nome.</p>
+      <p class="note" id="saveNote">Scegli una cartella: dentro creo una sottocartella col nome del cliente e la data, così i lavori non si mischiano.</p>
+      <p class="note">Il link: le foto col watermark vanno online, mandi il link (WhatsApp Web, Instagram…) e chi lo apre le vede e le salva dal telefono, anche tutte insieme. Resta online 30 giorni.</p>
+      <div id="shareOut" hidden style="display:grid;gap:6px"></div>
     </div>
   </div>
 
@@ -454,7 +457,7 @@ function counts() {
   $("#selinfo").textContent = off ? `${c.length} di ${items.length} selezionate: si pubblicano solo quelle con la spunta.` : `Tutte selezionate. Togli la spunta a quelle da non pubblicare.`;
   $("#selDrop").hidden = !off;
   const fd = srcFolder(); $("#srcdir").textContent = items.length ? (fd ? `Dalla cartella "${fd}" del tuo computer` : "Scelte una per una dal tuo computer") : ""; 
-  $("#saveDir").disabled = !p; $("#publish").disabled = !c.length || BUSY;
+  $("#saveDir").disabled = $("#shareLink").disabled = !p; $("#publish").disabled = !c.length || BUSY;
 }
 function refreshList() {
   $("#clear").hidden = $("#selbar").hidden = !items.length;
@@ -581,21 +584,24 @@ const showClean = on => { const cv = $("#cv"); if (!pvCache.clean) return; const
 
 /* ---------- salva solo watermark (in cartella, o zip se il browser non lo permette) ---------- */
 const PHONE = matchMedia("(pointer:coarse)").matches;
-if (!window.showDirectoryPicker) $("#saveNote").textContent = PHONE ? "Sul telefono si apre la condivisione: le mandi dritte su WhatsApp, Instagram o in Foto." : "Le foto arrivano una per una, come normali JPG, nella cartella Download (niente zip). La prima volta il browser chiede se permettere più download: rispondi Consenti. (Con Chrome o Edge scegli tu la cartella.)";
+if (!window.showDirectoryPicker) $("#saveNote").textContent = PHONE ? "Sul telefono si apre la condivisione: le mandi dritte su WhatsApp, Instagram o in Foto." : "Questo browser non sa creare cartelle: le foto arrivano come JPG nella cartella Download, col nome del cliente davanti (es. Cedric - IMG_1.jpg). Su Brave puoi attivare le cartelle: brave://flags → \"File System Access API\" → Enabled. (Con Chrome o Edge funziona già.)";
 $("#saveDir").onclick = () => saveWatermarked(chosen().filter(i => i.kind === "p"), $("#g_client").value.trim(), $("#saveDir"));
 async function saveWatermarked(photos, client, btn) {
   if (!photos.length) return;
   await wmReady();
   const label = btn.textContent;
   let dir = null;
-  if (window.showDirectoryPicker) { try { dir = await showDirectoryPicker({ mode: "readwrite", id: "vd-wm" }); } catch { return; } }
+  const tag = (client || "foto").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 40) || "foto";
+  if (window.showDirectoryPicker) {
+    try { const parent = await showDirectoryPicker({ mode: "readwrite", id: "vd-wm" }); dir = await parent.getDirectoryHandle(`${tag} ${new Date().toLocaleDateString("sv")}`, { create: true }); } catch { return; }   // una sottocartella per lavoro
+  }
   btn.disabled = true;
   const outs = [];
   for (let i = 0; i < photos.length; i++) {
     btn.textContent = `Salvo ${i + 1}/${photos.length}…`;
     const it = photos[i], b = await bitmap(it.file), [w, h] = fit(b.width, b.height, S.w, S.h);
     const blob = await jpg(watermark(canvasOf(b, w, h)), S.q / 100); b.close();
-    const name = base(it.name) + ".jpg";
+    const name = (dir ? "" : tag + " - ") + base(it.name) + ".jpg";
     if (dir) { const fh = await dir.getFileHandle(name, { create: true }); const ws = await fh.createWritable(); await ws.write(blob); await ws.close(); }
     else outs.push(new File([blob], name, { type: "image/jpeg" }));
   }
@@ -615,6 +621,35 @@ async function saveWatermarked(photos, client, btn) {
   showSavedInfo();
   btn.textContent = `Fatto ✓ (${photos.length})`; setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2500);
 }
+
+// Link da condividere: le foto col watermark vanno online in una gallery "da condividere" (già sbloccata, niente saldo)
+$("#shareLink").onclick = async () => {
+  const photos = chosen().filter(i => i.kind === "p"); if (!photos.length) return;
+  const client = $("#g_client").value.trim() || (prompt("Per chi è il link? (nome, compare solo a te in Studio)") || "").trim(); if (!client) return;
+  const btn = $("#shareLink"), label = btn.textContent, out = $("#shareOut"); btn.disabled = true; out.hidden = true;
+  const guard = e => { e.preventDefault(); e.returnValue = ""; }; addEventListener("beforeunload", guard);
+  try {
+    await wmReady(); const W = { ...S };
+    const { id } = await api("galleries/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client, title: $("#g_title").value.trim(), days: 30, kind: "share" }) });
+    const files = [], blobs = [];
+    for (let i = 0; i < photos.length; i++) {
+      btn.textContent = `Carico ${i + 1}/${photos.length}…`;
+      const it = photos[i], b = await bitmap(it.file), [w, h] = fit(b.width, b.height, W.w, W.h), c = watermark(canvasOf(b, w, h), W);
+      const name = base(it.name) + ".jpg", blob = await jpg(c, W.q / 100), [tw, th] = fit(w, h, 360, 360);
+      await upload(id, "thumb", name, await jpg(canvasOf(c, tw, th), .72));
+      await upload(id, "web", name, blob); await upload(id, "orig", name, blob);
+      files.push({ n: name, t: "p", w, h, s: blob.size, z: 0 }); blobs.push(new File([blob], name, { type: "image/jpeg" })); b.close();
+    }
+    btn.textContent = "Ultimo passo…";
+    const zsize = await uploadZip(id, blobs.map(f => ({ name: f.name, input: f })), () => {});
+    await api(`galleries/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ files, zip_size: zsize, ready: 1, paid: 1 }) });
+    const url = galleryURL(id), txt = `Hi ${client}! Here are your photos 🌊\n${url}\nTag @verdemare.photo if you post them!`;
+    out.hidden = false;
+    out.innerHTML = `<strong>Link per ${esc(client)} (${files.length} foto)</strong><input readonly value="${esc(url)}"><div class="row"><button type="button" data-c>Copia link</button><a href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><button type="button" class="ghost">Invia su WhatsApp</button></a><a href="${esc(url)}" target="_blank" rel="noopener"><button type="button" class="ghost">Apri</button></a></div><span class="note">Lo trovi anche nella scheda Gallery.</span>`;
+    out.querySelector("[data-c]").onclick = e => { navigator.clipboard.writeText(url); e.target.textContent = "Copiato ✓"; };
+  } catch (e) { alert("Link non creato: " + e.message); }
+  removeEventListener("beforeunload", guard); btn.textContent = label; btn.disabled = !chosen().length;
+};
 
 // Dove sono finite le foto con watermark. Il browser non può aprire Esplora file:
 // con Chrome/Edge si apre la finestra "Apri file" già dentro quella cartella (da lì si possono anche cancellare);
@@ -881,11 +916,11 @@ async function loadGalleries() {
     if (!list.length) { box.innerHTML = `<p class="note">Nessuna gallery. Creane una dalla scheda Studio.</p>`; return; }
     const iso = s => s ? new Date(s).toISOString().slice(0, 10) : "";
     box.innerHTML = `<table><thead><tr><th>Cliente</th><th>Stato</th><th>File</th><th>Scade</th><th></th></tr></thead><tbody>${list.map(g => `
-      <tr data-id="${g.id}"><td>${g.ready && !g.pruned ? `<button data-a="photos" class="lnk" title="Vedi e modifica foto e video (vista tua, non del cliente)"><strong>${esc(g.client)}</strong></button>` : `<strong>${esc(g.client)}</strong>`}<br><span class="note">${esc(g.title)} · ${d(g.created)}</span><br><button data-a="edit" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica nome e titolo</button>${g.ready && !g.pruned ? ` <button data-a="photos" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Foto e video</button>` : ""}${g.kind !== "open" && g.ready && !g.paid ? ` <button data-a="pick" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Fai scegliere le foto al cliente</button>` : ""}${g.kind === "open" && !g.pick ? `<br><label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-listed ${g.listed ? "checked" : ""}> In "Find your photos"</label>` : ""}</td>
-      <td>${g.claimed && !g.paid ? `<span class="pill claim">💶 Dice di aver pagato${g.claimed_how ? " (" + esc(g.claimed_how) + ")" : ""}</span><br>` : ""}${!g.ready ? '<span class="pill w">Incompleta</span>' : g.kind === "open" ? `<span class="pill w">${g.pick ? "Sceglie lui" : "Open session"}</span><br><span class="note">${g.orders} ordini${g.pruned ? " · solo foto pagate" : ""}</span>` : g.paid ? '<span class="pill y">Pagata</span>' : `<span class="pill n">Da pagare</span><br><button data-a="due" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cambia il saldo">${g.due ? "Saldo " + eur2(g.due / 100) : "Metti il saldo"}</button>`}</td>
+      <tr data-id="${g.id}"><td>${g.ready && !g.pruned && !g.share ? `<button data-a="photos" class="lnk" title="Vedi e modifica foto e video (vista tua, non del cliente)"><strong>${esc(g.client)}</strong></button>` : `<strong>${esc(g.client)}</strong>`}<br><span class="note">${esc(g.title)} · ${d(g.created)}</span><br><button data-a="edit" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica nome e titolo</button>${g.ready && !g.pruned && !g.share ? ` <button data-a="photos" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Foto e video</button>` : ""}${g.kind !== "open" && g.ready && !g.paid ? ` <button data-a="pick" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Fai scegliere le foto al cliente</button>` : ""}${g.kind === "open" && !g.pick ? `<br><label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-listed ${g.listed ? "checked" : ""}> In "Find your photos"</label>` : ""}</td>
+      <td>${g.claimed && !g.paid ? `<span class="pill claim">💶 Dice di aver pagato${g.claimed_how ? " (" + esc(g.claimed_how) + ")" : ""}</span><br>` : ""}${!g.ready ? '<span class="pill w">Incompleta</span>' : g.kind === "open" ? `<span class="pill w">${g.pick ? "Sceglie lui" : "Open session"}</span><br><span class="note">${g.orders} ordini${g.pruned ? " · solo foto pagate" : ""}</span>` : g.share ? '<span class="pill y">Da condividere</span>' : g.paid ? '<span class="pill y">Pagata</span>' : `<span class="pill n">Da pagare</span><br><button data-a="due" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cambia il saldo">${g.due ? "Saldo " + eur2(g.due / 100) : "Metti il saldo"}</button>`}</td>
       <td>${g.count} file${use && use.by[g.id] ? `<br><strong>${mb(use.by[g.id])}</strong>` : ""}</td><td><input type="date" data-exp value="${iso(g.expires)}" min="${iso(new Date().toISOString())}" style="max-width:150px" aria-label="Scadenza"><br><span class="note">cambia la data per allungare o accorciare</span></td>
       <td><div class="row">
-        ${g.kind === "open" ? "" : `<button data-a="paid" ${g.paid ? 'class="ghost"' : ""}>${g.paid ? "Segna non pagata" : "Segna pagata"}</button>`}
+        ${g.kind === "open" || g.share ? "" : `<button data-a="paid" ${g.paid ? 'class="ghost"' : ""}>${g.paid ? "Segna non pagata" : "Segna pagata"}</button>`}
         <a href="${esc(galleryURL(g.id))}" target="_blank" rel="noopener" title="Come la vede il cliente"><button type="button">Vista cliente</button></a>
         <button data-a="copy" class="ghost">Copia link</button>
         <button data-a="wa" class="ghost">WhatsApp</button>

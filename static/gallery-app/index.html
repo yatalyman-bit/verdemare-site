@@ -143,7 +143,7 @@ function fail(m) { $("#app").innerHTML = `<p class="msg">${esc(m)}</p>`; }
 function render() {
   const photos = G.files.filter(f => !isVid(f)).length, vids = G.files.length - photos;
   const count = [photos && `${photos} photo${photos > 1 ? "s" : ""}`, vids && `${vids} video${vids > 1 ? "s" : ""}`].filter(Boolean).join(" · ");
-  let top = `<h1>Hi ${esc(G.client)}</h1><p class="sub">${esc(G.title)}${G.title ? " · " : ""}${count} · available until ${fmtDate(G.expires)}</p>`;
+  let top = `<h1>${G.share ? "Photos for you" : "Hi " + esc(G.client)}</h1><p class="sub">${esc(G.title)}${G.title ? " · " : ""}${count} · available until ${fmtDate(G.expires)}</p>`;
   if (!G.paid) {
     top += `<div class="panel"><p><strong>These are watermarked previews.</strong> Open a photo and pinch (or double-tap) to zoom in and check the details. No need to save the previews: as soon as the balance is paid, your photos unlock here in full quality, ready to save.</p>
       ${G.due ? `<p class="due"><span>Balance to pay</span><b>${eur(money(G.due))}</b></p><p><strong>Pay now:</strong></p>${payChips(G.due, "Verdemare · " + G.client)}
@@ -152,8 +152,8 @@ function render() {
   } else {
     top += `<div class="panel">
       ${canShareFiles ? `<div class="row"><button class="btn" id="saveall">Save all photos to my phone</button></div><div id="savebox" class="row"></div>` : ""}
-      <div class="row"><a class="btn ${canShareFiles ? "o" : ""}" href="${DL(F("zip", "originals.zip"))}">Download originals (.zip, ${fmtSize(G.zip)})</a></div>
-      <p class="small">${canShareFiles ? "The phone version is high quality and ready for Instagram. The zip has the full-size originals, best on a computer." : "The zip has all the full-size originals. On a phone, open a photo and use Save."}</p></div>`;
+      <div class="row"><a class="btn ${canShareFiles ? "o" : ""}" href="${DL(F("zip", "originals.zip"))}">${G.share ? "Download all" : "Download originals"} (.zip, ${fmtSize(G.zip)})</a></div>
+      <p class="small">${G.share ? (canShareFiles ? "Tap Save all, or open a photo and use Save. Share them freely, tag @verdemare.photo 🌊" : "Open a photo and use Save, or download them all. Share them freely, tag @verdemare.photo 🌊") : canShareFiles ? "The phone version is high quality and ready for Instagram. The zip has the full-size originals, best on a computer." : "The zip has all the full-size originals. On a phone, open a photo and use Save."}</p></div>`;
   }
   if (G.prints && G.prints.length) top += `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>`;
   $("#app").innerHTML = top + `<div class="grid" id="grid">${G.files.map((f, i) => `
