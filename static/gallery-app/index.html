@@ -215,6 +215,7 @@ function show() {
   }
   else { m = document.createElement("img"); m.alt = f.n; m.decoding = "async"; m.src = bigURL(f); }
   st.prepend(m); resetZ();
+  if (!G.paid && FINE && innerWidth > 1100 && !isVid(f)) hiRes();   // schermo grande: subito la versione più definita (sempre col watermark)
   if (m.tagName === "IMG" && !m.complete && f.w && f.h) {   // mentre arriva quella grande, si vede subito la miniatura (già scaricata con la griglia)
     const ph = document.createElement("img"), r = st.getBoundingClientRect(), k = Math.min(r.width / f.w, r.height / f.h);
     ph.className = "ph"; ph.alt = ""; ph.src = F(G.paid ? "thumb" : "tw", thumbName(f)); ph.style.width = f.w * k + "px"; ph.style.height = f.h * k + "px";
