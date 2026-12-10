@@ -940,7 +940,7 @@ async function editPhotos(tr, g) {
   const cell = row.firstElementChild;
   let G; try { G = await api(`galleries/${g.id}`); } catch (e) { cell.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
   const files = G.files.map(f => ({ ...f, keep: true })), added = [];
-  let cover = G.cover || (G.files.find(f => f.t !== "v") || G.files[0] || {}).n;
+  let cover = G.cover || (G.files.find(f => f.t !== "v") || G.files[0] || {}).n, coverSet = false;
   // open session e "sceglie lui" nuove: online solo le anteprime (le versioni pulite si caricano allo sblocco). Ex gallery privata (pick 2) e privata: tutto.
   const isOpen = G.kind === "open" && G.pick !== 2, hasZip = G.kind !== "open", noVid = false;   // i video si vendono anche nelle open session (prezzi in site.yaml)
   const photoBytes = files.filter(f => f.t === "p").reduce((a, f) => a + (f.s || 0), 0);
@@ -948,7 +948,7 @@ async function editPhotos(tr, g) {
   const th = n => `/api/g/${g.id}/f/tw/${encodeURIComponent(base(n) + ".jpg")}`;
   cell.innerHTML = `<div style="display:grid;gap:10px">
     <div class="row" style="justify-content:space-between;align-items:center"><strong>Foto e video di ${esc(g.client)}</strong><span class="note" data-c></span></div>
-    <p class="note" style="margin:0">☆ = scegli la copertina (la foto che si vede quando mandi il link su WhatsApp). Togli la spunta ai file da togliere, aggiungi quelli nuovi, poi salva. Il link resta lo stesso${hasZip ? "; lo zip degli originali si rifà da solo" : ""}.</p>
+    <p class="note" style="margin:0">☆ = scegli la copertina (la foto che si vede quando mandi il link su WhatsApp): si salva subito, da sola. Togli la spunta ai file da togliere, aggiungi quelli nuovi, poi salva. Il link resta lo stesso${hasZip ? "; lo zip degli originali si rifà da solo" : ""}.</p>
     <div class="strip" data-s style="max-height:420px"></div>
     <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
       <button type="button" class="ghost" data-add>＋ Aggiungi ${noVid ? "foto" : "foto o video"}</button><input type="file" data-in multiple accept="${noVid ? "image/jpeg,image/png,image/webp" : "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,.m4v"}" hidden>
@@ -975,7 +975,7 @@ async function editPhotos(tr, g) {
       if (!f.isNew) {   // copertina: la foto che si vede nell'anteprima del link (WhatsApp…)
         const cv = document.createElement("button"); cv.type = "button"; cv.className = "covbtn" + (cover === f.name ? " on" : ""); cv.textContent = cover === f.name ? "★ Copertina" : "☆";
         cv.title = "Usa come copertina: è la foto che si vede quando mandi il link su WhatsApp";
-        cv.onclick = async e => { e.stopPropagation(); try { await api(`galleries/${g.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ cover: f.name }) }); cover = f.name; draw(); } catch (er) { alert(er.message); } };
+        cv.onclick = async e => { e.stopPropagation(); try { await api(`galleries/${g.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ cover: f.name }) }); cover = f.name; coverSet = true; draw(); $$("[data-c]").textContent = "Copertina salvata ✓"; } catch (er) { alert(er.message); } };
         d.appendChild(cv);
       }
       st.appendChild(d);
@@ -1004,7 +1004,7 @@ async function editPhotos(tr, g) {
   $$("[data-close]").onclick = () => { if (row.dataset.busy) return; added.forEach(a => a.url && URL.revokeObjectURL(a.url)); row.remove(); };
   $$("[data-save]").onclick = async () => {
     const keep = files.filter(f => f.keep), gone = files.filter(f => !f.keep);
-    if (!gone.length && !added.length) return alert("Non hai cambiato niente.");
+    if (!gone.length && !added.length) return alert(coverSet ? "La copertina è già salvata ✓ (si salva da sola appena la scegli). Non c'è altro da salvare." : "Non hai cambiato niente.");
     if (!keep.length && !added.length) return alert("La gallery resterebbe vuota. Se non serve più, eliminala.");
     const zipV = hasZip && $$("[data-zv]").checked;
     const final = [...keep, ...added.map(a => ({ n: a.name, t: a.kind, add: a }))].sort((a, b) => natural.compare(a.n, b.n));
