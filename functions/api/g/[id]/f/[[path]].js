@@ -1,3 +1,4 @@
+import { notify } from "../../../../../lib/notify.js";
 import { getGallery, getOrder, paidPhotos, json, needBindings, key, okName, thumbOf, KINDS, PUBLIC_KINDS } from "../../../../../lib/gallery.js";
 
 // Una gallery con 70 foto = 70 richieste quasi insieme: i dati della gallery si tengono in memoria per pochi secondi
@@ -11,7 +12,19 @@ async function gallery(env, id) {
 }
 
 // /api/g/<id>/f/<kind>/<name>  — anteprime sempre; versioni pulite, originali e zip solo dopo il saldo.
-export async function onRequestGet({ env, params, request }) {
+// Quando il cliente salva/scarica (le pagine aggiungono ?save=…): una riga in "downloads" e un avviso a Flavio,
+// al massimo uno ogni 30 minuti per gallery (un "salva tutte" sono decine di file).
+const HOW = { zip: "lo zip con tutti gli originali", phone: "le foto sul telefono", one: "una foto", full: "una foto a piena risoluzione", video: "un video" };
+async function logSave(env, g, how, name, bytes) {
+  try {
+    const now = new Date(), since = new Date(now - 30 * 6e4).toISOString();
+    const recent = await env.DB.prepare("SELECT 1 FROM downloads WHERE gallery = ? AND notified = 1 AND at > ? LIMIT 1").bind(g.id, since).first();
+    await env.DB.prepare("INSERT INTO downloads (gallery, at, how, name, bytes, notified) VALUES (?,?,?,?,?,?)").bind(g.id, now.toISOString(), how, name, bytes || 0, recent ? 0 : 1).run();
+    if (!recent) await notify(env, null, `⬇️ ${g.client} sta scaricando ${HOW[how] || "le foto"}${how === "zip" && name === "originals.zip" && bytes >= 1e6 ? ` (${(bytes / 1e9 >= 1 ? (bytes / 1e9).toFixed(1) + " GB" : Math.round(bytes / 1e6) + " MB")})` : ""}${g.title ? " · " + g.title : ""}.`, "/desk/#galleries");
+  } catch {}
+}
+
+export async function onRequestGet({ env, params, request, waitUntil }) {
   const miss = needBindings(env); if (miss) return miss;
   const [kind, ...rest] = params.path || [];
   const name = decodeURIComponent(rest.join("/"));
@@ -48,6 +61,9 @@ export async function onRequestGet({ env, params, request }) {
   h.set("cache-control", kind === "zip" ? "private, no-store" : "private, max-age=604800");
   const dl = new URL(request.url).searchParams.get("dl");
   if (dl) h.set("content-disposition", `attachment; filename="${name.replace(/"/g, "")}"`);
+  // salvataggio vero (non la semplice vista): registra; per i video a pezzi conta solo il primo pezzo
+  const save = new URL(request.url).searchParams.get("save");
+  if (save && HOW[save] && (!hasRange || !obj.range || !(obj.range.offset > 0))) { const p = logSave(env, g, save, name, obj.size); if (waitUntil) waitUntil(p); }
   if (!("body" in obj)) return new Response(null, { status: 304, headers: h });
   if (hasRange && obj.range) {
     const start = obj.range.offset ?? 0, end = start + (obj.range.length ?? obj.size - start) - 1;

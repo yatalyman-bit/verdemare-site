@@ -140,6 +140,7 @@ try { const h = new URLSearchParams(location.hash.slice(1)); if (h.get("o") && h
 const credQ = () => CRED ? `?o=${encodeURIComponent(CRED.o)}&k=${encodeURIComponent(CRED.k)}` : "";
 const F = (kind, n) => `/api/g/${id}/f/${kind}/${encodeURIComponent(n)}` + (G && G.kind === "open" && ["web", "orig"].includes(kind) || (G && G.archived) ? credQ() : "");
 const DL = u => u + (u.includes("?") ? "&" : "?") + "dl=1";
+const SV = (u, how) => u + (u.includes("?") ? "&" : "?") + "save=" + how;   // così Flavio sa cosa è stato scaricato
 const isVid = f => f.t === "v";
 // open session / "sceglie lui": i video si scelgono e si comprano solo se hanno un prezzo (site.yaml → open.video_tiers)
 const sellV = () => (G.video_tiers || []).length > 0;
@@ -189,7 +190,7 @@ function render() {
   } else {
     top += `<div class="panel">
       ${canShareFiles ? `<div class="row"><button class="btn" id="saveall">Save all photos to my phone</button></div><div id="savebox" class="row"></div>` : ""}
-      <div class="row"><a class="btn ${canShareFiles ? "o" : ""}" href="${DL(F("zip", "originals.zip"))}">${G.share ? "Download all" : "Download originals"} (.zip, ${fmtSize(G.zip)})</a></div>
+      <div class="row"><a class="btn ${canShareFiles ? "o" : ""}" href="${SV(DL(F("zip", "originals.zip")), "zip")}">${G.share ? "Download all" : "Download originals"} (.zip, ${fmtSize(G.zip)})</a></div>
       <p class="small">${G.share ? (canShareFiles ? "Tap Save all, or open a photo and use Save. Share them freely, tag @verdemare.photo 🌊" : "Open a photo and use Save, or download them all. Share them freely, tag @verdemare.photo 🌊") : sizesNote()}</p>${G.share ? "" : keepBox(G.expires)}</div>`;
   }
   if (G.prints && G.prints.length) top += `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>`;
@@ -217,7 +218,7 @@ function prepareBatches() {
     b.onclick = async () => {
       b.disabled = true; b.textContent = "Loading…";
       try {
-        const files = await Promise.all(part.map(async f => new File([await (await fetch(F("web", f.n))).blob()], f.n, { type: "image/jpeg" })));
+        const files = await Promise.all(part.map(async f => new File([await (await fetch(SV(F("web", f.n), "phone"))).blob()], f.n, { type: "image/jpeg" })));
         b.disabled = false; b.className = "btn"; b.textContent = `Save ${files.length} photos`;
         b.onclick = async () => { try { await navigator.share({ files }); b.textContent = "Saved ✓"; b.className = "btn o"; } catch (e) { if (e.name !== "AbortError") alertMsg(b, "Couldn't open sharing. Try fewer photos or use the zip."); } };
       } catch { b.disabled = false; b.textContent = "Try again"; }
@@ -318,11 +319,11 @@ async function saveOne(f, b, full) {
   if (canShareFiles) {
     b.disabled = true; b.textContent = "Loading…";
     try {
-      const file = new File([await (await fetch(F(kind, f.n))).blob()], f.n, { type: isVid(f) ? "video/mp4" : "image/jpeg" });
+      const file = new File([await (await fetch(SV(F(kind, f.n), isVid(f) ? "video" : full ? "full" : "one"))).blob()], f.n, { type: isVid(f) ? "video/mp4" : "image/jpeg" });
       b.disabled = false; b.textContent = "Save now";
       b.onclick = async () => { try { await navigator.share({ files: [file] }); b.textContent = "Saved ✓"; } catch {} };
     } catch { b.disabled = false; b.textContent = "Try again"; }
-  } else location.href = DL(F("orig", f.n));
+  } else location.href = SV(DL(F("orig", f.n)), isVid(f) ? "video" : "full");
 }
 const step = d => { idx = (idx + d + G.files.length) % G.files.length; show(); };
 $("#lbp").onclick = () => step(-1); $("#lbn").onclick = () => step(1); $("#lbx").onclick = close;
@@ -634,7 +635,7 @@ async function zipOriginals() {
   const b = $("#zipdl"); b.disabled = true; b.textContent = "Preparing…";
   try {
     const { downloadZip } = await import("/js/client-zip.js");
-    const files = G.files.filter(f => !isVid(f)).map(f => ({ name: f.n, input: fetch(F("orig", f.n)) }));
+    const files = G.files.filter(f => !isVid(f)).map(f => ({ name: f.n, input: fetch(SV(F("orig", f.n), "zip")) }));
     const blob = await downloadZip(files.map(async f => ({ name: f.name, input: await f.input }))).blob();
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `verdemare-${id.slice(0, 6)}.zip`; a.click();
     b.textContent = "Downloaded ✓";

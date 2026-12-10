@@ -10,6 +10,9 @@ export async function onRequestGet({ env, request }) {
   const { results } = await env.DB.prepare(`SELECT g.id, g.client, g.title, g.created, g.expires, g.paid, g.due, g.claimed, g.claimed_how, g.listed, g.ready, g.zip_size, g.files, g.kind, g.pick, g.share, g.pruned, (SELECT COUNT(*) FROM open_orders o WHERE o.gallery = g.id) AS orders,
     (SELECT COUNT(*) FROM open_orders o WHERE o.gallery = g.id AND o.status = 'paid') AS opaid,
     (SELECT COUNT(*) FROM open_orders o WHERE o.gallery = g.id AND o.status = 'new') AS onew,
+    (SELECT MAX(d.at) FROM downloads d WHERE d.gallery = g.id) AS dl_last,
+    (SELECT COUNT(DISTINCT d.name) FROM downloads d WHERE d.gallery = g.id AND d.name != 'originals.zip') AS dl_files,
+    (SELECT COUNT(*) FROM downloads d WHERE d.gallery = g.id AND (d.name = 'originals.zip' OR d.how = 'zip')) AS dl_zip,
     (SELECT o.claimed_how || '|' FROM open_orders o WHERE o.gallery = g.id AND o.status = 'new' AND o.claimed IS NOT NULL ORDER BY o.created DESC LIMIT 1) AS oclaim
     FROM galleries g ORDER BY g.created DESC`).all();
   return json((results || []).map(r => ({ ...r, files: undefined, count: JSON.parse(r.files || "[]").length, paid: !!r.paid, ready: !!r.ready, pruned: !!r.pruned, listed: !!r.listed, pick: r.pick || 0, share: !!r.share })));
