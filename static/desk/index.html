@@ -31,6 +31,8 @@ input[type=color]{padding:2px;height:36px}input[type=range]{padding:0}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 /* studio */
 .studio{display:grid;grid-template-columns:300px 1fr;gap:14px;align-items:start}
+/* colonna sinistra (file, watermark…) con il suo scorrimento: la foto grande a destra resta sempre in vista mentre cambi le impostazioni */
+@media(min-width:901px){.studio>div:first-child{position:sticky;top:calc(var(--navh,72px) + 10px);max-height:calc(100vh - var(--navh,72px) - 20px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}}
 @media(max-width:900px){.studio{grid-template-columns:1fr}}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;background:#fff;cursor:pointer}
 .drop.over{border-color:var(--o);background:#fff6ef}
@@ -168,7 +170,7 @@ td .row button{padding:6px 10px;font-size:12px}
         <label class="full">Tipo<select id="g_kind"><option value="private">Cliente privato (sessione privata)</option><option value="open">Open session: i surfisti scelgono e comprano le loro foto</option><option value="pick">Link per una persona: sceglie e compra le sue foto e video</option></select></label>
         <label><span id="l_client">Nome cliente</span><input id="g_client" placeholder="Anna & Marco"></label>
         <label><span id="l_title">Titolo</span><input id="g_title" placeholder="Supertubos · 27 Nov"></label>
-        <label>Giorni online<input id="g_days" type="number" min="1" max="365" value="90"></label>
+        <label>Giorni online<input id="g_days" type="number" min="1" max="365" value="30"></label>
         <label class="pv-only">Già pagata?<select id="g_paid"><option value="0">No: anteprime con watermark</option><option value="1">Sì: sblocca subito</option></select></label>
         <label class="pv-only due-only">Saldo da pagare (€)<input id="g_due" type="number" min="0" step="0.5" placeholder="Es. 90"></label>
         <label class="full op-only" style="display:flex;gap:6px;align-items:center;font-weight:400" hidden><input id="g_listed" type="checkbox" checked> Mostrala nella pagina "Find your photos" del sito (con il conto alla rovescia)</label>
@@ -217,6 +219,7 @@ td .row button{padding:6px 10px;font-size:12px}
 try { localStorage.setItem("vm-owner", "1"); localStorage.removeItem("vm-via"); } catch {}   // il browser di Flavio non viene segnato come ospite di un hotel
 import { downloadZip } from "./client-zip.js";
 const $ = s => document.querySelector(s);
+{ const navH = () => document.documentElement.style.setProperty("--navh", ($(".top") || { offsetHeight: 72 }).offsetHeight + "px"); addEventListener("resize", navH); setTimeout(navH, 0); }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const WA = "393473558699";
 
@@ -753,8 +756,8 @@ async function processItem(id, it, W, isOpen) {
 const localEntry = it => ({ name: it.name, input: it.file, lastModified: it.file.lastModified ? new Date(it.file.lastModified) : undefined });
 const kindOpen = () => ["open", "pick"].includes($("#g_kind").value);   // "pick" funziona come una open session, per una persona sola
 const galleryURL = id => `${location.origin}/g/${id}`;
-let OPEN_DAYS = 7;
-fetch("/site.json").then(r => r.json()).then(j => { if (j.open && j.open.days) OPEN_DAYS = j.open.days; if (kindOpen()) $("#g_days").value = OPEN_DAYS; }).catch(() => {});
+let OPEN_DAYS = 7, PRIV_DAYS = 30;
+fetch("/site.json").then(r => r.json()).then(j => { if (j.open && j.open.days) OPEN_DAYS = j.open.days; if (j.open && j.open.private_days) PRIV_DAYS = j.open.private_days; $("#g_days").value = kindOpen() ? OPEN_DAYS : PRIV_DAYS; }).catch(() => {});
 const dueVis = () => { const open = kindOpen(); document.querySelectorAll(".due-only").forEach(e => e.hidden = open || $("#g_paid").value === "1"); };
 $("#g_paid").addEventListener("change", dueVis);
 $("#g_kind").onchange = () => {
@@ -763,7 +766,7 @@ $("#g_kind").onchange = () => {
   document.querySelectorAll(".op-only").forEach(e => e.hidden = !spot);
   $("#l_client").textContent = spot ? "Spot" : "Nome cliente"; $("#g_client").placeholder = spot ? "Supertubos" : "Anna & Marco";
   $("#l_title").textContent = spot ? "Giorno e ora" : "Titolo"; $("#g_title").placeholder = spot ? "27 Nov · morning" : "Supertubos · 27 Nov";
-  $("#g_days").value = open ? OPEN_DAYS : 90;
+  $("#g_days").value = open ? OPEN_DAYS : PRIV_DAYS;
   $("#publish").textContent = spot ? "Pubblica la open session" : "Pubblica gallery";
   dueVis();
 };
@@ -794,14 +797,14 @@ $("#publish").onclick = async () => {
   const log = m => { $("#plog").textContent += m + "\n"; $("#plog").scrollTop = 1e9; };
   const stat = m => $("#pstat").textContent = m;
   // tutto quello che serve si legge adesso: mentre carica puoi già preparare la gallery successiva
-  const title = $("#g_title").value.trim(), days = +$("#g_days").value || (isOpen ? OPEN_DAYS : 90), listed = !pick && $("#g_listed").checked;
+  const title = $("#g_title").value.trim(), days = +$("#g_days").value || (isOpen ? OPEN_DAYS : PRIV_DAYS), listed = !pick && $("#g_listed").checked;
   await wmReady();
   const paid = !isOpen && $("#g_paid").value === "1", dir = lastDir, W = { ...S, layout: "tile" };   // online sempre a tappeto
   const zipVideos = $("#g_zipv").checked;
   // la lista e i campi si svuotano subito: quella che carica non si confonde con la prossima
   const back = { client, title, due: $("#g_due").value, paid: $("#g_paid").value, days: $("#g_days").value, listed };
   BUSY = true; items = []; cur = 0; lastDir = null;
-  $("#g_client").value = $("#g_title").value = $("#g_due").value = ""; $("#g_paid").value = "0"; $("#g_days").value = isOpen ? OPEN_DAYS : 90; $("#g_listed").checked = true; dueVis();
+  $("#g_client").value = $("#g_title").value = $("#g_due").value = ""; $("#g_paid").value = "0"; $("#g_days").value = isOpen ? OPEN_DAYS : PRIV_DAYS; $("#g_listed").checked = true; dueVis();
   refreshList();
   $("#pwho").textContent = `Sto caricando: ${client}${title ? " · " + title : ""} (${list.length} file). Intanto puoi già preparare la prossima qui sopra.`;
   $("#plog").textContent = ""; $("#pwm").hidden = true;

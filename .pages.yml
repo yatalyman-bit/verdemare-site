@@ -46,6 +46,7 @@ content:
         fields:
           - { name: days, label: Giorni online della gallery, type: number }
           - { name: kept_days, label: Giorni per scaricare le foto comprate, type: number }
+          - { name: private_days, label: Giorni online di una gallery privata, type: number }
           - name: tiers
             label: "Prezzi (foto 0 = tutte le tue foto)"
             type: object

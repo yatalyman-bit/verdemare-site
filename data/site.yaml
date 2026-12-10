@@ -39,8 +39,9 @@ perks:        # le chicche: incluse in OGNI sessione foto, solo da Verdemare
     title: 4–5 portraits around the surf
     text: Paddling out, waiting for a set, laughing after a good wave. Not just action shots.
 open:          # OPEN SESSION: vendita delle foto della giornata. Link solo tuo (Instagram/WhatsApp), mai sul sito
-  days: 7         # giorni online della gallery della giornata
-  kept_days: 30   # giorni in cui chi ha pagato può ancora scaricare le sue foto
+  days: 7         # giorni online della gallery della giornata (e dei link "sceglie lui")
+  kept_days: 14   # giorni in cui chi ha pagato può ancora scaricare le sue foto
+  private_days: 30   # giorni online di una gallery privata (si allunga a mano dalla scheda Gallery)
   tiers:          # prezzi: photos 0 = tutte le tue foto
     - { photos: 1, price: 10 }
     - { photos: 4, price: 20 }

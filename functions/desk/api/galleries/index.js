@@ -19,7 +19,7 @@ export async function onRequestPost({ env, request }) {
   const pick = b.kind === "pick" ? 2 : 0;   // 2 = le versioni pulite si caricano subito (bloccate finché non paga): sblocco immediato   // una persona sceglie e compra le sue foto: tecnicamente una open session, ma non in "Find your photos"
   const share = b.kind === "share" ? 1 : 0;   // link da condividere: foto già col watermark, si vedono e si salvano senza pagare
   const kind = b.kind === "open" || pick ? "open" : "private";
-  const days = Math.max(1, Math.min(365, parseInt(b.days) || (kind === "open" ? 7 : 90)));
+  const days = Math.max(1, Math.min(365, parseInt(b.days) || (kind === "open" ? 7 : 30)));
   const id = newId(20), now = new Date();
   await ensureSchema(env.DB);
   const listed = kind === "open" && !pick && b.listed !== false ? 1 : 0;   // open session: compare nella pagina "Find your photos" del sito
