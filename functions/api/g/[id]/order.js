@@ -17,7 +17,7 @@ export async function onRequestPost({ env, params, request }) {
   const photos = [...new Set((Array.isArray(b.photos) ? b.photos : []).map(String))];
   if (!photos.length) return json({ error: "Pick at least one photo." }, 400);
   if (photos.some(n => !names.has(n))) return json({ error: "Some photos are not in this gallery." }, 400);
-  const name = clip(b.name, 120), contact = clip(b.contact, 160), note = clip(b.note, 400);
+  const name = clip(b.name, 120) || (g.pick ? g.client : ""), contact = clip(b.contact, 160) || (g.pick ? "—" : ""), note = clip(b.note, 400);   // "sceglie lui": nome e contatto li hai già
   if (!name || !contact) return json({ error: "Please add your name and your Instagram or WhatsApp." }, 400);
   const site = await siteData(env, request.url);
   const total = openPrice(photos.length, (site.open && site.open.tiers) || [], (site.open && site.open.extra) || 0);
@@ -26,6 +26,8 @@ export async function onRequestPost({ env, params, request }) {
   await ensureSchema(env.DB);
   await env.DB.prepare("INSERT INTO open_orders (id, gallery, k, created, photos, total, name, contact, note) VALUES (?,?,?,?,?,?,?,?,?)")
     .bind(id, params.id, k, new Date().toISOString(), JSON.stringify(photos), total, name, contact, note).run();
+  // "sceglie lui": un ordine nuovo sostituisce quelli non ancora pagati (anche se fatti da un altro telefono)
+  if (g.pick) await env.DB.prepare("UPDATE open_orders SET status = 'cancelled', note = ? WHERE gallery = ? AND status = 'new' AND id != ?").bind(`replaced by ${id}`, params.id, id).run();
   // "Change my order": il nuovo ordine sostituisce quello vecchio, se non è ancora pagato
   if (b.replace && typeof b.replace === "object") {
     const old = await getOrder(env, params.id, String(b.replace.o || ""), String(b.replace.k || ""));

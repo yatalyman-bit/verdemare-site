@@ -1,4 +1,4 @@
-import { getGallery, getOrder, siteData, json, needBindings } from "../../../../lib/gallery.js";
+import { getGallery, getOrder, lastOrder, siteData, json, needBindings } from "../../../../lib/gallery.js";
 
 // Dati della gallery per la pagina del cliente. Mai le chiavi degli originali se non è pagata.
 // Open session: con ?o=&k= aggiunge l'ordine di chi sta guardando.
@@ -10,12 +10,12 @@ export async function onRequestGet({ env, params, request }) {
   const site = await siteData(env, request.url);
   const base = { client: g.client, title: g.title, expires: g.expires, kind: g.kind, whatsapp: site.whatsapp || "", instagram: site.instagram || "" };
   if (g.kind === "open") {
-    const order = await getOrder(env, params.id, u.searchParams.get("o"), u.searchParams.get("k"));
+    const order = await getOrder(env, params.id, u.searchParams.get("o"), u.searchParams.get("k")) || (g.pick ? await lastOrder(env, params.id) : null);
     if ((g.expired || g.pruned) && !(order && order.status === "paid")) return json({ error: "This gallery has expired." }, 410);
     const files = g.pruned ? g.files.filter(f => order.photos.includes(f.n)) : g.files;
     return json({
       ...base, archived: !!g.pruned, paid: false, pick: !!g.pick,
-      files: files.map(f => ({ n: f.n, t: f.t, w: f.w, h: f.h, z: f.z ? 1 : 0, c: f.c ? 1 : 0 })),
+      files: files.map(f => ({ n: f.n, t: f.t, w: f.w, h: f.h, z: f.z ? 1 : 0, c: f.c ? (f.c === "webm" ? "webm" : 1) : 0 })),
       tiers: (site.open && site.open.tiers) || [], extra: (site.open && site.open.extra) || 0, payments: site.payments || [], kept_days: (site.open && site.open.kept_days) || 30,
       order: order ? { id: order.id, status: order.status, photos: order.photos, total: order.total, paid: order.paid, claimed: !!order.claimed } : null,
     }, 200, { "X-Robots-Tag": "noindex" });
@@ -25,7 +25,7 @@ export async function onRequestGet({ env, params, request }) {
     ...base, paid: !!g.paid,
     due: g.paid ? 0 : (g.due || 0) / 100, claimed: !g.paid && !!g.claimed, payments: g.paid ? [] : (site.payments || []),
     zip: g.paid ? g.zip_size : 0,
-    files: g.files.map(f => ({ n: f.n, t: f.t, w: f.w, h: f.h, z: f.z ? 1 : 0, c: f.c ? 1 : 0, s: g.paid ? f.s : undefined })),
+    files: g.files.map(f => ({ n: f.n, t: f.t, w: f.w, h: f.h, z: f.z ? 1 : 0, c: f.c ? (f.c === "webm" ? "webm" : 1) : 0, s: g.paid ? f.s : undefined })),
     prints: site.prints || [], shipping: site.shipping || 0,
   }, 200, { "X-Robots-Tag": "noindex" });
 }

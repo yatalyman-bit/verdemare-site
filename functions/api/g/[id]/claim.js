@@ -1,4 +1,4 @@
-import { getGallery, getOrder, json } from "../../../../lib/gallery.js";
+import { getGallery, getOrder, lastOrder, json } from "../../../../lib/gallery.js";
 import { notify, payButtons } from "../../../../lib/notify.js";
 
 // "Ho pagato" dalla gallery: saldo di una gallery privata, ordine di una open session, ordine di stampe.
@@ -14,7 +14,7 @@ export async function onRequestPost(ctx) {
     return json({ ok: true });
   }
   if (b.what === "order") {
-    const o = await getOrder(env, g.id, String(b.o || ""), String(b.k || ""));
+    const o = await getOrder(env, g.id, String(b.o || ""), String(b.k || "")) || (g.pick ? await lastOrder(env, g.id) : null);   // "sceglie lui": senza codice
     if (!o) return json({ error: "Order not found." }, 404);
     if (!o.claimed) { await env.DB.prepare("UPDATE open_orders SET claimed = ?, claimed_how = ? WHERE id = ?").bind(now, how, o.id).run(); notify(env, ctx, `💶 ${o.name} dice di aver pagato ${o.total}€${how ? " con " + how : ""} · open session ${g.client}, ordine ${o.id}.` + check, "/desk/", await payButtons(env, origin, "order", o.id)); }
     return json({ ok: true });

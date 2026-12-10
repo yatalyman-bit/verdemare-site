@@ -23,10 +23,11 @@ export async function onRequestPost(ctx) {
     if (ok) { await DB.prepare("UPDATE galleries SET paid = 1 WHERE id = ?").bind(g.id).run(); msg = `✓ Gallery di ${g.client} sbloccata.`; }
     else { await DB.prepare("UPDATE galleries SET claimed = NULL, claimed_how = NULL WHERE id = ?").bind(g.id).run(); msg = `Saldo di ${g.client} segnato come non arrivato.`; }
   } else if (a.what === "order") {
-    const o = await DB.prepare("SELECT id, name FROM open_orders WHERE id = ?").bind(a.id).first();
+    const o = await DB.prepare("SELECT o.id, o.name, g.pick FROM open_orders o LEFT JOIN galleries g ON g.id = o.gallery WHERE o.id = ?").bind(a.id).first();
     if (!o) return json({ error: "Non trovato." }, 404);
     // gli originali non sono online: li carichi tu da Studio → Open (📤 Carica le foto e sblocca)
-    if (ok) { await DB.prepare("UPDATE open_orders SET verified = ? WHERE id = ?").bind(now, o.id).run(); msg = `✓ Pagamento di ${o.name} verificato. Ora da Studio → Open: 📤 Carica le foto e sblocca.`; }
+    if (ok && o.pick === 2) { await DB.prepare("UPDATE open_orders SET verified = ?, status = 'paid', paid = ? WHERE id = ?").bind(now, now, o.id).run(); msg = `✓ Pagamento di ${o.name} verificato: le foto sono già sbloccate.`; }   // ex gallery privata: originali già online
+    else if (ok) { await DB.prepare("UPDATE open_orders SET verified = ? WHERE id = ?").bind(now, o.id).run(); msg = `✓ Pagamento di ${o.name} verificato. Ora da Studio → Open: 📤 Carica le foto e sblocca.`; }
     else { await DB.prepare("UPDATE open_orders SET claimed = NULL, claimed_how = NULL, verified = NULL WHERE id = ?").bind(o.id).run(); msg = `Pagamento di ${o.name} segnato come non arrivato.`; }
   } else if (a.what === "print") {
     const o = await DB.prepare("SELECT id, name FROM print_orders WHERE id = ?").bind(a.id).first();

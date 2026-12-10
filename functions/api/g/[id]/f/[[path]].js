@@ -1,4 +1,14 @@
-import { getGallery, getOrder, json, needBindings, key, okName, thumbOf, KINDS, PUBLIC_KINDS } from "../../../../../lib/gallery.js";
+import { getGallery, getOrder, paidPhotos, json, needBindings, key, okName, thumbOf, KINDS, PUBLIC_KINDS } from "../../../../../lib/gallery.js";
+
+// Una gallery con 70 foto = 70 richieste quasi insieme: i dati della gallery si tengono in memoria per pochi secondi
+// invece di chiederli al database ogni volta. (Pagata sì/no si aggiorna al massimo dopo 15 s.)
+const memo = new Map();
+async function gallery(env, id) {
+  const m = memo.get(id); if (m && m.t > Date.now()) return m.p;
+  const p = getGallery(env, id); memo.set(id, { p, t: Date.now() + 15e3 });
+  if (memo.size > 200) memo.delete(memo.keys().next().value);
+  try { return await p; } catch (e) { memo.delete(id); throw e; }
+}
 
 // /api/g/<id>/f/<kind>/<name>  — anteprime sempre; versioni pulite, originali e zip solo dopo il saldo.
 export async function onRequestGet({ env, params, request }) {
@@ -6,7 +16,7 @@ export async function onRequestGet({ env, params, request }) {
   const [kind, ...rest] = params.path || [];
   const name = decodeURIComponent(rest.join("/"));
   if (!KINDS.includes(kind) || !okName(name)) return json({ error: "Not found." }, 404);
-  const g = await getGallery(env, params.id);
+  const g = await gallery(env, params.id);
   if (!g || !g.ready || g.expired) return json({ error: "Not found." }, 404);
   let clean = !!g.paid;   // può vedere le versioni senza watermark?
   if (g.kind === "open") {
@@ -15,8 +25,9 @@ export async function onRequestGet({ env, params, request }) {
     const needOrder = !PUBLIC_KINDS.includes(kind) || g.pruned;
     if (kind === "zip") return json({ error: "Not found." }, 404);
     if (needOrder) {
-      const o = await getOrder(env, params.id, u.searchParams.get("o"), u.searchParams.get("k"));
-      const mine = o && o.status === "paid" && o.photos.some(n => n === name || thumbOf(n) === name);
+      let mine;
+      if (g.pick) mine = [...await paidPhotos(env, params.id)].some(n => n === name || thumbOf(n) === name);   // gallery di una persona sola
+      else { const o = await getOrder(env, params.id, u.searchParams.get("o"), u.searchParams.get("k")); mine = o && o.status === "paid" && o.photos.some(n => n === name || thumbOf(n) === name); }
       if (!mine) return json({ error: "Available after payment." }, 403);
       clean = true;
     } else clean = false;
@@ -33,7 +44,8 @@ export async function onRequestGet({ env, params, request }) {
   h.set("etag", obj.httpEtag);
   h.set("accept-ranges", "bytes");
   h.set("X-Robots-Tag", "noindex");
-  h.set("cache-control", PUBLIC_KINDS.includes(kind) ? "private, max-age=86400" : "private, no-store");
+  // i file non cambiano mai (stesso nome = stesso file): il browser li tiene, anche quelli pagati (solo lui, "private")
+  h.set("cache-control", kind === "zip" ? "private, no-store" : "private, max-age=604800");
   const dl = new URL(request.url).searchParams.get("dl");
   if (dl) h.set("content-disposition", `attachment; filename="${name.replace(/"/g, "")}"`);
   if (!("body" in obj)) return new Response(null, { status: 304, headers: h });

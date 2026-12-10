@@ -48,7 +48,8 @@ body.day .cell.on .chk::after{content:"♥"}.fine body.day .cell .chk::after{fon
 #lb.on{display:flex}
 #lb .stage{flex:1;display:grid;place-items:center;min-height:0;position:relative;touch-action:pan-y}
 #lb img,#lb video{max-width:100%;max-height:100%;object-fit:contain}
-#lb img{transform-origin:0 0;will-change:transform;touch-action:none}#lb .stage{overflow:hidden}
+#lb img{transform-origin:0 0;will-change:transform;touch-action:none;position:relative;z-index:1}
+#lb img.ph{position:absolute;inset:0;margin:auto;z-index:0;max-width:none;max-height:none;will-change:auto;pointer-events:none}#lb .stage{overflow:hidden}
 #lb .zhint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;font-size:.8rem;padding:6px 12px;border-radius:99px;pointer-events:none;transition:opacity .4s;white-space:nowrap}
 #lb .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.12);border:0;color:#fff;width:46px;height:46px;border-radius:50%;font-size:22px;cursor:pointer}
 #lb .prev{left:10px}#lb .next{right:10px}
@@ -156,7 +157,7 @@ function render() {
   }
   if (G.prints && G.prints.length) top += `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>`;
   $("#app").innerHTML = top + `<div class="grid" id="grid">${G.files.map((f, i) => `
-    <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F(G.paid ? "thumb" : "tw", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>` + `<p class="small" style="margin:26px 0 120px">Questions? <a href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! A question about my gallery (" + G.client + "):")}" target="_blank" rel="noopener">Message me on WhatsApp</a>, I always reply myself.</p>`;
+    <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" decoding="async" src="${F(G.paid ? "thumb" : "tw", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>` + `<p class="small" style="margin:26px 0 120px">Questions? <a href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! A question about my gallery (" + G.client + "):")}" target="_blank" rel="noopener">Message me on WhatsApp</a>, I always reply myself.</p>`;
   $("#grid").onclick = e => {
     const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i;
     if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c);
@@ -193,6 +194,7 @@ function prepareBatches() {
 function alertMsg(el, m) { const p = document.createElement("p"); p.className = "small"; p.textContent = m; el.after(p); }
 
 /* ---------- lightbox ---------- */
+const bigURL = f => G.paid ? F("web", f.n) : F("prev", thumbName(f));
 function open(i) { idx = i; $("#lb").classList.add("on"); show(); document.body.style.overflow = "hidden"; }
 function close() { $("#lb").classList.remove("on"); $("#lbstage").querySelectorAll("img,video").forEach(x => x.remove()); document.body.style.overflow = ""; }
 function show() {
@@ -201,11 +203,17 @@ function show() {
   let m;
   if (isVid(f) && G.paid) { m = document.createElement("video"); m.src = F("orig", f.n); m.controls = true; m.playsInline = true; }
   else if (isVid(f) && f.c) {   // non pagata: clip di anteprima (pochi secondi, 720p, watermark), muta e in loop
-    m = document.createElement("video"); m.src = F("clip", f.n.replace(/\.[^.]+$/, "") + ".mp4"); m.poster = F("prev", thumbName(f));
+    m = document.createElement("video"); m.src = F("clip", f.n.replace(/\.[^.]+$/, "") + (f.c === "webm" ? ".webm" : ".mp4")); m.poster = F("prev", thumbName(f));
     m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; m.controls = true; m.disablePictureInPicture = true; m.setAttribute("controlsList", "nodownload noplaybackrate");
   }
-  else { m = document.createElement("img"); m.alt = f.n; m.src = G.paid ? F("web", f.n) : F("prev", thumbName(f)); }
+  else { m = document.createElement("img"); m.alt = f.n; m.decoding = "async"; m.src = bigURL(f); }
   st.prepend(m); resetZ();
+  if (m.tagName === "IMG" && !m.complete && f.w && f.h) {   // mentre arriva quella grande, si vede subito la miniatura (già scaricata con la griglia)
+    const ph = document.createElement("img"), r = st.getBoundingClientRect(), k = Math.min(r.width / f.w, r.height / f.h);
+    ph.className = "ph"; ph.alt = ""; ph.src = F(G.paid ? "thumb" : "tw", thumbName(f)); ph.style.width = f.w * k + "px"; ph.style.height = f.h * k + "px";
+    m.after(ph); const done = () => ph.remove(); m.addEventListener("load", done, { once: true }); m.addEventListener("error", done, { once: true });
+  }
+  for (const d of [1, -1]) { const g = G.files[(idx + d + G.files.length) % G.files.length]; if (g && !isVid(g)) new Image().src = bigURL(g); }   // la prossima e la precedente, pronte prima del clic
   if (!isVid(f) && !show.hinted) { show.hinted = true; const h = document.createElement("div"); h.className = "zhint"; h.textContent = FINE ? "Scroll or double-click to zoom" : "Pinch or double-tap to zoom"; st.appendChild(h); setTimeout(() => h.style.opacity = 0, 2200); setTimeout(() => h.remove(), 2800); }
   $("#lbinfo").textContent = `${idx + 1} / ${G.files.length}`;
   const a = $("#lbact"); a.innerHTML = "";
@@ -434,7 +442,7 @@ function renderOpen() {
   let top = head;
   if (o && o.status === "new") {
     top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${o.photos.length} photo${o.photos.length > 1 ? "s" : ""} · ${eur(o.total)}</strong> — waiting for payment.</p><p class="small">The photos marked ✓ below are in your order.</p><p><strong>Pay now:</strong></p>${payChips(o.total, "Order " + o.id)}
-      ${claimBox("order", { o: o.id, k: CRED && CRED.k }, "Thanks! I'm checking the payment: your photos unlock right here as soon as I see it. Keep this link.", o.claimed)}
+      ${claimBox("order", { o: o.id, k: CRED && CRED.k }, "Thanks! I'm checking the payment: your photos unlock right here as soon as I see it." + (G.pick ? "" : " Keep this link."), o.claimed)}
       <div class="row" style="margin-top:10px"><button class="btn o" id="neworder">Change my order</button></div></div>`;
   } else if (VIEW === "mine") {
     const n = MINE.size;
@@ -468,7 +476,7 @@ function renderOpen() {
 }
 function gridHTML(only) {
   return `<div class="grid" id="grid">${G.files.map((f, i) => only && !only.has(f.n) ? "" : `
-    <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" src="${F(G.paid ? "thumb" : "tw", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>`;
+    <div class="cell" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}"><img loading="lazy" decoding="async" src="${F(G.paid ? "thumb" : "tw", thumbName(f))}" alt="">${isVid(f) ? '<span class="play">▶</span>' : ""}<span class="chk"></span><button class="zoom" aria-label="Enlarge">⤢</button></div>`).join("")}</div>`;
 }
 function bindGrid() {
   $("#grid").onclick = e => { const c = e.target.closest(".cell"); if (!c) return; const i = +c.dataset.i; if (selecting && !e.target.closest(".zoom") && (!FINE || e.target.closest(".chk"))) return toggle(i, c); open(i); };
@@ -489,25 +497,31 @@ function openCheckout() {
       <p class="small" id="coerr" style="color:#a2361b"></p>
     </form>`;
   $("#coback").onclick = closeCo;
-  $("#oof").onsubmit = async e => {
-    e.preventDefault();
-    const fd = Object.fromEntries(new FormData(e.target));
+  const send = async fd => {
     const r = await fetch(`/api/g/${id}/order`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...fd, photos: [...sel.keys()], ...(CHANGE && CHANGE.k ? { replace: CHANGE } : {}) }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { $("#coerr").textContent = j.error || "Something went wrong. Please try again."; return; }
     CHANGE = null; CRED = { o: j.id, k: j.k }; try { localStorage.setItem("vm-open-" + id, JSON.stringify(CRED)); } catch {}
     const link = `${location.origin}/g/${id}#o=${j.id}&k=${j.k}`;
-    history.replaceState(null, "", `#o=${j.id}&k=${j.k}`);
-    $("#cobox").innerHTML = `<h2>Order sent ✓</h2><p>Order <strong>${esc(j.id)}</strong> · ${j.count} photos · <strong>${eur(j.total)}</strong></p>
+    if (!G.pick) history.replaceState(null, "", `#o=${j.id}&k=${j.k}`);
+    $("#cobox").innerHTML = G.pick   // gallery solo sua: il link è già il suo, niente da salvare
+      ? `<h2>Pay ${eur(j.total)}</h2><p>${j.count} photo${j.count > 1 ? "s" : ""} · as soon as I see the payment they unlock right here, in full quality and without watermark.</p>
+        ${payChips(j.total, "Verdemare · " + G.client)}
+        ${claimBox("order", { o: j.id, k: j.k }, "Thanks! I'm checking the payment: your photos unlock right here as soon as I see it.")}
+        <div class="row" style="margin-top:12px"><button class="btn o" id="cochg">Change my selection</button></div>`
+      : `<h2>Order sent ✓</h2><p>Order <strong>${esc(j.id)}</strong> · ${j.count} photos · <strong>${eur(j.total)}</strong></p>
       <p><strong>Pay now:</strong></p>${payChips(j.total, "Order " + j.id)}
       ${claimBox("order", { o: j.id, k: j.k }, "Thanks! I'm checking the payment: your photos unlock at your link as soon as I see it.")}
       <p style="margin-top:14px">Your photos unlock at this link. <strong>Save it</strong> (it works on any device):</p>
       <input readonly value="${esc(link)}" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px">
       <div class="row" style="margin-top:12px"><button class="btn o" id="cpl">Copy link</button></div>`;
-    $("#cpl").onclick = ev => { navigator.clipboard && navigator.clipboard.writeText(link); ev.target.textContent = "Copied ✓"; };
+    if ($("#cpl")) $("#cpl").onclick = ev => { navigator.clipboard && navigator.clipboard.writeText(link); ev.target.textContent = "Copied ✓"; };
+    if ($("#cochg")) $("#cochg").onclick = () => { closeCo(); renderOpen(); $("#neworder") && $("#neworder").click(); };
     selecting = false; $("#selbar").classList.remove("on");
     const again = await (await fetch(`/api/g/${id}` + credQ())).json(); G.order = again.order;
   };
+  $("#oof").onsubmit = e => { e.preventDefault(); send(Object.fromEntries(new FormData(e.target))); };
+  if (G.pick) { $("#oof").hidden = true; $("#cobox").insertAdjacentHTML("beforeend", `<p class="small" id="coerr" style="color:#a2361b"></p>`); send({}); }   // nome e contatto li ha già Flavio: dritti al pagamento
   $("#co").classList.add("on"); document.body.style.overflow = "hidden";
   $("#co").onclick = ev => { if (ev.target.id === "co" && G.order) { closeCo(); renderOpen(); } };
 }

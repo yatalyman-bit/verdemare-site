@@ -675,7 +675,7 @@ async function uploadZip(id, entries, onBytes) {
 /* ---------- video: fotogramma + clip di anteprima col watermark (WebCodecs, libreria Mediabunny) ----------
    Non usa il lettore video del browser: legge il file direttamente, quindi funziona anche in una scheda in secondo piano.
    Il cliente vede la clip (max 15 s, 720p, watermark) finché non paga; dopo il saldo scarica l'originale intatto. */
-let MBP = null; const loadMB = () => MBP ||= import("./mediabunny.min.mjs");
+let MBP = null; const loadMB = () => MBP ||= import("./mediabunny.min.js");
 let clipLock = Promise.resolve();   // una clip alla volta: codificare video è pesante
 async function videoCheck(file) {   // il browser riesce a leggere questo video?
   try { const MB = await loadMB(); const input = new MB.Input({ source: new MB.BlobSource(file), formats: MB.ALL_FORMATS }); const vt = await input.getPrimaryVideoTrack(); return !!vt && await vt.canDecode(); } catch { return false; }
@@ -686,33 +686,37 @@ async function videoPreview(id, it, W) {
     const MB = await loadMB();
     const input = new MB.Input({ source: new MB.BlobSource(it.file), formats: MB.ALL_FORMATS });
     const vt = await input.getPrimaryVideoTrack();
-    if (!vt || !(await vt.canDecode())) return { clip: false, src: null };
+    if (!vt || !(await vt.canDecode())) return { clip: false, src: null, why: "il browser non riesce a leggere questo video" };
     const dur = await input.computeDuration(), w0 = vt.displayWidth, h0 = vt.displayHeight;
     const fr = await new MB.CanvasSink(vt).getCanvas(Math.min(1.5, dur / 3));
     const src = fr ? { bmp: await createImageBitmap(fr.canvas), w: w0, h: h0 } : null;
-    let clip = false;
+    let clip = false, why = "";
     try {
       let [cw, ch] = fit(w0, h0, 1280, 1280); cw -= cw % 2; ch -= ch % 2;
       const cv = new OffscreenCanvas(cw, ch), x = cv.getContext("2d");
       const [pw] = fit(w0, h0, W.w, W.h), k = cw / pw;   // watermark alla stessa scala dell'anteprima delle foto
       const wm = watermark(new OffscreenCanvas(cw, ch), { ...W, blend: "source-over" }, k, 28);
       const len = Math.min(15, dur), start = dur > 20 ? Math.max(0, dur / 3 - len / 2) : 0, end = dur > 20 ? start + len : dur;
-      const out = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: "in-memory" }), target: new MB.BufferTarget() });
+      // H.264 in MP4 si vede ovunque (anche iPhone); se il browser non lo sa creare, WebM
+      let cod = null; for (const c of [["avc", "mp4"], ["vp9", "webm"], ["vp8", "webm"]]) if (await MB.canEncodeVideo(c[0], { width: cw, height: ch, bitrate: 2.5e6 }).catch(() => false)) { cod = c; break; }
+      if (!cod) throw new Error("questo browser non sa creare video");
+      const out = new MB.Output({ format: cod[1] === "mp4" ? new MB.Mp4OutputFormat({ fastStart: "in-memory" }) : new MB.WebMOutputFormat(), target: new MB.BufferTarget() });
       const conv = await MB.Conversion.init({ input, output: out, trim: { start, end }, audio: { discard: true }, showWarnings: false,
-        video: { codec: "avc", bitrate: 2.5e6, frameRate: 25, forceTranscode: true, processedWidth: cw, processedHeight: ch,
+        video: { codec: cod[0], bitrate: 2.5e6, frameRate: 25, forceTranscode: true, processedWidth: cw, processedHeight: ch,
           process: s => { s.drawWithFit(x, { fit: "contain" }); x.globalCompositeOperation = W.blend || "source-over"; x.drawImage(wm, 0, 0); x.globalCompositeOperation = "source-over"; return cv; } } });
-      if (conv.isValid) { await conv.execute(); await upload(id, "clip", base(it.name) + ".mp4", new Blob([out.target.buffer], { type: "video/mp4" })); clip = true; }
-    } catch (e) { if (e.stopped || e.fatal) throw e; console.warn("clip", e); }
-    return { clip, src };
-  } catch (e) { if (e.stopped || e.fatal) throw e; console.warn("video", e); return { clip: false, src: null }; }
+      if (!conv.isValid) throw new Error(conv.discardedTracks.map(d => d.reason).join(", ") || "conversione non possibile");
+      await conv.execute(); await upload(id, "clip", base(it.name) + "." + cod[1], new Blob([out.target.buffer], { type: "video/" + cod[1] })); clip = cod[1] === "mp4" ? 1 : "webm";
+    } catch (e) { if (e.stopped || e.fatal) throw e; console.warn("clip", e); why = e.message || String(e); }
+    return { clip, src, why };
+  } catch (e) { if (e.stopped || e.fatal) throw e; console.warn("video", e); return { clip: false, src: null, why: e.message || String(e) }; }
   finally { release(); }
 }
 
 /* ---------- una foto o un video: miniature, anteprime, versioni ---------- */
 async function processItem(id, it, W, isOpen) {
   const tn = base(it.name) + ".jpg";
-  let clip = false, src = null;
-  if (it.kind === "v") { const v = await videoPreview(id, it, W); clip = v.clip; src = v.src; }
+  let clip = false, src = null, why = "";
+  if (it.kind === "v") { const v = await videoPreview(id, it, W); clip = v.clip; src = v.src; why = v.why; }
   src ||= await sourceOf(it);
   const [tw, th] = fit(src.w, src.h, 360, 360);   // miniature piccole: inutili se rubate
   await upload(id, "thumb", tn, await jpg(canvasOf(src.bmp, tw, th), .72));   // pulita: solo dopo il saldo
@@ -726,7 +730,7 @@ async function processItem(id, it, W, isOpen) {
   if (!isOpen && it.kind === "p") { const [ww, wh] = fit(src.w, src.h, 2560, 2560); await upload(id, "web", it.name, await jpg(canvasOf(src.bmp, ww, wh), .9)); }
   if (src.bmp.close) src.bmp.close();
   if (!isOpen) await upload(id, "orig", it.name, it.file);
-  return { meta: { n: it.name, t: it.kind, w: src.w, h: src.h, s: it.file.size, z: it.kind === "p" ? 1 : 0, ...(clip ? { c: 1 } : {}), ...(it.src ? { o: it.src } : {}) }, ph: !!src.ph };
+  return { meta: { n: it.name, t: it.kind, w: src.w, h: src.h, s: it.file.size, z: it.kind === "p" ? 1 : 0, ...(clip ? { c: clip } : {}), ...(it.src ? { o: it.src } : {}) }, ph: !!src.ph, why };
 }
 
 /* ---------- pubblica ---------- */
@@ -808,7 +812,7 @@ $("#publish").onclick = async () => {
         files[i] = r.meta;
         stat(`Caricati ${++done}/${list.length}`);
         if (r.ph) log(`${it.name}: video non leggibile in questo browser, al posto dell'anteprima c'è un'icona.`);
-        else if (it.kind === "v" && !r.meta.c) log(`${it.name}: clip di anteprima non riuscita, il cliente vede solo il fotogramma.`);
+        else if (it.kind === "v" && !r.meta.c) log(`${it.name}: clip di anteprima non riuscita (${r.why || "motivo sconosciuto"}), il cliente vede solo il fotogramma.`);
       }
     };
     await Promise.all([worker(), worker(), worker()]);
