@@ -129,7 +129,7 @@ td .row button{padding:6px 10px;font-size:12px}
         <label class="full pv-only" style="display:flex;gap:6px;align-items:center;font-weight:400"><input id="g_zipv" type="checkbox"> Metti anche i video nello zip degli originali (zip molto più grande)</label>
       </div>
       <button id="publish" type="button" disabled>Pubblica gallery</button>
-      <div id="pubbox" hidden style="display:grid;gap:6px"><strong id="pwho"></strong><div class="prog"><i id="pbar"></i></div><div class="row" style="justify-content:space-between;align-items:center"><span class="note" id="pstat"></span><button class="ghost" type="button" id="stop" hidden>⏹ Ferma il caricamento</button></div><div class="log" id="plog"></div></div>
+      <div id="pubbox" hidden style="display:grid;gap:6px"><strong id="pwho"></strong><button id="pwm" type="button" class="ghost" hidden style="justify-self:start">Salva anche queste foto col watermark (da condividere fuori)</button><div class="prog"><i id="pbar"></i></div><div class="row" style="justify-content:space-between;align-items:center"><span class="note" id="pstat"></span><button class="ghost" type="button" id="stop" hidden>⏹ Ferma il caricamento</button></div><div class="log" id="plog"></div></div>
       <div class="out" id="outbox" hidden></div>
       <p class="note">Il cliente vede: anteprime con il watermark qui sopra. Dopo il saldo: versione alta qualità per il telefono (2560 px), zip degli originali, ordine stampe.</p>
     </div>
@@ -391,12 +391,13 @@ const showClean = on => { const cv = $("#cv"); if (!pvCache.clean) return; const
 
 /* ---------- salva solo watermark (in cartella, o zip se il browser non lo permette) ---------- */
 if (!window.showDirectoryPicker) $("#saveNote").textContent = "Questo browser non sceglie cartelle: scarichi uno zip con le foto. (Con Chrome o Edge salvi direttamente in una cartella.)";
-$("#saveDir").onclick = async () => {
-  const photos = chosen().filter(i => i.kind === "p"); if (!photos.length) return;
-  const btn = $("#saveDir"), label = btn.textContent;
+$("#saveDir").onclick = () => saveWatermarked(chosen().filter(i => i.kind === "p"), $("#g_client").value.trim(), $("#saveDir"));
+async function saveWatermarked(photos, client, btn) {
+  if (!photos.length) return;
+  const label = btn.textContent;
   let dir = null;
   if (window.showDirectoryPicker) { try { dir = await showDirectoryPicker({ mode: "readwrite", id: "vd-wm" }); } catch { return; } }
-  const tag = ($("#g_client").value.trim() || "foto").replace(/[^\w-]+/g, "-").slice(0, 40), zipName = `watermark-${tag}-${new Date().toISOString().slice(0, 10)}.zip`;
+  const tag = (client || "foto").replace(/[^\w-]+/g, "-").slice(0, 40), zipName = `watermark-${tag}-${new Date().toISOString().slice(0, 10)}.zip`;
   btn.disabled = true;
   const outs = [];
   for (let i = 0; i < photos.length; i++) {
@@ -412,7 +413,7 @@ $("#saveDir").onclick = async () => {
   showSavedInfo();
   if (!dir) { const z = await downloadZip(outs).blob(); const a = document.createElement("a"); a.href = URL.createObjectURL(z); a.download = zipName; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
   btn.textContent = `Fatto ✓ (${photos.length})`; setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2500);
-};
+}
 
 // Dove sono finite le foto con watermark. Il browser non può aprire Esplora file:
 // con Chrome/Edge si apre la finestra "Apri file" già dentro quella cartella (da lì si possono anche cancellare);
@@ -591,7 +592,7 @@ $("#publish").onclick = async () => {
   $("#g_client").value = $("#g_title").value = $("#g_due").value = ""; $("#g_paid").value = "0"; $("#g_days").value = isOpen ? OPEN_DAYS : 90; $("#g_listed").checked = true; dueVis();
   refreshList();
   $("#pwho").textContent = `Sto caricando: ${client}${title ? " · " + title : ""} (${list.length} file). Intanto puoi già preparare la prossima qui sopra.`;
-  $("#plog").textContent = "";
+  $("#plog").textContent = ""; $("#pwm").hidden = true;
   const putBack = () => {   // caricamento non riuscito: rimetto foto e dati per riprovare (se intanto non ne hai scelte altre)
     if (items.length) return " Le foto sono ancora sul tuo computer: riselezionale per riprovare.";
     items = sel.map(i => ({ ...i, off: false })); lastDir = dir;
@@ -631,6 +632,7 @@ $("#publish").onclick = async () => {
     sent = totalBytes; bar(); stat("Pubblicata ✓" + (isOpen ? (dir ? " · cartella ricordata: per sbloccare gli ordini non dovrai cercare niente" : " · per sbloccare gli ordini ti chiederò la cartella della giornata") + ". Per 7 giorni non rinominare e non cancellare queste foto dal computer." : ""));
     showLink(id, client, isOpen && !pick ? title : null, pick);
     $("#pwho").textContent = `Pubblicata: ${client}${title ? " · " + title : ""} ✓`;
+    { const ph = sel.filter(i => i.kind === "p"); if (ph.length) { const b = $("#pwm"); b.hidden = false; b.onclick = () => saveWatermarked(ph, client, b); } }
     sel.forEach(i => i.url && URL.revokeObjectURL(i.url));
   } catch (e) {
     if (STOP || e.stopped) {
