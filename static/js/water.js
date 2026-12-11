@@ -27,7 +27,7 @@ void main(){vec2 x=g+vec2(0.,off);float hx=0.,hy=0.,hxx=0.,hyy=0.,hxy=0.;
   var RF='precision highp float;uniform float t,R,secH,offd,ch;uniform vec2 res;void main(){float y=(offd+ch-gl_FragCoord.y)/secH;float ar=res.x/secH;float a=((gl_FragCoord.x/res.x-.5)*ar)/(y+.6);'
    +'float r=pow(.5+.5*sin(a*7.+t*.35),3.)*.55+pow(.5+.5*sin(a*13.-t*.5+1.3),4.)*.45+pow(.5+.5*sin(a*29.+t*.8),6.)*.25;r*=pow(max(1.-y,0.),1.4)*.8+.05*step(y,1.4);'
    +'float l=clamp(r*.5*R,0.,1.);gl_FragColor=vec4(vec3(1.,.97,.9)*l,l);}';
-  var LUCE={K:350,S:.15,R:.2};   // nitidezza 350, intensità 15, raggi 10 (scelti da Flavio)
+  var LUCE={K:300,S:.045,R:.12};   // più leggera (Flavio: "molto più subtle"): partiti da nitidezza 350, intensità 15, raggi 10
   var REV='precision mediump float;varying vec2 v;uniform sampler2D a,b;uniform vec2 ra,rb;uniform float t,k;'
    +'vec2 cv(vec2 u,vec2 s){return (u-.5)*s+.5;}'
    +'void main(){float s=sin(k*3.14159);vec2 o=vec2(sin(v.y*9.+t*1.3),cos(v.x*8.+t*1.1))*.006*s;'
