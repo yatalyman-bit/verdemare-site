@@ -24,6 +24,9 @@ export async function onRequestPost(ctx) {
   const data = { ...q };
   let dates = "", back = null;
   await ensureSchema(env.DB);
+  // contro chi riempie Studio e le notifiche di prenotazioni finte: più di 15 in 10 minuti non è gente vera
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM bookings WHERE created > ?").bind(new Date(Date.now() - 10 * 60e3).toISOString()).first().catch(() => null);
+  if (recent && recent.n >= 15) return json({ error: "Too many bookings right now. Please try again in a few minutes, or message me on WhatsApp." }, 429);
   if (!gift && b.back) {   // sconto "torna in acqua": vale solo se il server lo ritrova valido
     back = await backCheck(env, site, b.back);
     if (back) { const off = Math.min(back.off, q.total); q.lines.push([`Welcome back (${back.client})`, -off]); q.total -= off; q.pay = Math.ceil(q.total / 2); Object.assign(data, q, { back: back.key }); }

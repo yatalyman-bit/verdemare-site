@@ -36,6 +36,7 @@ export async function onRequestGet({ env, request }) {
   h.set("X-Robots-Tag", "noindex, nofollow");
   h.set("cache-control", "no-store");
   h.set("Referrer-Policy", "no-referrer");
+  h.set("X-Frame-Options", "DENY"); h.set("Content-Security-Policy", "frame-ancestors 'none'");   // nessun sito può mostrare la gallery dentro la sua pagina
   return new Response(html, { status: res.status, headers: h });
 }
 
