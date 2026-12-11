@@ -8,58 +8,69 @@
     <div class="hero-slide{{ if not $i }} on{{ end }}"{{ if $i }} hidden{{ end }}>{{ partial "art-img.html" (dict "res" . "rd" "3x2" "rm" "3x5" "wd" (slice 960 1600 2400) "wm" (slice 480 800 1100) "alt" ($h.alt | default "Surfer photographed from the water") "focus_m" ($h.focus_mobile | default 50) "eager" (and (eq $i 0) (eq (len $hs) 1))) }}</div>
   {{ end }}{{ end }}
   </div>
-  {{ if gt (len $hs) 1 }}<script>(function(){
-  var s=[].slice.call(document.querySelectorAll('#hero .hero-slide')),n=s.length,c=0;
-  var im=s[c].querySelector('img');im.loading='eager';im.fetchPriority='high';
-  function go(){s.forEach(function(x){x.hidden=false;x.querySelector('img').loading='eager'});
-    setInterval(function(){if(document.hidden)return;var nx=(c+1)%n,m=s[nx].querySelector('img');if(!m.complete)return;s[c].classList.remove('on');s[nx].classList.add('on');c=nx},6000)}
-  if(im.complete)setTimeout(go,800);else im.addEventListener('load',function(){setTimeout(go,800)})
-  })()</script>{{ end }}
+
   <div class="hero-text wrap">
-    <h1>{{ .Params.hero_title }}</h1>
+    <h1>{{ replace .Params.hero_title " " "<br>" | safeHTML }}</h1>
     <p>{{ .Params.hero_text }} From&nbsp;{{ index $p.photo 0 }}€.</p>
     <a class="btn" href="/booking/">Book your session</a>
-    <a class="btn btn-o" href="/prices/">See all prices</a>
+    <a class="btn btn-o hide-m" href="/prices/">See all prices</a><a class="lnk show-m" href="/prices/">Prices</a>
   </div>
+  <a class="ring-m" href="/booking/" aria-label="Book a session, from {{ index $p.photo 0 }}€"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="rgba(10,28,23,.6)"/><defs><path id="rg-m" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs><g class="bdg-rot"><text font-family="Montserrat,sans-serif" font-weight="800" font-size="10.5" fill="#fff" dy="3.5"><textPath href="#rg-m" textLength="230" lengthAdjust="spacing">BOOK A SESSION · FROM {{ index $p.photo 0 }}€ · </textPath></text></g></svg><span>→</span></a>
+  <a class="hero-badge" href="/booking/" aria-label="Book a session, from {{ index $p.photo 0 }}€">{{ partial "badge.html" (dict "id" "bdg-h" "text" (printf "IN THE WATER WITH YOU · PENICHE · FROM %d€ · " (index $p.photo 0)) "octo" true) }}</a>
 </section>
 
 <section class="sec orange"><div class="wrap">
-  <div class="sess-wrap">
-  <div class="sess-list">
-  <h2>Choose your session</h2>
+  <div class="sec-h"><h2>Who's paddling out?</h2><div class="row"><a class="btn" href="/prices/">All prices</a><a class="btn btn-o" href="/gift/">Gift a session</a></div></div>
+  <div class="scards">
   {{ range $i, $t := .Params.types }}
-    {{ $pt := dict }}{{ range (site.GetPage "/prices").Params.types }}{{ if eq .title $t.title }}{{ $pt = . }}{{ end }}{{ end }}
-    <a class="card sess-row" href="/{{ $t.anchor | default (lower $t.title) }}/">
-      {{ partial "art-img.html" (dict "res" ($.Resources.GetMatch $t.image) "rd" "3x2" "rm" "4x5" "alt" $t.title "sizes_d" "25vw" "focus_m" $t.focus_mobile "focus_d" $t.focus_desktop "focus_dy" $t.focus_desktop_y "zoom_d" $t.zoom_desktop "focus_my" $t.focus_mobile_y "zoom_m" $t.zoom_mobile) }}
-      <div class="sr-t"><h3>{{ $t.title }} <span class="arrow">→</span></h3>
-      <p>{{ $t.text }}</p>
-      <p class="small"><strong>{{ $s := $pt.surfers | default (slice (add $i 1)) }}Photo {{ partial "price.html" (dict "list" $p.photo "surfers" $s "mode" "short") }} · Video {{ partial "price.html" (dict "list" $p.video "surfers" $s "mode" "short") }}</strong></p></div>
+    {{ $pt := dict }}{{ range (site.GetPage "/prices").Params.types }}{{ if eq .title $t.title }}{{ $pt = . }}{{ end }}{{ end }}{{ $s := $pt.surfers | default (slice (add $i 1)) }}
+    <a class="scard" href="/{{ $t.anchor | default (lower $t.title) }}/">
+      {{ partial "art-img.html" (dict "res" ($.Resources.GetMatch $t.image) "rd" "4x5" "rm" "4x5" "wd" (slice 480 800) "alt" $t.title "sizes_d" "33vw" "focus_m" $t.focus_mobile "focus_d" ($t.focus_mobile | default 50)) }}
+      <span class="sc-from">from {{ index $p.photo (sub (index $s 0) 1) }}€</span>
+      <div class="sc-t"><h3>{{ $t.title }}</h3><p>{{ $t.text }}</p><p class="sc-p">Photo {{ partial "price.html" (dict "list" $p.photo "surfers" $s "mode" "short") }} · Video {{ partial "price.html" (dict "list" $p.video "surfers" $s "mode" "short") }}</p></div>
     </a>
   {{ end }}
-  <div class="row"><a class="btn btn-o" href="/prices/">See all prices</a><a class="btn btn-o" href="/gift/">Gift a session</a></div>
-  {{ partial "perks.html" (dict "title" "What you get only with me · in every photo session" "class" "big") }}
+  </div>
   <p class="perks-more">{{ $ex := index (where (where site.RegularPages "Section" "real-sessions") "Params.shoot" true) 0 }}Want more? Add a <a href="{{ with $ex }}{{ .RelPermalink }}{{ else }}/solo/#shoot{{ end }}">surf + lifestyle shoot</a>: 30 more minutes, in and out of the water · +{{ $p.shoot }}€</p>
-  </div>
-  {{ with site.GetPage "/reels" }}<a class="home-reel" href="{{ .RelPermalink }}" aria-label="See more video reels">
-    <span class="hr-cap"><b>Video sessions</b></span>
-    {{ partial "reel.html" site.Home }}
-    <span class="hr-cap">One hour in the water with you, all your clips and a reel edited like this one <span style="white-space:nowrap">· from {{ index $p.video 0 }}€</span></span>
-    <span class="hr-more">See more reels →</span>
-  </a>{{ end }}
-  </div>
-</div></section>
-
-<section class="sec light"><div class="wrap">
-  <h2>How it works</h2>
-  {{ partial "steps.html" . }}
+  {{ with site.Home.Resources.GetMatch "reel.mp4" }}
+<div class="reelsec rs-g home-rs">
+  <div class="rs-t"><p class="kicker">Video sessions</p><h2>Your hour, cut into a reel</h2>
+    <p>One hour in the water with you, all your clips and a reel edited like this one, ready to post.</p>
+    <p class="rs-price">from {{ index $p.video 0 }}€</p>
+    <div class="row"><a class="btn" href="/reels/#choose-video">Choose your video session</a><a class="lnk" href="/reels/">See more reels →</a></div></div>
+  <figure class="ig">
+    <video src="{{ .RelPermalink }}" autoplay muted loop playsinline preload="metadata"{{ with site.Home.Resources.GetMatch "reel-poster.jpg" }} poster="{{ (.Resize "720x webp").RelPermalink }}"{{ end }} aria-label="Example reel from a video session"></video>
+    <figcaption class="ig-bar">{{ with (resources.Get "logo.png").Resize "64x webp" }}<img src="{{ .RelPermalink }}" alt="" width="28" height="28">{{ end }}<b>verdemare.photo</b><span>Reel</span></figcaption>
+    <button type="button" class="ig-snd" aria-label="Turn sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="x" d="M17 9l5 6M22 9l-5 6" stroke="currentColor" stroke-width="2"/><path class="w" d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+  </figure>
+</div>
+{{ end }}
 </div></section>
 
 {{ with site.GetPage "/about" }}
-<section class="sec"><div class="wrap grid2 me">
-  {{ with .Resources.GetMatch .Params.image }}{{ partial "img.html" (dict "res" . "ratio" "4x3" "alt" "Flavio in the water with his camera" "sizes" "(min-width: 760px) 50vw, 100vw") }}{{ else }}<div class="ph-img">Photo coming soon</div>{{ end }}
-  <div><h2>{{ $.Params.me_title }}</h2><p>{{ $.Params.me_text }}</p><a class="btn btn-o" href="/about/">About me</a></div>
+<section class="sec me-sec"><div class="wrap me-g">
+  <figure class="me-strip">{{ with .Resources.GetMatch .Params.image }}{{ partial "art-img.html" (dict "res" . "rd" "9x16" "rm" "2x5" "wd" (slice 400 760) "wm" (slice 320 480) "sizes_d" "380px" "focus_d" ($.Params.me_focus | default 61) "focus_m" ($.Params.me_focus | default 61) "alt" ($.Params.image_alt | default "Flavio in the water, wearing his orange helmet")) }}{{ else }}<div class="ph-fill"><span>Photo coming soon</span></div>{{ end }}</figure>
+  <div class="me-t"><h2>{{ $.Params.me_title }}</h2><p>{{ $.Params.me_text }}</p><div class="row"><a class="btn btn-o" href="/about/">About me</a></div></div>
 </div></section>
 {{ end }}
+
+<section class="sec"><div class="wrap sec-h"><h2>Every wave you catch</h2><p>Shot at water level, from inside the lineup.</p></div>
+  <div class="strip-w"><div class="strip" tabindex="0" aria-label="Photos from the water">
+  {{ range .Params.hero_images }}{{ with $.Resources.GetMatch .image }}<figure>{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" "Surfer photographed from the water" "sizes" "360px") }}</figure>{{ end }}{{ end }}
+  </div><div class="wrap strip-nav"><button type="button" data-d="-1" aria-label="Previous photos">←</button><button type="button" data-d="1" aria-label="Next photos">→</button></div></div>
+</section>
+
+<section class="bigbg ph-bg">
+  <span class="ph-tag">Photo coming soon</span>
+  <div class="wrap"><h2>Not just action shots</h2>{{ partial "perks.html" (dict "title" "In every photo session, at no extra cost" "class" "big") }}</div>
+</section>
+
+
+
+<section class="sec"><div class="wrap grid2 hiw">
+  <div class="ph-fill ph-45"><span>Photo coming soon</span></div>
+  <div><h2>How it works</h2>{{ partial "steps.html" . }}</div>
+</div></section>
 
 {{ with site.GetPage "/weddings" }}
 <section class="wed-band"><div class="wrap grid2">
@@ -73,13 +84,17 @@
 </div></section>
 {{ end }}
 
-<section class="sec light"><div class="wrap">
-  <h2>My work</h2>
-  <div class="grid3 mw">
+<section class="sec" style="padding-bottom:0"><div class="wrap sec-h"><h2>My work</h2><a class="btn" href="/work/">See my work</a></div></section>
+<div class="tiles">
   {{ range first 3 (where site.RegularPages "Section" "work").ByWeight }}
-    <a class="card" href="{{ .RelPermalink }}">{{ partial "img.html" (dict "res" (.Resources.GetMatch (.Params.cover | default "*")) "ratio" "3x2" "alt" .Title "sizes" "(min-width: 760px) 33vw, 100vw") }}<h3>{{ .Title }}</h3></a>
+  <a class="tile" href="{{ .RelPermalink }}">{{ partial "img.html" (dict "res" (.Resources.GetMatch (.Params.cover | default "*")) "ratio" "4x5" "alt" .Title "sizes" "(min-width: 760px) 33vw, 100vw") }}<div class="t-t"><h3>{{ .Title }}</h3>{{ with .Params.subtitle }}<p class="t-k">{{ . }}</p>{{ end }}</div><span class="t-go" aria-hidden="true">→</span></a>
   {{ end }}
-  </div>
-  <a class="btn btn-o" href="/work/">See my work</a>
-</div></section>
+</div>
+
+{{ with site.GetPage "/partners" }}
+<section class="sec"><div class="wrap"><a class="hcard" href="{{ .RelPermalink }}">
+  {{ with .Resources.GetMatch .Params.image }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" "Guests surfing" "sizes" "(min-width: 760px) 45vw, 100vw") }}{{ end }}
+  <div><h3>For hotels &amp; surf houses</h3><p>Your guests surf all week and go home with no pictures of it. I shoot them from the water. {{ site.Data.site.prices.commission }} commission, nothing to manage.</p><span class="btn btn-o">Partner with me →</span></div>
+</a></div></section>
+{{ end }}
 {{ end }}

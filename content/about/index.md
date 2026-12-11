@@ -14,16 +14,16 @@ octopus_image: A2.jpg
 octopus_focus_mobile: 48
 octopus_credit: ""
 languages: English · Italiano · Español · Português
-behind_title: What goes into one session
+behind_title: What you get from one session
 behind:
   - title: Before
-    text: We check the forecast together and pick the spot, the tide and the hour when light and waves work together.
+    text: I watch the forecast for you and pick the spot, the tide and the hour when the waves and the light suit your level. You just show up and paddle out.
   - title: In the water
-    text: "A full hour swimming with fins and a camera in a waterproof housing: through the sets, against the current, always in the right spot and never in your way. No zoom lens from the beach: if the wave is good, I'm right in front of it."
+    text: "For a whole hour the camera is only on you. I'm in the lineup, close and low on the water, for the angles nobody gets from the beach: in front of your wave, at eye level, right in the action. And the moments in between: the paddle out, the laughs, a portrait with the sea behind you."
   - title: After
-    text: Hundreds of photos and clips to go through. I pick the best, edit every photo one by one and cut your reel to music, like a short film.
+    text: I keep only the shots where you look your best, sharp, well framed, at the peak of each wave. Every photo is edited one by one, and your clips become a short reel with music, ready for Instagram.
   - title: Delivery
-    text: Your private gallery in 48 hours, everything in full quality, ready to post or print.
+    text: In 48 hours, your private online gallery. Photos and videos in full quality, no watermark, ready to save, post or print.
 octopus_title: Why an octopus
 octopus_text: Shooting in the water takes more than two hands… Back on land, the edit begins. That's why Verdemare is an octopus. Eight arms, and some days barely enough.
 intro: "I'm Flavio, and the ocean has been my place for twenty years."

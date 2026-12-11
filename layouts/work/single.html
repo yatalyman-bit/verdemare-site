@@ -1,10 +1,11 @@
 {{ define "main" }}
-<section class="sec"><div class="wrap narrow">
+{{ with .Resources.GetMatch (.Params.cover | default "*.jpg") }}{{ partial "cine.html" (dict "res" . "title" $.Title "kicker" $.Params.subtitle "text" ($.Content | plainify | htmlUnescape | strings.TrimSpace) "buttons" (`<a class="btn btn-o" href="/work/">← All work</a>` | safeHTML) "h" "tall") }}
+{{ else }}<section class="sec"><div class="wrap narrow">
   <a href="/work/">← Work</a>
   <h1>{{ .Title }}</h1>
   {{ with .Params.subtitle }}<p class="kicker">{{ . }}</p>{{ end }}
   {{ .Content }}
-</div></section>
+</div></section>{{ end }}
 {{ with .Params.films }}
   {{ range $i, $f := . }}
   <section class="sec {{ if modBool $i 2 }}{{ else }}light{{ end }}" id="{{ $f.id }}"><div class="wrap">

@@ -1,9 +1,9 @@
 {{ define "main" }}
 {{ $p := site.Data.site.prices }}
-<section class="sec"><div class="wrap">
-  <h1>{{ .Title }}</h1>
-  {{ with .Params.intro }}<p>{{ . }}</p>{{ end }}
-  {{ partial "perks.html" }}
+<section class="sec ptop"><div class="wrap">
+  <div class="sec-h"><h1>{{ .Title }}</h1>{{ with .Params.intro }}<p>{{ . }}</p>{{ end }}</div>
+  {{ $home := site.Home }}<div class="scards ptop-img">{{ range $home.Params.types }}<a class="scard" href="#{{ .anchor | default (lower .title) }}">{{ partial "art-img.html" (dict "res" ($home.Resources.GetMatch .image) "rd" "4x5" "rm" "4x5" "wd" (slice 480 800) "alt" .title "sizes_d" "33vw" "focus_m" .focus_mobile "focus_d" (.focus_mobile | default 50)) }}<div class="sc-t"><h3>{{ .title }}</h3></div></a>{{ end }}</div>
+  {{ partial "perks.html" (dict "title" "Included in every photo session" "class" "big") }}
   <div class="grid3 types">
   {{ range .Params.types }}
     {{ $n := index .surfers 0 }}{{ $from := cond (gt (len .surfers) 1) "from " "" }}
@@ -23,7 +23,7 @@
   {{ end }}
   </div>
   <p class="muted">Prices are per group: the more you are, the less you pay each. Extra time +{{ div $p.extra_hour 2 }}€ every 30 min per group · Ericeira or Nazaré +{{ $p.travel }}€ · Video analysis from the beach on request.</p>
-  <p><a href="/about/#behind">What goes into one session →</a></p>
+  <p><a href="/about/#behind">What you get from one session →</a></p>
   <a class="btn" href="/booking/">Book your session</a> <a class="btn btn-o" href="/gift/">Is it a gift?</a>
 </div></section>
 
