@@ -6,7 +6,7 @@
   var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   var VS='attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
   var CAU='precision mediump float;varying vec2 v;uniform float t;uniform vec2 res;'
-   +'void main(){vec2 uv=v*vec2(res.x/res.y,1.)*.75;float tm=t*.18+23.;vec2 p=mod(uv*6.28318,6.28318)-250.;vec2 i=p;float c=1.;'
+   +'void main(){vec2 uv=v*res/980.*.75;float tm=t*.18+23.;vec2 p=mod(uv*6.28318,6.28318)-250.;vec2 i=p;float c=1.;'
    +'for(int n=0;n<4;n++){float tt=tm*(1.-(3.5/float(n+1)));i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));'
    +'c+=1./length(vec2(p.x/(sin(i.x+tt)/.005),p.y/(cos(i.y+tt)/.005)));}'
    +'c/=4.;c=1.17-pow(c,1.4);float l=clamp(pow(abs(c),8.),0.,1.);gl_FragColor=vec4(1.,.96,.86,l*.38);}';

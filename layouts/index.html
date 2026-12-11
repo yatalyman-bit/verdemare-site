@@ -49,7 +49,7 @@
 
 {{ with site.GetPage "/about" }}
 <section class="sec me-sec"><div class="wrap me-g">
-  <figure class="me-strip">{{ with .Resources.GetMatch .Params.image }}{{ partial "art-img.html" (dict "res" . "rd" "2x5" "rm" "2x5" "wd" (slice 400 640) "wm" (slice 320 480) "sizes_d" "(min-width: 1100px) 300px, 30vw" "focus_d" ($.Params.me_focus | default 61) "focus_m" ($.Params.me_focus | default 61) "alt" ($.Params.image_alt | default "Flavio in the water, wearing his orange helmet")) }}{{ else }}<div class="ph-fill"><span>Photo coming soon</span></div>{{ end }}</figure>
+  <figure class="me-strip">{{ with .Resources.GetMatch .Params.image }}{{ partial "art-img.html" (dict "res" . "rd" "9x16" "rm" "2x5" "wd" (slice 400 760) "wm" (slice 320 480) "sizes_d" "380px" "focus_d" ($.Params.me_focus | default 61) "focus_m" ($.Params.me_focus | default 61) "alt" ($.Params.image_alt | default "Flavio in the water, wearing his orange helmet")) }}{{ else }}<div class="ph-fill"><span>Photo coming soon</span></div>{{ end }}</figure>
   <div class="me-t"><h2>{{ $.Params.me_title }}</h2><p>{{ $.Params.me_text }}</p><div class="row"><a class="btn btn-o" href="/about/">About me</a></div></div>
 </div></section>
 {{ end }}
