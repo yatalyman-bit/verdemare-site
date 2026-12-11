@@ -1,6 +1,7 @@
 import { json } from "../../lib/gallery.js";
 import { ensureSchema } from "../../lib/access.js";
 import { checkAction, notify } from "../../lib/notify.js";
+import { logEvent } from "../../lib/events.js";
 
 // Pulsanti della notifica ntfy: "✓ Pagato" sblocca/conferma, "✗ Non arrivato" toglie il "dice di aver pagato".
 // Il link è firmato (vedi lib/notify.js): senza la firma giusta non fa niente.
@@ -20,7 +21,7 @@ export async function onRequestPost(ctx) {
   } else if (a.what === "balance") {
     const g = await DB.prepare("SELECT id, client FROM galleries WHERE id = ?").bind(a.id).first();
     if (!g) return json({ error: "Non trovata." }, 404);
-    if (ok) { await DB.prepare("UPDATE galleries SET paid = 1 WHERE id = ?").bind(g.id).run(); msg = `✓ Gallery di ${g.client} sbloccata.`; }
+    if (ok) { await DB.prepare("UPDATE galleries SET paid = 1 WHERE id = ?").bind(g.id).run(); await logEvent(env, { gallery: g.id, kind: "g_paid", name: "dalla notifica" }); msg = `✓ Gallery di ${g.client} sbloccata.`; }
     else { await DB.prepare("UPDATE galleries SET claimed = NULL, claimed_how = NULL WHERE id = ?").bind(g.id).run(); msg = `Saldo di ${g.client} segnato come non arrivato.`; }
   } else if (a.what === "order") {
     const o = await DB.prepare("SELECT o.id, o.name, g.pick FROM open_orders o LEFT JOIN galleries g ON g.id = o.gallery WHERE o.id = ?").bind(a.id).first();

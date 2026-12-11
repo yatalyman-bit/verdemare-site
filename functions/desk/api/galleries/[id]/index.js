@@ -1,4 +1,5 @@
 import { json, needBindings, getGallery, deletePrefix } from "../../../../../lib/gallery.js";
+import { logEvent } from "../../../../../lib/events.js";
 
 export async function onRequestGet({ env, params }) {
   const miss = needBindings(env); if (miss) return miss;
@@ -13,7 +14,7 @@ export async function onRequestPatch({ env, params, request }) {
   if (!g) return json({ error: "Non trovata." }, 404);
   let b; try { b = await request.json(); } catch { return json({ error: "JSON non valido." }, 400); }
   const sets = [], vals = [];
-  if ("paid" in b) { sets.push("paid = ?"); vals.push(b.paid ? 1 : 0); }
+  if ("paid" in b) { sets.push("paid = ?"); vals.push(b.paid ? 1 : 0); if (b.paid && !g.paid) await logEvent(env, { gallery: g.id, kind: "g_paid", name: "da Studio" }); }
   if ("due" in b) { sets.push("due = ?"); vals.push(Math.max(0, Math.min(1e6, Math.round((+b.due || 0) * 100)))); }
   // gallery privata → "sceglie lui": il cliente sceglie quali foto comprare (prezzi delle open session).
   // pick = 2: le versioni pulite sono già online, per sbloccare basta segnare l'ordine pagato.
@@ -48,5 +49,6 @@ export async function onRequestDelete({ env, params }) {
   await env.DB.prepare("DELETE FROM open_orders WHERE gallery = ?").bind(params.id).run();
   await env.DB.prepare("DELETE FROM file_crc WHERE gallery = ?").bind(params.id).run();
   await env.DB.prepare("DELETE FROM downloads WHERE gallery = ?").bind(params.id).run();
+  await env.DB.prepare("DELETE FROM events WHERE gallery = ?").bind(params.id).run();
   return json({ ok: true });
 }

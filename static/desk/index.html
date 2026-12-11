@@ -79,7 +79,7 @@ td .row button{padding:6px 10px;font-size:12px}
 <div class="top">
   <span class="brand">Verdemare Studio</span>
   <div class="tabs" role="tablist">
-    <button data-t="studio" class="on">Studio</button><button data-t="galleries">Gallery</button><button data-t="orders">Stampe <span id="newo"></span></button><button data-t="open">Open <span id="newop"></span></button><button data-t="bookings">Prenotazioni <span id="newbk"></span></button>
+    <button data-t="studio" class="on">Studio</button><button data-t="galleries">Gallery</button><button data-t="orders">Stampe <span id="newo"></span></button><button data-t="open">Open <span id="newop"></span></button><button data-t="bookings">Prenotazioni <span id="newbk"></span></button><button data-t="report">Report</button>
   </div>
   <a class="tl" href="/?guest=1" target="_blank" rel="noopener" title="Apre il sito come lo vede un cliente: puoi provare anche il QR di un hotel. Riaprendo Studio torni te stesso.">👁 Sito come ospite</a><a class="tl" href="voucher.html">🎁 Buono</a><a class="tl" href="social.html">📱 Desk</a><span class="spacer"></span><form method="post" action="/desk/logout" id="logout" style="margin:0"><button class="tl lo" title="Scollega Studio da questo dispositivo: per rientrare serve la password">Log out</button></form>
 </div>
@@ -209,6 +209,21 @@ td .row button{padding:6px 10px;font-size:12px}
   <div id="bklist"><p class="note">Caricamento…</p></div>
 </section>
 
+<!-- ============ REPORT ============ -->
+<section id="t-report">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Report</h2><span class="row"><select id="rdays" aria-label="Periodo"><option value="7">Ultimi 7 giorni</option><option value="30" selected>Ultimi 30 giorni</option><option value="90">Ultimi 90 giorni</option><option value="365">Ultimo anno</option></select><button class="ghost" id="rrefresh" type="button">Aggiorna</button></span></div>
+  <p class="note" style="margin-bottom:10px">Cosa fanno i visitatori del sito e i clienti nelle gallery. Dati solo sul tuo sito (niente Google, niente cookie); le tue visite non contano. Le statistiche partono dall'11 dicembre 2026.</p>
+  <div id="rbox"><p class="note">Caricamento…</p></div>
+</section>
+<style>
+#t-report .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
+#t-report .kpi b{display:block;font-size:26px;line-height:1.1}
+#t-report .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:0 0 12px}
+#t-report table{width:100%;border-collapse:collapse;font-size:14px}#t-report td{padding:4px 0;border-bottom:1px solid #eef1f0}#t-report td:last-child{text-align:right;font-weight:700}
+#t-report .bars{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:8px}#t-report .bars i{flex:1;max-width:26px;background:#0d6a70;border-radius:3px 3px 0 0;min-height:2px}
+#t-report .funnel div{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:6px 0}#t-report .funnel span.b{display:block;height:10px;background:#e8792d;border-radius:99px;margin-top:3px}
+</style>
+
 <!-- ============ ORDINI ============ -->
 <section id="t-orders">
   <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Ordini di stampe</h2><button class="ghost" id="orefresh" type="button">Aggiorna</button></div>
@@ -240,7 +255,48 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   if (b.dataset.t === "orders") loadOrders();
   if (b.dataset.t === "open") loadOpen();
   if (b.dataset.t === "bookings") loadBookings();
+  if (b.dataset.t === "report") loadReport();
 });
+$("#rdays").onchange = () => loadReport(); $("#rrefresh").onclick = () => loadReport();
+async function loadReport() {
+  const box = $("#rbox"); box.innerHTML = '<p class="note">Caricamento…</p>';
+  let r; try { r = await api("report?days=" + $("#rdays").value); } catch (e) { box.innerHTML = `<p class="note">Non riesco a caricare il report: ${esc(e.message)}</p>`; return; }
+  const S = r.site, G = r.galleries;
+  const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "—";
+  const PAGE = p => ({ "/": "Home", "/booking/": "Prenota", "/prices/": "Prezzi", "/about/": "Chi sono", "/gift/": "Buono regalo", "/photos/": "Trova le tue foto", "/reels/": "Reel", "/partners/": "Hotel & surf house", "/weddings/": "Matrimoni", "/work-with-me/": "Lavora con me", "/solo/": "Solo", "/couple/": "Coppia", "/friends/": "Amici" }[p] || p);
+  const DEV = { phone: "Telefono", tablet: "Tablet", computer: "Computer" };
+  let cn; try { cn = new Intl.DisplayNames(["it"], { type: "region" }); } catch {}
+  const country = c => { try { return cn ? cn.of(c) : c; } catch { return c; } };
+  const table = (title, rows, empty = "Ancora niente.") => `<div class="card"><strong>${title}</strong>${rows.length ? `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table>` : `<p class="note">${empty}</p>`}</div>`;
+  const kpi = (n, label, sub = "") => `<div class="card kpi"><b>${n}</b>${label}${sub ? `<br><span class="note">${sub}</span>` : ""}</div>`;
+  const bk = S.bookings.reduce((a, x) => { a.n += x.n; if (x.kind === "gift") a.gift += x.n; else a.sess += x.n; return a; }, { n: 0, sess: 0, gift: 0 });
+  const max = Math.max(1, ...S.daily.map(d => d.visits));
+  const clicks = S.clicks.map(c => [`${{ wa: "WhatsApp", ig: "Instagram", mail: "Email" }[c.kind]} · ${esc(PAGE(c.page || ""))}`, c.n]);
+  const fun = [["Hanno aperto la gallery", G.visits], ["Schermata di pagamento", G.payScreens], ["Ordini mandati", G.orders], ["Hanno premuto \"I've paid\"", G.claimed], ["Ordini pagati", G.paid]];
+  const fmax = Math.max(1, ...fun.map(f => f[1]));
+  const act = Object.fromEntries(G.actions.map(a => [a.kind, a.n]));
+  const h = G.medianHours == null ? "—" : G.medianHours < 1 ? Math.round(G.medianHours * 60) + " min" : G.medianHours < 48 ? Math.round(G.medianHours) + " ore" : Math.round(G.medianHours / 24) + " giorni";
+  box.innerHTML = `<h3>Sito</h3>
+    <div class="kpis">${kpi(S.visits, "visite", S.views + " pagine viste")}${kpi(S.waVisits, "hanno scritto su WhatsApp", pct(S.waVisits, S.visits) + " delle visite")}${kpi(bk.sess, "prenotazioni", bk.gift ? bk.gift + " buoni regalo" : "")}</div>
+    ${S.daily.length ? `<div class="card" style="margin-bottom:12px"><strong>Visite al giorno</strong><div class="bars">${S.daily.map(d => `<i style="height:${Math.round(100 * d.visits / max)}%" title="${d.day}: ${d.visits}"></i>`).join("")}</div></div>` : ""}
+    <div class="cols">
+      ${table("Pagine più viste (visite)", S.pages.map(p => [esc(PAGE(p.page)), p.visits]))}
+      ${table("Da dove arrivano", S.refs.map(x => [esc(x.ref), x.visits]), "Nessun sito esterno: arrivano scrivendo l'indirizzo o da app (Instagram, WhatsApp).")}
+      ${table("Paesi", S.countries.map(x => [esc(country(x.country)), x.visits]))}
+      ${table("Dispositivi", S.devs.map(x => [DEV[x.dev] || "?", pct(x.visits, S.visits)]))}
+      ${table("Clic su WhatsApp / Instagram / email (da quale pagina)", clicks)}
+      ${table("Pagina dove escono (l'ultima vista)", S.exits.map(x => [esc(PAGE(x.page)), x.n]))}
+      ${S.hotels.length ? table("Ospiti degli hotel (QR)", S.hotels.map(x => [esc(x.via), x.visits])) : ""}
+    </div>
+    <h3>Gallery</h3>
+    <div class="kpis">${kpi(G.opened, "gallery aperte dai clienti", G.visits + " visite · " + G.views + " foto guardate da vicino")}${kpi((G.revenue + G.privRevenue) + "€", "incassati dalle gallery", `${G.paid} ordini + ${G.privPaid} saldi`)}${kpi(h, "dall'apertura al pagamento", "tempo tipico")}${kpi(G.downloads.galleries || 0, "gallery scaricate", `${G.downloads.zips || 0} zip · ${G.downloads.files || 0} file salvati`)}</div>
+    <div class="cols">
+      <div class="card funnel"><strong>Dall'apertura al pagamento</strong>${fun.map(([l, n]) => `<div><span>${l}<span class="b" style="width:${Math.round(100 * n / fmax)}%"></span></span><b>${n}</b></div>`).join("")}${G.cancelled ? `<p class="note">${G.cancelled} ordini annullati o rifatti.</p>` : ""}</div>
+      ${table("Dispositivi dei clienti", G.devs.map(x => [DEV[x.dev] || "?", pct(x.visits, G.visits)]))}
+      ${table("Cosa usano", [["Save all", act.g_saveall || 0], ["Download zip", act.g_zip || 0], ["Email me this link", act.g_email || 0], ["Copia link", act.g_copy || 0], ["Stampe", act.g_print || 0]])}
+      ${table("⚠️ Pagate ma mai scaricate", G.notSaved.map(x => [esc(x.client), "scade " + new Date(x.expires).toLocaleDateString("it-IT", { day: "numeric", month: "short" })]), "Tutti hanno scaricato ✓")}
+    </div>`;
+}
 
 /* ---------- watermark ----------
    Un "timbro" (logo, testo, seconda riga) disegnato una volta, poi ripetuto a tappeto (righe sfalsate, ruotato)
@@ -899,7 +955,7 @@ async function loadGalleries() {
     if (!list.length) { box.innerHTML = `<p class="note">Nessuna gallery. Creane una dalla scheda Studio.</p>`; return; }
     const iso = s => s ? new Date(s).toISOString().slice(0, 10) : "";
     box.innerHTML = `<table><thead><tr><th>Cliente</th><th>Stato</th><th>File</th><th>Scade</th><th></th></tr></thead><tbody>${list.map(g => `
-      <tr data-id="${g.id}"><td>${g.ready && !g.pruned && !g.share ? `<button data-a="photos" class="lnk" title="Vedi e modifica foto e video (vista tua, non del cliente)"><strong>${esc(g.client)}</strong></button>` : `<strong>${esc(g.client)}</strong>`}<br><span class="note">${esc(g.title)} · ${d(g.created)}</span><br><button data-a="edit" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica nome e titolo</button>${g.ready && !g.pruned && !g.share ? ` <button data-a="photos" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Foto e video</button>` : ""}${g.kind !== "open" && g.ready && !g.paid ? ` <button data-a="pick" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Fai scegliere le foto al cliente</button>` : ""}${g.kind === "open" && !g.pick ? `<br><label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-listed ${g.listed ? "checked" : ""}> In "Find your photos"</label>` : ""}</td>
+      <tr data-id="${g.id}"><td>${g.ready && !g.pruned && !g.share ? `<button data-a="photos" class="lnk" title="Vedi e modifica foto e video (vista tua, non del cliente)"><strong>${esc(g.client)}</strong></button>` : `<strong>${esc(g.client)}</strong>`}<br><span class="note">${esc(g.title)} · ${d(g.created)}</span><br><button data-a="edit" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Modifica nome e titolo</button> <button data-a="hist" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cosa ha fatto il cliente: quando ha aperto, cosa ha guardato, ordini, pagamenti, download">📜 Storico</button>${g.ready && !g.pruned && !g.share ? ` <button data-a="photos" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Foto e video</button>` : ""}${g.kind !== "open" && g.ready && !g.paid ? ` <button data-a="pick" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px">Fai scegliere le foto al cliente</button>` : ""}${g.kind === "open" && !g.pick ? `<br><label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-listed ${g.listed ? "checked" : ""}> In "Find your photos"</label>` : ""}</td>
       <td>${g.claimed && !g.paid ? `<span class="pill claim">💶 Dice di aver pagato${g.claimed_how ? " (" + esc(g.claimed_how) + ")" : ""}</span><br>` : ""}${!g.ready ? '<span class="pill w">Incompleta</span>' : g.kind === "open" && g.pick ? (g.oclaim != null ? `<span class="pill claim">💶 Dice di aver pagato${g.oclaim.slice(0, -1) ? " (" + esc(g.oclaim.slice(0, -1)) + ")" : ""}</span>` : g.opaid ? '<span class="pill y">Pagata ✓</span>' : g.onew ? '<span class="pill n">Ha scelto, da pagare</span>' : '<span class="pill w">Sceglie lui: non ha ancora scelto</span>')
         + (g.opaid ? "" : `<br><button data-a="unlock" style="margin-top:6px">🔓 Segna pagata e sblocca</button>`)
       : g.kind === "open" ? `<span class="pill w">Open session</span><br><span class="note">${g.orders} ordini${g.pruned ? " · solo foto pagate" : ""}</span>` : g.share ? '<span class="pill y">Da condividere</span>' : g.paid ? '<span class="pill y">Pagata</span>' : `<span class="pill n">Da pagare</span><br><button data-a="due" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cambia il saldo">${g.due ? "Saldo " + eur2(g.due / 100) : "Metti il saldo"}</button>`}</td>
@@ -915,6 +971,7 @@ async function loadGalleries() {
       const a = b.dataset.a;
       if (a === "copy") { await navigator.clipboard.writeText(galleryURL(id)); b.textContent = "Copiato ✓"; return; }
       if (a === "photos") { editPhotos(tr, g); return; }
+      if (a === "hist") { showHistory(g); return; }
       if (a === "unlock") {   // "sceglie lui": sblocca da qui, senza cercare l'ordine
         let orders = []; try { orders = (await api("open-orders/")).filter(o => o.gallery === id && o.status === "new"); } catch (e) { return alert(e.message); }
         const o = orders.find(o => o.claimed) || orders[0];
@@ -976,6 +1033,20 @@ function prepZip(gid, onText = () => {}) {
     await Promise.all([lane(), lane(), lane(), lane()]);
   })().finally(() => ZIPRUN.delete(gid));
   ZIPRUN.set(gid, run); return run;
+}
+// Storico di un cliente: dalla pubblicazione ai download (solo per te)
+async function showHistory(g) {
+  const d = document.createElement("div");
+  d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:grid;place-items:center;padding:16px";
+  d.innerHTML = `<div class="card" style="max-width:620px;width:100%;max-height:85vh;display:grid;grid-template-rows:auto 1fr auto;gap:10px"><strong>📜 Storico · ${esc(g.client)}</strong><div data-l style="overflow:auto">Carico…</div>
+    <div class="row" style="justify-content:space-between"><span class="note">Le tue aperture (da questo browser) non contano. Lo storico si cancella con la gallery.</span><button type="button" class="ghost" data-x>Chiudi</button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelector("[data-x]").onclick = () => d.remove(); d.onclick = e => { if (e.target === d) d.remove(); };
+  try {
+    const j = await api(`galleries/${g.id}/history`);
+    const when = s => new Date(s).toLocaleString("it-IT", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    d.querySelector("[data-l]").innerHTML = j.items.length ? `<ol style="list-style:none;margin:0;padding:0;display:grid;gap:8px">${j.items.map(i => `<li style="display:grid;grid-template-columns:28px 1fr;gap:6px"><span>${i.icon}</span><span><span class="note">${when(i.at)}</span><br>${esc(i.text)}</span></li>`).join("")}</ol>` : "Ancora niente.";
+  } catch (e) { d.querySelector("[data-l]").textContent = "Non riesco a caricare lo storico: " + e.message; }
 }
 function msgBox(title, text) {
   const d = document.createElement("div");

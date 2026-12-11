@@ -24,3 +24,29 @@
   const go = () => fetch("/api/open").then(r => r.ok ? r.json() : []).then(l => { if (l.length) document.querySelectorAll(".fyp .live,.m-fyp .live,.burger summary .live").forEach(e => e.hidden = false); }).catch(() => {});
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go();
 })();
+
+// Statistiche del sito per il Report di Studio: pagina vista e clic su WhatsApp / Instagram / email.
+// Niente cookie né dati personali: sid = numero a caso della visita (si perde chiudendo la scheda).
+// Il browser di Flavio (ha aperto Studio) non conta.
+(() => {
+  let sid = "", via = "";
+  try {
+    if (localStorage.getItem("vm-owner")) return;
+    sid = sessionStorage.getItem("vm-sid") || ""; if (!sid) { sid = Math.random().toString(36).slice(2, 14); sessionStorage.setItem("vm-sid", sid); }
+    const v = JSON.parse(localStorage.getItem("vm-via") || "null"); if (v && v.n) via = v.n;
+  } catch { return; }
+  if (navigator.webdriver) return;
+  const page = location.pathname;
+  const ref = document.referrer && !document.referrer.startsWith(location.origin) ? document.referrer : "";
+  const send = ev => {
+    const body = JSON.stringify({ sid, page, ref, via, ev });
+    try { if (!(navigator.sendBeacon && navigator.sendBeacon("/api/ev", new Blob([body], { type: "text/plain" })))) fetch("/api/ev", { method: "POST", body, keepalive: true }).catch(() => {}); } catch {}
+  };
+  send([{ k: "pv" }]);
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
+    const h = a.getAttribute("href") || "";
+    const k = /^https:\/\/wa\.me\//.test(h) ? "wa" : /instagram\.com/.test(h) ? "ig" : /^mailto:/.test(h) ? "mail" : null;
+    if (k) send([{ k }]);
+  }, true);
+})();

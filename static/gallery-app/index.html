@@ -140,6 +140,30 @@ body.v2{--ink:#ecebe7;--muted:#a3aaa8;--light:#172024;--line:#2a3539;background:
 (() => {
 const id = (location.pathname.match(/\/g\/([A-Za-z0-9]+)/) || [])[1];
 const $ = s => document.querySelector(s);
+/* ---------- storico per Flavio (Studio → Gallery → Storico): cosa succede in questa pagina. Niente cookie né IP;
+   sid = numero a caso della visita, si perde chiudendo la scheda. Il browser di Flavio (ha aperto Studio) non conta. ---------- */
+const track = (() => {
+  let owner = false, sid = "";
+  try { owner = !!localStorage.getItem("vm-owner"); sid = sessionStorage.getItem("vm-sid") || ""; if (!sid) { sid = Math.random().toString(36).slice(2, 14); sessionStorage.setItem("vm-sid", sid); } } catch {}
+  const q = []; let t = null;
+  const flush = () => {
+    clearTimeout(t); t = null; if (!q.length) return;
+    const body = JSON.stringify({ sid, g: id, ref: document.referrer && !document.referrer.startsWith(location.origin) ? document.referrer : "", ev: q.splice(0, 60) });
+    try { if (!(navigator.sendBeacon && navigator.sendBeacon("/api/ev", new Blob([body], { type: "text/plain" })))) fetch("/api/ev", { method: "POST", body, keepalive: true }).catch(() => {}); } catch {}
+  };
+  addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
+  addEventListener("pagehide", flush);
+  return (k, n) => { if (owner || !id) return; q.push(n ? { k, n: String(n).slice(0, 120) } : { k }); if (q.length >= 50) flush(); else if (!t) t = setTimeout(flush, 4000); };
+})();
+document.addEventListener("click", e => {
+  const c = s => e.target.closest(s);
+  if (c("#printbtn")) track("g_print");
+  else if (c("#zipdl")) track("g_zip");
+  else if (c("#saveall") && c("#saveall").textContent === SAVE_LABEL) track("g_saveall");
+  else if (c(".keep a[href^='mailto:']")) track("g_email");
+  else if (c(".keep [data-copy]")) track("g_copy");
+  else if (c("a.chip.pay")) track("g_pay", (c("a.chip.pay").querySelector("b") || {}).textContent || "");
+});
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // open session: chiave dell'ordine nel link (#o=…&k=…) o salvata su questo telefono
 let CRED = null, CHANGE = null;
@@ -205,6 +229,7 @@ async function load() {
   if (r.status === 410) return fail("This gallery has expired. Message me on WhatsApp if you still need your photos.");
   if (!r.ok) return fail("Gallery not found. Check the link, or message me on WhatsApp.");
   G = await r.json();
+  track("g_open");
   if (G.kind === "open") return renderOpen();
   if (!G.paid) { document.body.classList.add("locked"); document.addEventListener("contextmenu", e => { if (e.target.tagName === "IMG" || e.target.tagName === "VIDEO") e.preventDefault(); }); document.addEventListener("dragstart", e => { if (e.target.tagName === "IMG" || e.target.tagName === "VIDEO") e.preventDefault(); }); }
   document.title = `${G.client} · Verdemare`;
@@ -418,6 +443,7 @@ function open(i) { idx = i; $("#lb").classList.add("on"); show(); document.body.
 function close() { $("#lb").classList.remove("on"); $("#lbstage").querySelectorAll("img,video").forEach(x => x.remove()); document.body.style.overflow = ""; }
 function show() {
   const f = G.files[idx], st = $("#lbstage");
+  track("g_view", f.n);
   st.querySelectorAll("img,video").forEach(x => x.remove());
   let m;
   if (isVid(f) && G.paid) { m = document.createElement("video"); m.src = F("orig", f.n); m.controls = true; m.playsInline = true; }
@@ -725,6 +751,7 @@ function bindGrid() {
   $("#grid").onkeydown = e => { if (e.key === "Enter") e.target.closest(".cell")?.click(); };
 }
 function openCheckout() {
+  track("g_pay", "checkout");
   const n = sel.size, total = priceOf(sel.keys()), [np, nv] = splitN(sel.keys());
   $("#cobox").innerHTML = `<h2>Your ${nv ? "photos and videos" : "photos"}</h2>
     <div class="mini">${[...sel.keys()].slice(0, 12).map(k => { const f = G.files.find(x => x.n === k); return `<img src="${F(G.paid ? "thumb" : "tw", thumbName(f))}" alt="">`; }).join("")}${n > 12 ? `<span>+${n - 12}</span>` : ""}</div>
