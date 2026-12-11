@@ -10,7 +10,7 @@
   </div>
 
   <div class="hero-text wrap">
-    <h1>{{ .Params.hero_title }}</h1>
+    <h1>{{ replace .Params.hero_title " " "<br>" | safeHTML }}</h1>
     <p>{{ .Params.hero_text }} From&nbsp;{{ index $p.photo 0 }}€.</p>
     <a class="btn" href="/booking/">Book your session</a>
     <a class="btn btn-o hide-m" href="/prices/">See all prices</a><a class="lnk show-m" href="/prices/">Prices</a>
