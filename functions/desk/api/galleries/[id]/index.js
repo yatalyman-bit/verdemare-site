@@ -50,5 +50,6 @@ export async function onRequestDelete({ env, params }) {
   await env.DB.prepare("DELETE FROM file_crc WHERE gallery = ?").bind(params.id).run();
   await env.DB.prepare("DELETE FROM downloads WHERE gallery = ?").bind(params.id).run();
   await env.DB.prepare("DELETE FROM events WHERE gallery = ?").bind(params.id).run();
+  await env.DB.prepare("DELETE FROM feedback WHERE gallery = ? AND public = 0").bind(params.id).run();
   return json({ ok: true });
 }

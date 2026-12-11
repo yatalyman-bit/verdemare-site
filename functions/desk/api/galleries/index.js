@@ -11,6 +11,7 @@ export async function onRequestGet({ env, request }) {
     (SELECT COUNT(*) FROM open_orders o WHERE o.gallery = g.id AND o.status = 'paid') AS opaid,
     (SELECT COUNT(*) FROM open_orders o WHERE o.gallery = g.id AND o.status = 'new') AS onew,
     (SELECT MAX(d.at) FROM downloads d WHERE d.gallery = g.id) AS dl_last,
+    (SELECT f.rating FROM feedback f WHERE f.gallery = g.id ORDER BY f.at DESC LIMIT 1) AS fb,
     (SELECT COUNT(DISTINCT d.name) FROM downloads d WHERE d.gallery = g.id AND d.how != 'zip' AND d.name != 'originals.zip') AS dl_files,
     (SELECT COUNT(*) FROM downloads d WHERE d.gallery = g.id AND (d.name = 'originals.zip' OR d.how = 'zip')) AS dl_zip,
     (SELECT o.claimed_how || '|' FROM open_orders o WHERE o.gallery = g.id AND o.status = 'new' AND o.claimed IS NOT NULL ORDER BY o.created DESC LIMIT 1) AS oclaim

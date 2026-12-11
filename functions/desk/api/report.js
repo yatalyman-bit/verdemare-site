@@ -36,7 +36,7 @@ export async function onRequestGet({ env, request }) {
          SUM(CASE WHEN status = 'paid' THEN total ELSE 0 END) AS revenue, SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled FROM open_orders WHERE created >= ?`, since),
     one(`SELECT COUNT(*) AS n, SUM(g.due) AS due FROM events e JOIN galleries g ON g.id = e.gallery WHERE e.kind = 'g_paid' AND e.at >= ?`, since),
     one("SELECT COUNT(DISTINCT gallery) AS galleries, SUM(CASE WHEN how = 'zip' THEN 1 ELSE 0 END) AS zips, COUNT(DISTINCT CASE WHEN how != 'zip' THEN gallery || name END) AS files FROM downloads WHERE at >= ?", since),
-    q("SELECT kind, COUNT(*) AS n FROM events WHERE gallery IS NOT NULL AND kind IN ('g_email','g_copy','g_print','g_zip','g_saveall') AND at >= ? GROUP BY kind", since),
+    q("SELECT kind, COUNT(*) AS n FROM events WHERE gallery IS NOT NULL AND kind IN ('g_email','g_copy','g_print','g_zip','g_saveall','g_share','g_book') AND at >= ? GROUP BY kind", since),
   ]);
   // tempo tra la prima apertura della gallery e il pagamento (ordini pagati nel periodo)
   const waits = await q(`SELECT (julianday(o.paid) - julianday(MIN(e.at))) * 24 AS hours FROM open_orders o JOIN events e ON e.gallery = o.gallery AND e.kind = 'g_open'
@@ -47,7 +47,12 @@ export async function onRequestGet({ env, request }) {
   const notSaved = await q(`SELECT g.id, g.client, g.expires FROM galleries g WHERE g.ready = 1 AND g.expires > ? AND (g.paid = 1 OR EXISTS (SELECT 1 FROM open_orders o WHERE o.gallery = g.id AND o.status = 'paid'))
     AND NOT EXISTS (SELECT 1 FROM downloads d WHERE d.gallery = g.id) ORDER BY g.expires LIMIT 20`, new Date().toISOString());
 
-  return json({
+  // com'è andata: voti e commenti (gli ultimi 30)
+  const [fbCount, fbList] = await Promise.all([
+    q("SELECT rating, COUNT(*) AS n FROM feedback WHERE at >= ? GROUP BY rating", since),
+    q("SELECT at, client, rating, comment, public FROM feedback WHERE at >= ? AND comment IS NOT NULL AND comment != '' ORDER BY at DESC LIMIT 30", since),
+  ]);
+  return json({ feedback: { counts: fbCount, list: fbList },
     days,
     site: { visits: visits.visits || 0, views: visits.views || 0, pages, refs, countries, devs, clicks, hotels, daily, exits, waVisits: waVisits.n || 0, bookings },
     galleries: { opened: opened.galleries || 0, visits: opened.visits || 0, devs: gdev, views: viewed.views || 0, photos: viewed.photos || 0, payScreens: payScreens.n || 0,

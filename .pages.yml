@@ -12,6 +12,7 @@ content:
       - { name: place, label: Luogo, type: string }
       - { name: booking_message, label: Messaggio WhatsApp precompilato, type: string }
       - { name: goatcounter, label: Codice GoatCounter, type: string }
+      - { name: review_url, label: Link per lasciare una recensione (Google), type: string }
       - name: prices
         label: Prezzi
         type: object

@@ -12,14 +12,16 @@ export async function onRequestGet({ env, params }) {
   const id = params.id;
   const g = await env.DB.prepare("SELECT id, client, created, claimed, claimed_how, paid, kind, pick FROM galleries WHERE id = ?").bind(id).first();
   if (!g) return json({ error: "Non trovata." }, 404);
-  const [ev, orders, dls] = await Promise.all([
+  const [ev, orders, dls, fbs] = await Promise.all([
     env.DB.prepare("SELECT at, sid, kind, name, dev, country FROM events WHERE gallery = ? ORDER BY at LIMIT 5000").bind(id).all(),
     env.DB.prepare("SELECT id, created, photos, total, name, status, paid, claimed, claimed_how, gifts FROM open_orders WHERE gallery = ? ORDER BY created").bind(id).all(),
     env.DB.prepare("SELECT at, how, name, bytes FROM downloads WHERE gallery = ? ORDER BY at").bind(id).all(),
+    env.DB.prepare("SELECT at, client, rating, comment, public FROM feedback WHERE gallery = ?").bind(id).all(),
   ]);
   const out = [];
   const add = (at, icon, text) => at && out.push({ at, icon, text });
   add(g.created, "📤", "Gallery pubblicata");
+  for (const f of fbs.results || []) add(f.at, { 3: "😍", 2: "🙂", 1: "😕" }[f.rating] || "💬", `${{ 3: "Love them", 2: "Good", 1: "Not quite" }[f.rating]}${f.client && f.client !== g.client ? " · " + f.client : ""}${f.comment ? ": “" + f.comment + "”" : ""}${f.public ? " · puoi pubblicarla ✓" : ""}`);
   if (g.claimed) add(g.claimed, "💶", `Ha premuto "I've paid"${g.claimed_how ? " (" + g.claimed_how + ")" : ""}`);
 
   // eventi della pagina, raggruppati per visita (sid): una riga per apertura, una per le foto guardate
@@ -35,6 +37,8 @@ export async function onRequestGet({ env, params }) {
     else if (e.kind === "g_print") add(e.at, "🖨️", "Ha guardato le stampe");
     else if (e.kind === "g_zip") add(e.at, "📦", "Ha premuto Download zip");
     else if (e.kind === "g_saveall") add(e.at, "📲", "Ha premuto Save all");
+    else if (e.kind === "g_share") add(e.at, "📸", `Ha preparato una foto per Instagram (${e.name || ""})`);
+    else if (e.kind === "g_book") add(e.at, "🏄", `Ha guardato la sessione privata (${e.name || ""})`);
     else if (e.kind === "g_paid") add(e.at, "🔓", `Segnata pagata ${e.name || ""}`.trim());
   }
   for (const v of visits.values()) {

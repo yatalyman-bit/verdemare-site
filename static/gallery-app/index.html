@@ -20,6 +20,12 @@ h1{font-family:Norwester,sans-serif;font-weight:400;color:var(--o);font-size:cla
 .btn{display:inline-flex;align-items:center;gap:8px;background:var(--o);color:#fff;border:2px solid var(--o);font-weight:700;font-size:.95rem;padding:.75em 1.3em;border-radius:99px;cursor:pointer;text-decoration:none}
 .btn.o{background:#fff;color:var(--o)}.btn:disabled{opacity:.5;cursor:default}
 .panel{background:var(--light);border-radius:14px;padding:16px 18px;margin:0 0 20px;display:grid;gap:12px}
+/* dopo il download: com'è andata, condividi, la prossima volta */
+.faces{display:flex;flex-wrap:wrap;gap:8px}.faces button{font:inherit;font-weight:700;padding:10px 14px;border-radius:99px;border:2px solid var(--o);background:transparent;color:inherit;cursor:pointer;min-height:44px}
+.faces button[aria-pressed=true]{background:var(--o);color:#1a0f06}
+.fbt{width:100%;min-height:90px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid #ffffff33;background:transparent;color:inherit}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:.92rem}.chk input{width:20px;height:20px;margin-top:2px}
+.next{background:var(--o);color:#1a0f06;border-radius:14px;padding:18px 20px;margin:0 0 20px;display:grid;gap:10px}.next h2{margin:0;color:#1a0f06}.next a.btn{background:#1a0f06;color:#fff;border-color:#1a0f06}.next a.btn.o{background:transparent;color:#1a0f06}
 .keep{background:#eef6f1;border:1px solid #b9dcc6;border-radius:12px;padding:10px 14px;margin:4px 0 0;font-size:.92rem}
 .expire{background:#fff4e8;border:1px solid #f3c99f;border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:.95rem}
 .panel p{margin:0}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -153,7 +159,8 @@ const track = (() => {
   };
   addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
   addEventListener("pagehide", flush);
-  return (k, n) => { if (owner || !id) return; q.push(n ? { k, n: String(n).slice(0, 120) } : { k }); if (q.length >= 50) flush(); else if (!t) t = setTimeout(flush, 4000); };
+  // le foto guardate vanno a gruppi; le azioni (salva, condividi, sessione privata…) partono subito
+  return (k, n) => { if (owner || !id) return; q.push(n ? { k, n: String(n).slice(0, 120) } : { k }); if (q.length >= 50 || k !== "g_view") { clearTimeout(t); t = setTimeout(flush, 300); } else if (!t) t = setTimeout(flush, 4000); };
 })();
 document.addEventListener("click", e => {
   const c = s => e.target.closest(s);
@@ -249,7 +256,7 @@ function render() {
   } else {
     top += `<div class="panel"><p><strong>Your ${what(photos, vids)} ${G.files.length > 1 ? "are" : "is"} ready.</strong> Full quality, no watermark<span id="tsize"></span>.</p>
       ${saveBtns()}
-      <p class="small">${sizesNote()}${G.share ? " Share them freely, tag @verdemare.photo 🌊" : ""}</p>${G.share ? "" : keepBox(G.expires)}</div>`;
+      <p class="small">${sizesNote()}${G.share ? " Share them freely, tag @verdemare.photo 🌊" : ""}</p>${G.share ? "" : keepBox(G.expires)}</div>${G.share ? "" : afterBox()}`;
   }
   if (G.prints && G.prints.length) top += `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>`;
   $("#app").innerHTML = top + `<div class="grid" id="grid">${G.files.map((f, i) => `
@@ -272,12 +279,13 @@ function prog(pct, text) {
   bar.querySelector("i").style.width = pct == null ? "" : Math.max(2, Math.min(100, pct)) + "%";
   d.querySelector("p").innerHTML = text;
 }
-const progDone = (text, ms = 0) => { prog(100, text); if (ms) setTimeout(() => { const d = $("#dlp"); if (d) d.hidden = true; }, ms); };
+const progDone = (text, ms = 0) => { prog(100, text); showFb(); if (ms) setTimeout(() => { const d = $("#dlp"); if (d) d.hidden = true; }, ms); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Due scelte sole: salvare tutto (file per file, nella galleria) o lo zip (tutto in un file). Il peso si vede una volta, in alto.
 const saveBtns = () => `<div class="row"><button class="btn" id="saveall">${SAVE_LABEL}</button><button class="btn o" id="zipdl">Download zip <small>(all in one file)</small></button></div>
       <p class="small" id="savest"></p><div class="dlp" id="dlp" hidden><div class="dlbar"><i></i></div><p></p></div>`;
 function bindSave() {
+  bindAfter();
   const b = $("#saveall"); if (b) b.onclick = startSave;
   if ($("#zipdl")) {
     $("#zipdl").onclick = zipAll;
@@ -472,7 +480,67 @@ function show() {
   } else if (G.paid) {
     const b = document.createElement("button"); b.className = "btn"; b.textContent = "Save";
     b.onclick = () => saveOne(f, b); a.appendChild(b);
+    if (!isVid(f) && !G.share) { const s = document.createElement("button"); s.className = "btn o"; s.textContent = canShareFiles ? "Share" : "Copy caption"; s.title = "For Instagram: the caption with the tag is copied, just paste it"; s.onclick = () => shareIG(f, s); a.appendChild(s); }
   }
+}
+/* ---------- dopo il download: com'è andata, condividi su Instagram, la prossima volta ---------- */
+const IGCAP = () => `Shot by @${G.instagram || "verdemare.photo"} 📸🌊\n#verdemare #peniche #surfphotography #surfing`;
+function afterBox() {
+  const fb = G.feedback || null, wa = t => `https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent(t)}`;
+  return `<div class="panel" id="fb" ${G.saved || fb ? "" : "hidden"}>
+      <strong>How do you like your photos?</strong>
+      <div class="faces" role="group" aria-label="How do you like your photos?">${[[3, "😍 Love them"], [2, "🙂 Good"], [1, "😕 Not quite"]].map(([r, l]) => `<button type="button" data-r="${r}" aria-pressed="${fb && fb.rating === r}">${l}</button>`).join("")}</div>
+      <div id="fbmore" ${fb ? "" : "hidden"}>
+        <p class="small" id="fbq" style="margin:0 0 8px"></p>
+        <textarea class="fbt" id="fbc" maxlength="1500" aria-label="Your words">${esc(fb && fb.comment || "")}</textarea>
+        <label class="chk" id="fbpubl" hidden><input type="checkbox" id="fbpub" ${fb && fb.public ? "checked" : ""}> You can share my words (with my first name) on Verdemare's website and Instagram.</label>
+        <div class="row" style="margin-top:8px"><button class="btn" type="button" id="fbsend">Send</button><a class="btn o" id="fbwa" hidden href="${wa("Hi Flavio! About my photos (" + G.client + "): ")}" target="_blank" rel="noopener">Talk to me on WhatsApp</a></div>
+        <p class="small" id="fbok" style="margin:8px 0 0"></p>
+        ${G.review_url ? `<p id="fbrev" hidden style="margin:8px 0 0"><a class="btn o" href="${esc(G.review_url)}" target="_blank" rel="noopener">⭐ Leave a review on Google</a></p>` : ""}
+      </div>
+    </div>
+    <div class="panel"><strong>📸 Posting them on Instagram?</strong><span class="small">Open a photo and tap <b>${canShareFiles ? "Share" : "Copy caption"}</b>: ${canShareFiles ? "pick Instagram, then paste the caption (already copied) and" : "the caption is copied, paste it in your post and"} tag <b>@${esc(G.instagram || "verdemare.photo")}</b>. I'll repost my favourites 🤙</span></div>
+    <div class="next"><h2>Loved being in the water?</h2>
+      <p style="margin:0">Next time, a private session: just you (or you and your friends), one hour in the water with the camera on you, photos and video of every wave.${G.from_price ? ` From ${G.from_price}€.` : ""}</p>
+      <div class="row"><a class="btn" data-book href="/prices/">See sessions &amp; prices</a><a class="btn o" data-book href="${wa("Hi Flavio! I loved my photos (" + G.client + "). I'd like a private session: ")}" target="_blank" rel="noopener">Ask me on WhatsApp</a></div>
+    </div>`;
+}
+const FBQ = { 3: "So happy! Want to tell me what you liked most? (optional)", 2: "Thanks! Anything I could have done better? (optional)", 1: "I'm sorry. Tell me what's not right and I'll do my best to fix it." };
+function bindAfter() {
+  const box = $("#fb"); if (!box) return;
+  let rating = G.feedback ? G.feedback.rating : 0;
+  const upd = () => {
+    box.querySelectorAll("[data-r]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === rating));
+    if (!rating) return; $("#fbmore").hidden = false; $("#fbq").textContent = FBQ[rating];
+    $("#fbpubl").hidden = rating !== 3; $("#fbwa").hidden = rating !== 1; $("#fbc").placeholder = rating === 1 ? "What's wrong? (the more you tell me, the better)" : "Your words…";
+  };
+  upd();
+  box.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { rating = +b.dataset.r; upd(); send(true); });   // il voto arriva subito, il commento quando preme Send
+  const send = async quiet => {
+    const ok = $("#fbok"); if (!quiet) ok.textContent = "Sending…";
+    try {
+      const r = await fetch(`/api/g/${id}/feedback`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ rating, comment: $("#fbc").value, public: $("#fbpub").checked, o: CRED && CRED.o, k: CRED && CRED.k }) });
+      if (!r.ok) throw 0;
+      ok.textContent = quiet ? "" : rating === 1 ? "Thanks for telling me. I'll get back to you soon." : "Thank you! 🌊";
+      const rev = $("#fbrev"); if (rev) rev.hidden = rating !== 3;
+    } catch { ok.textContent = "Couldn't send it, try again in a moment."; }
+  };
+  $("#fbsend").onclick = () => send(false);
+  document.addEventListener("click", e => { if (e.target.closest("[data-book]")) track("g_book", e.target.closest("[data-book]").getAttribute("href").startsWith("/") ? "prezzi" : "whatsapp"); });
+}
+function showFb() { const b = $("#fb"); if (b && b.hidden) b.hidden = false; }
+// Instagram: nessun sito può pubblicare o taggare al posto del cliente. Prepariamo la foto (versione web, leggera) e copiamo la didascalia col tag.
+async function shareIG(f, b) {
+  track("g_share", f.n);
+  const copy = async () => { try { await navigator.clipboard.writeText(IGCAP()); return true; } catch { return false; } };
+  if (!canShareFiles) { b.textContent = (await copy()) ? "Caption copied ✓" : "Copy failed"; return; }
+  b.disabled = true; b.textContent = "Loading…";
+  try {
+    const r = await fetch(F("web", f.n)); if (!r.ok) throw 0; const bl = await r.blob();
+    const file = new File([bl], f.n, { type: bl.type || "image/jpeg" });
+    b.disabled = false; b.textContent = "Share now";
+    b.onclick = async () => { await copy(); try { await navigator.share({ files: [file] }); b.textContent = "Shared ✓ · paste the caption"; } catch { b.textContent = "Share now"; } };
+  } catch { b.disabled = false; b.textContent = "Try again"; }
 }
 // Sempre l'originale, a piena qualità. iPhone: foglio di condivisione (→ "Salva immagine"). Android e computer: download vero.
 async function saveOne(f, b) {
@@ -483,9 +551,10 @@ async function saveOne(f, b) {
       const r = await fetch(SV(F("orig", f.n), how)); if (!r.ok) throw new Error(r.status); const bl = await r.blob();
       const file = new File([bl], f.n, { type: bl.type || (isVid(f) ? "video/mp4" : "image/jpeg") });
       b.disabled = false; b.textContent = "Save now";
-      b.onclick = async () => { try { await navigator.share({ files: [file] }); b.textContent = "Saved ✓"; } catch {} };
+      b.onclick = async () => { try { await navigator.share({ files: [file] }); b.textContent = "Saved ✓"; showFb(); } catch {} };
     } catch { b.disabled = false; b.textContent = "Try again"; }
   } else { const a = document.createElement("a"); a.href = SV(DL(F("orig", f.n)), how); a.download = f.n; document.body.appendChild(a); a.click(); a.remove(); b.textContent = "Saved ✓ (see downloads)"; }
+  showFb();
 }
 const step = d => { idx = (idx + d + G.files.length) % G.files.length; show(); };
 $("#lbp").onclick = () => step(-1); $("#lbn").onclick = () => step(1); $("#lbx").onclick = close;
@@ -693,7 +762,7 @@ function renderOpen() {
     const [pp, pv] = splitN(o.photos);
     $("#app").innerHTML = head + `<div class="panel"><p><strong>Your ${what(pp, pv)} ${o.photos.length > 1 ? "are" : "is"} ready.</strong> Full quality, no watermark<span id="tsize"></span>.${(o.gifts || []).length ? ` 🎁 ${what(...splitN(o.gifts))} as a gift from me, enjoy!` : ""}</p>
       ${saveBtns()}
-      <p class="small">${sizesNote()}</p>${keepBox(new Date(new Date(o.paid || Date.now()).getTime() + (G.kept_days || 30) * 864e5))}</div>`
+      <p class="small">${sizesNote()}</p>${keepBox(new Date(new Date(o.paid || Date.now()).getTime() + (G.kept_days || 30) * 864e5))}</div>${afterBox()}`
       + (pp && G.prints && G.prints.length ? `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>` : "")
       + gridHTML() + privateLine;
     bindGrid(); bindSave();
