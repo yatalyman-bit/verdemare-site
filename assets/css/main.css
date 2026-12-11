@@ -440,7 +440,8 @@ h2{font-size:clamp(2.2rem,5vw,4.2rem);line-height:.95;letter-spacing:.005em}
 /* Bollino nell'apertura (computer) */
 .hero-badge{position:absolute;right:max(24px,calc((100vw - 1280px)/2 + 24px));bottom:clamp(60px,9vw,120px);z-index:2;display:none}
 .hero-badge .badge-r{width:190px;height:190px}.hero-badge .badge-r img{inset:33px;width:124px;height:124px}
-@media(min-width:900px){.hero-badge{display:block}}
+@media(min-width:1200px){.hero-badge{display:block}}
+.hero{overflow-x:clip}   /* il polpo del bollino non deve sporgere a destra */
 /* Footer compatto */
 .foot .wrap{align-items:center}
 /* Dissolvenza mentre scorri */
