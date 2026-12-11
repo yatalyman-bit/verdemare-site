@@ -108,6 +108,11 @@ body.v2{--ink:#ecebe7;--muted:#a3aaa8;--light:#172024;--line:#2a3539;background:
 .hero2 .cap .btn{pointer-events:auto}
 .hero2 .dots{position:absolute;right:max(16px,calc(50vw - 584px));bottom:40px;z-index:2;display:flex;gap:6px}
 .hero2 .dots i{width:7px;height:7px;border-radius:50%;background:#fff6}.hero2 .dots i.on{background:#fff}
+.hero2{touch-action:pan-y}
+.hero2 .cnt{position:absolute;right:max(16px,calc(50vw - 584px));bottom:36px;z-index:2;color:#fff;font-size:.85rem;background:#0006;padding:3px 10px;border-radius:99px}
+.hero2 .nav{position:absolute;top:50%;z-index:2;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:0;background:#0005;color:#fff;font-size:1.6rem;line-height:1;cursor:pointer;opacity:0;transition:opacity .2s}
+.hero2 .nav.p{left:14px}.hero2 .nav.n{right:14px}.hero2:hover .nav{opacity:1}
+@media (hover:none){.hero2 .nav{display:none}}
 .paylater{margin:8px 0 40px}body:has(.bar.on) .hero2{height:calc(100svh - 76px)}
 .paylater h2{font-family:Norwester,sans-serif;font-weight:400;color:var(--o);font-size:2rem;margin:0 0 12px}
 .topnote{color:var(--muted);margin:0 0 14px}
@@ -232,12 +237,16 @@ function prog(pct, text) {
 }
 const progDone = (text, ms = 0) => { prog(100, text); if (ms) setTimeout(() => { const d = $("#dlp"); if (d) d.hidden = true; }, ms); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const totalBytes = () => G.files.reduce((a, f) => a + (f.s || 0), 0);
 const saveAllBtn = () => SHARE ? `<div class="row"><button class="btn" id="saveall">Save all to Photos</button></div><p class="small" id="savest"></p>`
-  : ANDROID ? `<div class="row"><button class="btn" id="saveall">Save all to my phone${totalBytes() ? ` (${fmtSize(totalBytes())})` : ""}</button></div><p class="small" id="savest"></p>` : "";
+  : ANDROID ? `<div class="row"><button class="btn" id="saveall">Save all to my phone</button></div><p class="small" id="savest"></p>` : "";
 function bindSave() {
   const b = $("#saveall"); if (b) b.onclick = SHARE ? shareAll : downloadAll;
-  if ($("#zipdl")) { $("#zipdl").onclick = zipAll; zipPrepare().then(zipLabel).catch(() => {}); }   // lo zip si prepara già mentre guarda le foto
+  if ($("#zipdl")) {
+    $("#zipdl").onclick = zipAll;
+    // peso vero dei file (dal server), uguale per i due pulsanti: si vede subito, anche mentre lo zip si prepara
+    zipCheck().then(st => { ZP.total = st.total; zipLabel(st); const sa = $("#saveall"); if (sa && !sa.disabled && st.total) sa.textContent = `${SHARE ? "Save all to Photos" : "Save all to my phone"} (${fmtSize(st.total)})`; }).catch(() => {});
+    zipPrepare().catch(() => {});   // lo zip si prepara già mentre guarda le foto
+  }
 }
 // iPhone: gruppi di max 10 file e ~60 MB; il pulsante passa da solo al gruppo dopo
 function shareAll() {
@@ -327,25 +336,42 @@ if (V2) {
     const app = $("#app"); if (!app || app.querySelector(".hero2") || !$("#grid")) return;
     // 1) primo schermo: presentazione a tutto schermo delle sue foto (dalla copertina), nome sopra
     const ph = G.files.filter(f => !isVid(f)); if (!ph.length) return;
-    const ci = Math.max(0, ph.findIndex(f => f.n === G.cover)), list = [...ph.slice(ci), ...ph.slice(0, ci)].slice(0, 12);
+    const ci = Math.max(0, ph.findIndex(f => f.n === G.cover)), list = [...ph.slice(ci), ...ph.slice(0, ci)];   // tutte: si scorrono col dito (si caricano solo quando servono)
     const src = f => unlocked() ? F("web", f.n) : F("prev", thumbName(f));
     const h1 = app.querySelector("h1"), sub = h1 && h1.nextElementSibling && h1.nextElementSibling.classList.contains("sub") ? h1.nextElementSibling : null;
     const hero = document.createElement("section"); hero.className = "hero2";
-    hero.innerHTML = list.map((f, i) => `<img alt="" ${i < 2 ? `src="${src(f)}"` : `data-src="${src(f)}"`} class="${i ? "" : "on"}">`).join("")
+    hero.innerHTML = list.map((f, i) => `<img alt="" draggable="false" ${i < 2 ? `src="${src(f)}"` : `data-src="${src(f)}"`} class="${i ? "" : "on"}">`).join("")
       + `<div class="cap"><h1>${esc(G.client)}</h1>${sub ? `<p>${sub.innerHTML}</p>` : G.title ? `<p>${esc(G.title)}</p>` : ""}<button class="btn" id="seeall">See your photos ↓</button></div>`
-      + (list.length > 1 ? `<div class="dots">${list.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : "");
+      + (list.length > 1 ? `<button class="nav p" aria-label="Previous">‹</button><button class="nav n" aria-label="Next">›</button>` : "")
+      + (list.length > 12 ? `<div class="cnt">1 / ${list.length}</div>` : list.length > 1 ? `<div class="dots">${list.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : "");
     if (h1) h1.remove(); if (sub) sub.remove();
     app.prepend(hero); document.body.classList.add("hashero");
-    const imgs = [...hero.querySelectorAll("img")], dots = [...hero.querySelectorAll(".dots i")]; let k = 0;
+    const imgs = [...hero.querySelectorAll("img")], dots = [...hero.querySelectorAll(".dots i")], cnt = hero.querySelector(".cnt"); let k = 0, pauseTill = 0;
+    const load = i => { const im = imgs[(i + imgs.length) % imgs.length]; if (im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; } };
+    const go = n => {
+      n = (n + imgs.length) % imgs.length; if (n === k) return;
+      load(n); load(n + 1); load(n - 1);   // quella e le vicine si scaricano prima
+      imgs[k].classList.remove("on"); imgs[n].classList.add("on");
+      if (dots.length) { dots[k].classList.remove("on"); dots[n].classList.add("on"); }
+      if (cnt) cnt.textContent = `${n + 1} / ${imgs.length}`;
+      k = n;
+    };
+    const manual = n => { pauseTill = Date.now() + 12000; go(n); };   // se scorre lui, l'automatico aspetta
     clearInterval(heroTimer);
     if (list.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) heroTimer = setInterval(() => {
-      if (document.hidden || $("#lb").classList.contains("on")) return;
-      const n = (k + 1) % imgs.length, nn = imgs[(n + 1) % imgs.length];
-      if (nn.dataset.src) { nn.src = nn.dataset.src; delete nn.dataset.src; }   // la successiva si scarica prima
-      if (imgs[n].dataset.src) { imgs[n].src = imgs[n].dataset.src; delete imgs[n].dataset.src; }
-      imgs[k].classList.remove("on"); imgs[n].classList.add("on"); if (dots.length) { dots[k].classList.remove("on"); dots[n].classList.add("on"); } k = n;
+      if (document.hidden || $("#lb").classList.contains("on") || Date.now() < pauseTill) return;
+      go(k + 1);
     }, 4500);
-    hero.onclick = e => { if (e.target.id === "seeall") return; const i = G.files.indexOf(list[k]); if (i >= 0) open(i); };
+    // scorrere col dito (o trascinare col mouse): a sinistra la successiva, a destra la precedente
+    let x0 = null, y0 = 0, swiped = false;
+    hero.addEventListener("pointerdown", e => { if (e.target.closest(".btn,.nav")) return; x0 = e.clientX; y0 = e.clientY; swiped = false; });
+    hero.addEventListener("pointerup", e => {
+      if (x0 == null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { swiped = true; manual(dx < 0 ? k + 1 : k - 1); }
+    });
+    hero.addEventListener("pointercancel", () => { x0 = null; });
+    hero.querySelectorAll(".nav").forEach(b => b.onclick = e => { e.stopPropagation(); manual(b.classList.contains("n") ? k + 1 : k - 1); });
+    hero.onclick = e => { if (e.target.id === "seeall" || e.target.closest(".nav")) return; if (swiped) { swiped = false; return; } const i = G.files.indexOf(list[k]); if (i >= 0) open(i); };
     $("#seeall").onclick = () => $("#grid").scrollIntoView({ behavior: "smooth" });
     // 2) prima le foto, poi i soldi: le parti col prezzo/pagamento scendono sotto le foto (solo finché non è pagata)
     if (!unlocked() && !document.body.classList.contains("day")) {
