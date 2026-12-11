@@ -562,3 +562,18 @@ body:has(.burger[open]) .nav{background:var(--dark)!important}
 .logo{font-size:1.15rem;letter-spacing:0}@media (max-width:600px){.logo{font-size:.95rem}}
 
 /* titoli in MAIUSCOLO come nella pagina d esempio; titolo della home grande ma con la foto libera (3 righe) */ h1,h2,.scard h3,.tile h3,.hcard h3{text-transform:uppercase} .hero .hero-text h1{font-size:clamp(2.6rem,7.6vw,7rem);line-height:1.04;max-width:none} @media (max-width:600px){.hero .hero-text h1{font-size:calc((100vw - 32px) / 8.2);line-height:.9}} .tile h3{font-size:clamp(2.2rem,4.6vw,4rem)}
+
+/* ---- rifiniture (11 dic) ---- */
+/* menu: "Sessions ▾" alla stessa altezza delle altre voci */
+.links{align-items:center}.nav .links a,.nav .dd-btn{line-height:1;display:inline-flex;align-items:center;gap:.45em}.nav .dd-btn span{font-size:.75em;line-height:1}
+/* home: Solo / Couple / Friends con i titoli alla stessa altezza (il prezzo di Friends va su due righe) */
+@media(min-width:760px){.scard .sc-p{min-height:3.1em}}
+/* citazione: virgolette anche alla fine */
+.ab-close .ab-quote::after{content:"”";font-family:var(--tf);color:var(--orange);font-size:1.7em;line-height:0;vertical-align:-.4em;margin-left:.1em}
+/* aperture delle pagine: prezzo sempre sotto il titolo, titolo più basso così non copre i visi */
+.cine-price{display:block;margin-top:.45em;line-height:1}
+.cine h1{font-size:min(clamp(2.6rem,6.4vw,6.4rem),11vh);line-height:1}
+@media(max-width:600px){.cine h1{font-size:min(12vw,3.2rem)}}
+@media(min-width:760px){.cine .cine-t{min-height:3em}}   /* stessa altezza del titolo anche se la frase va su due righe */
+.burger:not([open]) > nav{display:none}
+@media(max-width:600px){main h2{font-size:min(2.2rem,calc((100vw - 32px) / 11.2))}main h1{font-size:min(3rem,calc((100vw - 32px) / 7.2))}}
