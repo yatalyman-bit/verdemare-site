@@ -1,4 +1,4 @@
-import { notify } from "../../../../../lib/notify.js";
+import { logSave, HOW } from "../../../../../lib/downloads.js";
 import { getGallery, getOrder, paidPhotos, json, needBindings, key, okName, thumbOf, KINDS, PUBLIC_KINDS } from "../../../../../lib/gallery.js";
 
 // Una gallery con 70 foto = 70 richieste quasi insieme: i dati della gallery si tengono in memoria per pochi secondi
@@ -12,17 +12,7 @@ async function gallery(env, id) {
 }
 
 // /api/g/<id>/f/<kind>/<name>  — anteprime sempre; versioni pulite, originali e zip solo dopo il saldo.
-// Quando il cliente salva/scarica (le pagine aggiungono ?save=…): una riga in "downloads" e un avviso a Flavio,
-// al massimo uno ogni 30 minuti per gallery (un "salva tutte" sono decine di file).
-const HOW = { zip: "lo zip con tutti gli originali", phone: "le foto sul telefono", one: "una foto", full: "una foto a piena risoluzione", video: "un video" };
-async function logSave(env, g, how, name, bytes) {
-  try {
-    const now = new Date(), since = new Date(now - 30 * 6e4).toISOString();
-    const recent = await env.DB.prepare("SELECT 1 FROM downloads WHERE gallery = ? AND notified = 1 AND at > ? LIMIT 1").bind(g.id, since).first();
-    await env.DB.prepare("INSERT INTO downloads (gallery, at, how, name, bytes, notified) VALUES (?,?,?,?,?,?)").bind(g.id, now.toISOString(), how, name, bytes || 0, recent ? 0 : 1).run();
-    if (!recent) await notify(env, null, `⬇️ ${g.client} sta scaricando ${HOW[how] || "le foto"}${how === "zip" && name === "originals.zip" && bytes >= 1e6 ? ` (${(bytes / 1e9 >= 1 ? (bytes / 1e9).toFixed(1) + " GB" : Math.round(bytes / 1e6) + " MB")})` : ""}${g.title ? " · " + g.title : ""}.`, "/desk/#galleries");
-  } catch {}
-}
+// Quando il cliente salva/scarica, le pagine aggiungono ?save=… (vedi lib/downloads.js).
 
 export async function onRequestGet({ env, params, request, waitUntil }) {
   const miss = needBindings(env); if (miss) return miss;

@@ -920,7 +920,8 @@ async function loadGalleries() {
             await api("open-orders/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ gallery: id, total: +t || 0 }) });
           }
           if (g.pick !== 2) alert(`Segnata pagata. Questa gallery è di prima: per sbloccarle vai in Open e premi "Carica e sblocca" (dal computer, con la cartella delle foto).`);
-          else msgBox(`Sbloccate ✓ ${g.client} le vede già al suo link, in alta qualità. Avvisalo:`, `Hi ${g.client}! Payment received, thank you 🙏\nYour photos are unlocked, full quality and no watermark:\n${galleryURL(id)}\n\nSave them on your phone soon and keep a backup: the link stays online for ${PAID_DAYS} days. Enjoy! 🌊`);
+          else { const box = msgBox(`Sbloccate ✓ ${g.client} le vede già al suo link, in alta qualità. Avvisalo:`, `Hi ${g.client}! Payment received, thank you 🙏\nYour photos are unlocked, full quality and no watermark:\n${galleryURL(id)}\n\nSave them on your phone soon and keep a backup: the link stays online for ${PAID_DAYS} days. Enjoy! 🌊`);
+            const zn = document.createElement("span"); zn.className = "note"; box.firstElementChild.appendChild(zn); prepZip(id, t => zn.textContent = "📦 " + t); }
         } catch (e) { alert(e.message); }
         loadGalleries(); return;
       }
@@ -951,6 +952,23 @@ async function loadGalleries() {
 }
 $("#grefresh").onclick = loadGalleries;
 // messaggio già scritto per il cliente: WhatsApp (si apre col testo) o copia per Instagram (lì il testo non si può precompilare)
+// Zip per il cliente: il server calcola i controlli dei file (a pezzi da 1 MB). Fatto qui dopo lo sblocco,
+// il cliente scarica lo zip al primo tocco. Se Studio si chiude prima, lo finisce la pagina del cliente.
+const ZIPRUN = new Map();
+function prepZip(gid, onText = () => {}) {
+  if (ZIPRUN.has(gid)) return ZIPRUN.get(gid);
+  const run = (async () => {
+    let left = Infinity, start = 0, fails = 0;
+    const lane = async () => {
+      while (left > 0) {
+        try { const j = await api(`galleries/${gid}/prep`, { method: "POST" }); if (!start) start = j.left || 1; left = Math.min(left, j.left); fails = 0; onText(left ? `preparo lo zip ${Math.round(100 * (1 - left / start))}%` : "zip pronto ✓"); }
+        catch (e) { if (++fails > 30) { onText("zip: lo finirà la pagina del cliente"); return; } await new Promise(r => setTimeout(r, 1000)); }
+      }
+    };
+    await Promise.all([lane(), lane(), lane(), lane()]);
+  })().finally(() => ZIPRUN.delete(gid));
+  ZIPRUN.set(gid, run); return run;
+}
 function msgBox(title, text) {
   const d = document.createElement("div");
   d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:grid;place-items:center;padding:16px";
@@ -963,6 +981,7 @@ function msgBox(title, text) {
   d.querySelector("[data-cp]").onclick = async e => { try { await navigator.clipboard.writeText(t()); e.target.textContent = "Copiato ✓"; } catch { d.querySelector("textarea").select(); } };
   d.querySelector("[data-x]").onclick = () => d.remove();
   d.onclick = e => { if (e.target === d) d.remove(); };
+  return d;
 }
 $("#ntfytest").onclick = async () => {
   try { const r = await api("notify-test", { method: "POST" });
@@ -1136,7 +1155,7 @@ async function loadOpen() {
       const g = await api(`galleries/${o.gallery}`);
       if (g.pick === 2) {   // ex gallery privata: le versioni pulite sono già online, basta segnare pagato
         tr.querySelectorAll("button").forEach(x => x.disabled = true);
-        try { if (o.status !== "paid") await api("open-orders/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: o.id, status: "paid" }) }); msg.textContent = "Sbloccate ✓"; }
+        try { if (o.status !== "paid") await api("open-orders/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: o.id, status: "paid" }) }); msg.textContent = "Sbloccate ✓"; prepZip(o.gallery); }
         catch (e) { msg.textContent = "Errore: " + e.message; }
         setTimeout(loadOpen, 900); return;
       }
@@ -1177,7 +1196,7 @@ async function loadOpen() {
           await upload(o.gallery, "orig", n, f);
         }
         if (o.status !== "paid") await api("open-orders/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: o.id, status: "paid" }) });
-        msg.textContent = "Sbloccate ✓";
+        msg.textContent = "Sbloccate ✓"; prepZip(o.gallery);
       } catch (e) { msg.textContent = "Errore: " + e.message; }
       setTimeout(loadOpen, 900);
     });
