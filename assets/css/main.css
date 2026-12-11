@@ -577,3 +577,15 @@ body:has(.burger[open]) .nav{background:var(--dark)!important}
 @media(min-width:760px){.cine .cine-t{min-height:3em}}   /* stessa altezza del titolo anche se la frase va su due righe */
 .burger:not([open]) > nav{display:none}
 @media(max-width:600px){main h2{font-size:min(2.2rem,calc((100vw - 32px) / 11.2))}main h1{font-size:min(3rem,calc((100vw - 32px) / 7.2))}}
+/* ---- home: video dentro il blocco arancione, poi chi sono (11 dic) ---- */
+.home-rs{margin-top:clamp(48px,7vw,96px);padding-top:clamp(40px,6vw,80px);border-top:2px solid rgba(16,38,31,.18)}
+.orange .home-rs :is(.kicker,.rs-price,p,h2){color:var(--on-o)}
+.orange .home-rs .lnk{color:var(--on-o);border-color:var(--on-o)}
+.orange .home-rs .ig{box-shadow:0 24px 60px rgba(16,38,31,.35)}
+.me-g{display:grid;grid-template-columns:minmax(112px,38%) 1fr;gap:clamp(18px,5vw,80px);align-items:center}
+.me-strip{margin:0;aspect-ratio:2/5;overflow:hidden;border-radius:14px;position:relative}
+.me-strip img,.me-strip picture{width:100%;height:100%;object-fit:cover;display:block}
+.me-t h2{margin-top:0}
+.me-t p{max-width:46ch;font-size:clamp(1rem,1.4vw,1.15rem)}
+@media(min-width:760px){.me-g{grid-template-columns:minmax(220px,300px) minmax(0,560px);justify-content:center}}
+@media(max-width:600px){.me-t p{font-size:.95rem}.me-t .row{margin-top:14px}}
