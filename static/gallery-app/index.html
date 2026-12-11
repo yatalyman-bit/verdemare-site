@@ -24,6 +24,12 @@ h1{font-family:Norwester,sans-serif;font-weight:400;color:var(--o);font-size:cla
 .expire{background:#fff4e8;border:1px solid #f3c99f;border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:.95rem}
 .panel p{margin:0}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .small{font-size:.85rem;color:var(--muted)}
+/* avanzamento dei download: si vede sempre che sta lavorando */
+.dlp{margin:4px 0 10px}.dlp .dlbar{height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden}
+.dlp .dlbar i{display:block;height:100%;width:0;background:var(--o);border-radius:99px;transition:width .4s}
+.dlp .dlbar.ind i{width:35%;animation:dlind 1.2s ease-in-out infinite}
+@keyframes dlind{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+.dlp p{margin:6px 0 0;font-size:.9rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-bottom:120px}
 @media (max-width:600px){.grid{grid-template-columns:repeat(3,1fr);gap:3px}}
 .cell{position:relative;aspect-ratio:1;background:#e9e6df;border:0;padding:0;cursor:pointer;overflow:hidden;border-radius:4px}
@@ -200,6 +206,7 @@ function render() {
     top += `<div class="panel">
       ${saveAllBtn()}
       <div class="row"><button class="btn ${SHARE || ANDROID ? "o" : ""}" id="zipdl">Download all (.zip)</button></div>
+      <div class="dlp" id="dlp" hidden><div class="dlbar"><i></i></div><p></p></div>
       <p class="small">${sizesNote()}${G.share ? " Share them freely, tag @verdemare.photo 🌊" : ""}</p>${G.share ? "" : keepBox(G.expires)}</div>`;
   }
   if (G.prints && G.prints.length) top += `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>`;
@@ -216,6 +223,14 @@ function render() {
 }
 
 /* ---------- salva tutto ---------- */
+// barra di avanzamento comune (zip, salva tutto): pct null = sta lavorando, senza percentuale
+function prog(pct, text) {
+  const d = $("#dlp"); if (!d) return; d.hidden = false;
+  const bar = d.querySelector(".dlbar"); bar.classList.toggle("ind", pct == null);
+  bar.querySelector("i").style.width = pct == null ? "" : Math.max(2, Math.min(100, pct)) + "%";
+  d.querySelector("p").innerHTML = text;
+}
+const progDone = (text, ms = 0) => { prog(100, text); if (ms) setTimeout(() => { const d = $("#dlp"); if (d) d.hidden = true; }, ms); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const totalBytes = () => G.files.reduce((a, f) => a + (f.s || 0), 0);
 const saveAllBtn = () => SHARE ? `<div class="row"><button class="btn" id="saveall">Save all to Photos</button></div><p class="small" id="savest"></p>`
@@ -234,17 +249,19 @@ function shareAll() {
   const prep = async () => {
     const g = groups[gi], from = done + 1, to = done + g.length;
     b.disabled = true; b.onclick = null; b.textContent = `Loading ${from}–${to} of ${list.length}…`;
+    let got = 0; prog(100 * done / list.length, `Getting photos ${from}–${to} of ${list.length} ready in full quality… <b>keep this page open</b>.`);
     try {
-      const files = await Promise.all(g.map(async f => { const r = await fetch(SV(F("orig", f.n), "phone")); if (!r.ok) throw new Error(r.status); const bl = await r.blob(); return new File([bl], f.n, { type: bl.type || (isVid(f) ? "video/mp4" : "image/jpeg") }); }));
+      const files = await Promise.all(g.map(async f => { const r = await fetch(SV(F("orig", f.n), "phone")); if (!r.ok) throw new Error(r.status); const bl = await r.blob(); got++; prog(100 * (done + got) / list.length, `Getting photos ${from}–${to} of ${list.length} ready in full quality… <b>keep this page open</b>.`); return new File([bl], f.n, { type: bl.type || (isVid(f) ? "video/mp4" : "image/jpeg") }); }));
+      prog(100 * to / list.length, `Ready: tap <b>Save ${from}–${to}</b>, then <b>Save ${g.length > 1 ? g.length + " Items" : "Image"}</b>.`);
       b.disabled = false; b.textContent = list.length > g.length ? `Save ${from}–${to} of ${list.length}` : `Save ${list.length > 1 ? "all " + list.length : ""}`;
       b.onclick = async () => {
         try { await navigator.share({ files }); }
         catch (e) { if (e.name !== "AbortError") st.textContent = `Couldn't open sharing (${e.name}). Open a photo and tap Save, or use the zip.`; return; }
         done = to; gi++;
         if (gi < groups.length) { st.textContent = `✓ ${done} of ${list.length} saved.`; prep(); }
-        else { b.textContent = `All ${list.length} saved ✓`; b.disabled = true; st.textContent = ""; }
+        else { b.textContent = `All ${list.length} saved ✓`; b.disabled = true; st.textContent = ""; progDone(`✓ All ${list.length} saved in your Photos.`); }
       };
-    } catch { b.disabled = false; b.textContent = "Try again"; b.onclick = prep; }
+    } catch { b.disabled = false; b.textContent = "Try again"; b.onclick = prep; prog(100 * done / list.length, "The connection dropped. Tap <b>Try again</b>: it continues from where it stopped."); }
   };
   prep();
 }
@@ -256,9 +273,11 @@ async function downloadAll() {
     const a = document.createElement("a"); a.href = SV(DL(F("orig", list[i].n)), "phone"); a.download = list[i].n;
     document.body.appendChild(a); a.click(); a.remove();
     b.textContent = `Downloading ${i + 1} of ${list.length}…`;
+    prog(100 * (i + 1) / list.length, `Starting download ${i + 1} of ${list.length}… <b>keep this page open</b>. You can follow them in your notifications.`);
     await sleep(i ? 1000 : 1800);
   }
   b.textContent = `All ${list.length} downloads started ✓`; b.disabled = false; delete b.dataset.busy;
+  progDone(`✓ All ${list.length} downloads started. Big files (videos) take a little longer to finish.`);
   st.textContent = "They're in your Downloads folder (and Gallery / Google Photos). Only some arrived? Your phone may have blocked multiple downloads: allow them and tap again, or use the zip.";
 }
 // Zip creato dal server mentre si scarica. Prima di scaricare, il server calcola i controlli dei file (pochi secondi, una volta sola).
@@ -282,13 +301,17 @@ function zipPrepare() {
 function zipLabel(st) { const b = $("#zipdl"); if (b && !b.disabled && st && st.total) b.textContent = `Download all (.zip, ${fmtSize(st.total)})`; }
 async function zipAll() {
   const b = $("#zipdl"); if (b.disabled) return; b.disabled = true;
-  ZP.on = p => { b.textContent = `Preparing your zip… ${p}%`; }; ZP.on(ZP.p);
+  const msg = p => `Preparing your zip… <b>${p}%</b><br>The first time takes about a minute: <b>keep this page open</b>, the download starts by itself.`;
+  ZP.on = p => { b.textContent = `Preparing… ${p}%`; prog(p, msg(p)); };
+  prog(ZP.p || null, ZP.p ? msg(ZP.p) : "Preparing your zip… <b>keep this page open</b>, the download starts by itself.");
+  if (ZP.p) b.textContent = `Preparing… ${ZP.p}%`; else b.textContent = "Preparing…";
   try {
     const st = await zipPrepare(); ZP.on = null;
     location.href = SV(ZIPU(), "zip");
-    b.textContent = `Downloading ${fmtSize(st.total)}… see your downloads`;
+    b.textContent = `Downloading ${fmtSize(st.total)}…`;
+    progDone(`✓ Download started (${fmtSize(st.total)}). Follow it in your browser's downloads${ANDROID || IOS ? " or notifications" : ""}: a big zip takes a few minutes. When it's done, open it to get all the files.`);
     setTimeout(() => { b.disabled = false; zipLabel(st); }, 15000);
-  } catch { ZP.on = null; b.disabled = false; b.textContent = "Try again"; }
+  } catch { ZP.on = null; b.disabled = false; b.textContent = "Try again"; prog(ZP.p || 0, "Something went wrong (maybe the connection). Tap <b>Try again</b>: it continues from where it stopped."); }
 }
 function alertMsg(el, m) { const p = document.createElement("p"); p.className = "small"; p.textContent = m; el.after(p); }
 
@@ -593,6 +616,7 @@ function renderOpen() {
     $("#app").innerHTML = head + `<div class="panel"><p><strong>Your ${what(pp, pv)} ${o.photos.length > 1 ? "are" : "is"} ready.</strong> Full quality, no watermark.${(o.gifts || []).length ? ` 🎁 ${what(...splitN(o.gifts))} as a gift from me, enjoy!` : ""}</p>
       ${saveAllBtn()}
       <div class="row"><button class="btn ${SHARE || ANDROID ? "o" : ""}" id="zipdl">Download all (.zip)</button></div>
+      <div class="dlp" id="dlp" hidden><div class="dlbar"><i></i></div><p></p></div>
       <p class="small">${sizesNote()}</p>${keepBox(new Date(new Date(o.paid || Date.now()).getTime() + (G.kept_days || 30) * 864e5))}</div>`
       + (pp && G.prints && G.prints.length ? `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>` : "")
       + gridHTML() + privateLine;
