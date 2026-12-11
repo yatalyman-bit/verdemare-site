@@ -8,7 +8,7 @@ async function get(env, id, k) {
   const r = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(id).first();
   return r && r.k === k ? r : null;
 }
-const pub = r => { const d = JSON.parse(r.data || "{}"); return { id: r.id, kind: r.kind, status: r.status, day: r.day, total: r.total, pay: r.pay, lines: d.lines, group: d.group, to: d.to, dates: r.dates, claimed: !!r.claimed, name: r.name }; };
+const pub = r => { const d = JSON.parse(r.data || "{}"); return { id: r.id, kind: r.kind, status: r.status, day: r.day, total: r.total, pay: r.pay, lines: d.lines, group: d.group, to: d.to, dates: r.dates, claimed: !!r.claimed, name: r.name, partner: d.partner_name || "" }; };
 
 // Stato della prenotazione (link personale del cliente).
 export async function onRequestGet({ env, params, request }) {

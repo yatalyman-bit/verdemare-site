@@ -3,6 +3,7 @@ import { ensureSchema } from "../../../lib/access.js";
 import { quote } from "../../../lib/booking.js";
 import { notify } from "../../../lib/notify.js";
 import { check as backCheck } from "../../../lib/returning.js";
+import { attribute, onNew } from "../../../lib/partners.js";
 
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
 const day = v => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "");
@@ -39,11 +40,14 @@ export async function onRequestPost(ctx) {
     dates = from ? (to && to !== from ? `${from} → ${to}` : from) : "";
   }
   const via = b.via && typeof b.via === "object" ? clip(b.via.n, 80) + (b.via.id ? ` (${clip(b.via.id, 60)})` : "") : "";
+  const att = await attribute(env, b).catch(() => null);   // ospite di un partner? (QR o "Dove alloggi?")
+  if (att) data.partner_name = att.p.name;
   const id = newId(6).toUpperCase(), k = newId(24);
-  await env.DB.prepare("INSERT INTO bookings (id, k, created, kind, data, total, pay, name, contact, dates, note, via, back) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
-    .bind(id, k, new Date().toISOString(), gift ? "gift" : "session", JSON.stringify(data), q.total, q.pay, name, contact, dates, note, via, back ? back.key : null).run();
+  await env.DB.prepare("INSERT INTO bookings (id, k, created, kind, data, total, pay, name, contact, dates, note, via, back, partner) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(id, k, new Date().toISOString(), gift ? "gift" : "session", JSON.stringify(data), q.total, q.pay, name, contact, dates, note, via, back ? back.key : null, att ? att.p.id : null).run();
+  if (att) await onNew(env, ctx, { id, name, group: q.group, total: q.total, dates }, att).catch(() => {});   // l'hotel lo sa subito, da solo
   notify(env, ctx, gift
     ? `🎁 Buono regalo ${id}: ${name} per ${data.to} · ${q.group} · ${q.lines[0][0]} · ${q.total}€ (da pagare ora)`
-    : `📅 Prenotazione ${id}: ${name} · ${q.group} · ${q.lines.map(l => l[0]).join(", ")} · ${q.total}€, acconto ${q.pay}€${back ? " · 🔁 cliente che torna (sconto " + (back.off) + "€)" : ""}${dates ? " · " + dates : ""}${via ? " · via " + via : ""}`);
-  return json({ ok: true, id, k, total: q.total, pay: q.pay, lines: q.lines, group: q.group });
+    : `📅 Prenotazione ${id}: ${name} · ${q.group} · ${q.lines.map(l => l[0]).join(", ")} · ${q.total}€, acconto ${q.pay}€${back ? " · 🔁 cliente che torna (sconto " + (back.off) + "€)" : ""}${dates ? " · " + dates : ""}${via ? " · via " + via : ""}${att && att.how === "stay" ? " · alloggia da " + att.p.name : ""}`);
+  return json({ ok: true, id, k, total: q.total, pay: q.pay, lines: q.lines, group: q.group, partner: att ? att.p.name : "" });
 }

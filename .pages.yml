@@ -203,6 +203,14 @@ content:
           - { name: big, label: "Numero grande (es. 0€, 15%)", type: string }
           - { name: title, type: string }
           - { name: text, label: "Testo ({commission} = la commissione)", type: text }
+      - { name: trust_title, label: "Titolo: come sanno che vengono pagati", type: string }
+      - name: trust
+        label: Come sanno che vengono pagati
+        type: object
+        list: true
+        fields:
+          - { name: title, type: string }
+          - { name: text, type: text }
   - name: real_sessions
     label: Real sessions (testi delle schede)
     type: collection

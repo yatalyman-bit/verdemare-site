@@ -604,3 +604,9 @@ body:has(.burger[open]) .nav{background:var(--dark)!important}
 @media(max-width:600px){.cine.cine-long h1{font-size:min(9vw,2.4rem)}}
 .wrap.narrow > h1{font-size:clamp(2.6rem,7vw,5.2rem)}
 .ab-close .ab-quote:has(+ .ab-strong)::after{content:none}.ab-close .ab-strong::after{content:"”";margin-left:.08em}
+/* partner: "How you know you get paid" */
+.trust{margin-top:clamp(36px,5vw,64px);padding-top:clamp(28px,4vw,48px);border-top:1px solid rgba(255,255,255,.12)}
+.trust h2{margin:0 0 clamp(18px,3vw,32px)}
+.trust-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:clamp(18px,3vw,40px)}
+.tr h3{margin:.35em 0 .3em}.tr p{margin:0;opacity:.85}
+.tr-n{font-family:var(--tf);color:var(--orange);font-size:clamp(2.2rem,3.4vw,3rem);line-height:1}

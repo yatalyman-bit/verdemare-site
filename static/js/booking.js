@@ -3,7 +3,7 @@
 (() => {
   const D = JSON.parse(document.getElementById("q-data").textContent), P = D.prices, f = document.getElementById("q");
   const NAMES = { photo: "Surf photos", shoot: "Surf + lifestyle shoot", video: "Video: edited reel + all clips", clips: "Video: clips only" };
-  const $ = s => document.querySelector(s), esc = s => window.vmPay ? vmPay.esc(s) : s;
+  const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
   const each = (t, n) => { const e = t / n; return Number.isInteger(e) ? e + "€" : Number.isInteger(e * 2) ? e.toFixed(2) + "€" : "≈" + Math.round(e) + "€"; };
   // arrivando da una pagina sessione: ?n=2&svc=shoot&x=1&w=0
   const q = new URLSearchParams(location.search);
@@ -46,6 +46,7 @@
     box.innerHTML = `<h1>Booking ${esc(b.id)}</h1>
       <div class="q-out">${(b.lines || []).map(([a, c]) => `<div class="q-row"><span>${esc(a)}</span><span>${c}€</span></div>`).join("")}
       <div class="q-tot"><span>Total</span><strong>${b.total}€</strong></div><div class="q-tot bk-dep"><span>Deposit (50%)</span><strong>${b.pay}€</strong></div></div>
+      ${b.partner ? `<p class="small muted">Booked through <strong>${esc(b.partner)}</strong></p>` : ""}
       <p class="bk-st"><strong>${esc(STAT[b.status] ? STAT[b.status](b) : "")}</strong></p>
       <div id="bk-pay"></div>
       <div class="help"><a class="btn" href="https://wa.me/${D.wa}?text=${encodeURIComponent(`Hi Flavio! It's ${b.name || ""}, booking ${b.id}. Let's pick the day!`)}" target="_blank" rel="noopener">${b.status === "confirmed" && b.day ? "Message me on WhatsApp" : "Pick the day with me on WhatsApp"}</a><a class="btn btn-o" href="/prices/#faq">Read the FAQ</a>
@@ -77,6 +78,14 @@
       done({ ...j, name: fd.name.trim(), status: "new", claimed: false }, j.k);
     } catch { err.textContent = "Connection problem. Please try again."; $("#bk-go").disabled = false; }
   };
+  // "Dove alloggi?": le strutture partner (chi ti ha mandato qui prende la sua parte). Se arrivi dal QR è già scelta.
+  fetch("/api/partners").then(r => r.ok ? r.json() : []).then(list => {
+    if (!list.length) return;
+    const s = $("#bk-stay"); let via = null; try { via = JSON.parse(localStorage.getItem("vm-via") || "null"); } catch {}
+    s.insertAdjacentHTML("beforeend", list.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.zone ? " · " + esc(p.zone) : ""}</option>`).join("") + `<option value="other">Somewhere else</option>`);
+    if (via && list.some(p => p.id === via.id)) s.value = via.id;
+    $("#bk-stay-l").hidden = false;
+  }).catch(() => {});
   // link personale (#b=…&k=…) o prenotazione salvata su questo dispositivo
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get("b") && h.get("k")) load(h.get("b"), h.get("k"));

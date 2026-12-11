@@ -1,3 +1,4 @@
+import { onStatus } from "../../lib/partners.js";
 import { json } from "../../lib/gallery.js";
 import { ensureSchema } from "../../lib/access.js";
 import { checkAction, notify } from "../../lib/notify.js";
@@ -13,9 +14,9 @@ export async function onRequestPost(ctx) {
   const DB = env.DB, now = new Date().toISOString(), ok = a.act === "ok";
   let msg = "";
   if (a.what === "booking") {
-    const r = await DB.prepare("SELECT id, name, kind, status FROM bookings WHERE id = ?").bind(a.id).first();
+    const r = await DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(a.id).first();
     if (!r) return json({ error: "Non trovata." }, 404);
-    if (ok) { if (r.status === "new") await DB.prepare("UPDATE bookings SET status = 'confirmed' WHERE id = ?").bind(r.id).run();
+    if (ok) { if (r.status === "new") { await DB.prepare("UPDATE bookings SET status = 'confirmed' WHERE id = ?").bind(r.id).run(); await onStatus(env, null, r, "new", "confirmed").catch(() => {}); }
       msg = r.kind === "gift" ? `✓ Buono di ${r.name} segnato come pagato. Ora crea il buono da Studio → Prenotazioni.` : `✓ Prenotazione di ${r.name} confermata. Scrivigli per scegliere il giorno.`; }
     else { await DB.prepare("UPDATE bookings SET claimed = NULL, claimed_how = NULL WHERE id = ?").bind(r.id).run(); msg = `Pagamento di ${r.name} segnato come non arrivato.`; }
   } else if (a.what === "balance") {

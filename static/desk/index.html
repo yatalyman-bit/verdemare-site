@@ -1369,7 +1369,7 @@ async function loadBookings() {
       const dta = b.data || {}, gift = b.kind === "gift", num = waNum(b.contact), mail = /@/.test(b.contact || "");
       const contact = num ? `<a href="https://wa.me/${num}" target="_blank" rel="noopener">WhatsApp ${esc(b.contact)}</a>` : mail ? `<a href="mailto:${esc(b.contact)}">${esc(b.contact)}</a>` : esc(b.contact);
       return `<tr data-id="${esc(b.id)}">
-      <td><strong>${esc(b.name)}</strong> ${gift ? '<span class="pill w">🎁 Buono</span>' : ""}<br><span class="note">${esc(b.id)} · ${d(b.created)}</span><br>${contact}${b.via ? `<br><span class="note">via ${esc(b.via)}</span>` : ""}</td>
+      <td><strong>${esc(b.name)}</strong> ${gift ? '<span class="pill w">🎁 Buono</span>' : ""}<br><span class="note">${esc(b.id)} · ${d(b.created)}</span><br>${contact}${b.via ? `<br><span class="note">via ${esc(b.via)}</span>` : ""}${b.partner ? `<br><span class="pill w" title="L'hotel riceve da solo un'email a ogni cambio di stato">🏨 ${esc(dta.partner_name || b.partner)}</span>` : ""}</td>
       <td>${esc(dta.group || "")} · ${(dta.lines || []).map(l => esc(l[0])).join("<br>")}${gift ? `<br>Per <strong>${esc(dta.to || "")}</strong>${dta.msg ? `<br><em>“${esc(dta.msg)}”</em>` : ""}` : ""}${b.dates ? `<br><span class="note">In zona: ${esc(b.dates)}</span>` : ""}${b.note ? `<br><em>${esc(b.note)}</em>` : ""}</td>
       <td><strong>${b.total}€</strong>${gift ? "" : `<br><span class="note">acconto ${b.pay}€ · saldo ${b.total - b.pay}€</span>`}${b.claimed && b.status === "new" ? `<br><span class="pill claim">💶 Dice di aver pagato${b.claimed_how ? " (" + esc(b.claimed_how) + ")" : ""}</span>` : ""}</td>
       <td><select data-bs>${Object.entries(BST).map(([k, v]) => `<option value="${k}"${k === b.status ? " selected" : ""}>${gift && k === "confirmed" ? "Pagato" : gift && k === "done" ? "Buono inviato" : v}</option>`).join("")}</select>
@@ -1377,10 +1377,15 @@ async function loadBookings() {
           : `<br><label class="note" style="display:block;margin-top:6px">Giorno <input type="date" data-day value="${esc(b.day || "")}" style="max-width:150px"></label><button type="button" class="ghost" data-pubg style="margin-top:6px">📤 Pubblica la gallery</button>`}
         <br><button type="button" class="ghost" data-bdel style="margin-top:6px">Elimina</button></td></tr>`; }).join("")}</tbody></table>`;
     const patch = async (id, body) => { try { await api("bookings/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, ...body }) }); } catch (e) { alert(e.message); } loadBookings(); };
-    box.querySelectorAll("select[data-bs]").forEach(s => s.onchange = () => patch(s.closest("tr").dataset.id, { status: s.value }));
+    box.querySelectorAll("select[data-bs]").forEach(s => s.onchange = () => {
+      const b = list.find(x => x.id === s.closest("tr").dataset.id), body = { status: s.value };
+      if (b.partner && s.value === "cancelled" && b.status === "confirmed") body.kept = confirm(`Tieni l'acconto di ${b.pay}€?\n\nOK = sì, lo tengo (all'hotel va la sua % dell'acconto)\nAnnulla = no, lo restituisco`);
+      if (b.partner && ["done", "cancelled"].includes(s.value) && !confirm(`Questo cambio arriva subito per email a ${(b.data && b.data.partner_name) || b.partner} e resta nel suo registro. Confermi?`)) { s.value = b.status; return; }
+      patch(b.id, body);
+    });
     box.querySelectorAll("input[data-day]").forEach(i => i.onchange = () => patch(i.closest("tr").dataset.id, { day: i.value, ...(i.value ? { status: "confirmed" } : {}) }));
     box.querySelectorAll("button[data-bdel]").forEach(bt => bt.onclick = async () => {
-      const id = bt.closest("tr").dataset.id; if (!confirm(`Eliminare la prenotazione ${id}? Non si può annullare.`)) return;
+      const id = bt.closest("tr").dataset.id, b0 = list.find(x => x.id === id); if (!confirm(`Eliminare la prenotazione ${id}? Non si può annullare.${b0 && b0.partner ? "\n\nNel registro dell'hotel resta scritto che l'hai eliminata." : ""}`)) return;
       try { await api("bookings/?id=" + encodeURIComponent(id), { method: "DELETE" }); } catch (e) { alert(e.message); } loadBookings();
     });
     box.querySelectorAll("button[data-pubg]").forEach(bt => bt.onclick = () => {

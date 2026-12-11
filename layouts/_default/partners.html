@@ -4,6 +4,7 @@
 <section class="sec light"><div class="wrap grid3">
   <div style="grid-column:1/-1">{{ partial "perks.html" "What your guests get that other photographers don't give" }}</div>
   {{ range .Params.points }}<div class="pt">{{ with .big }}<span class="pt-n">{{ replace . "{commission}" $p.commission }}</span>{{ end }}<div><h3>{{ .title }}</h3><p>{{ replace .text "{commission}" $p.commission }}</p></div></div>{{ end }}
+  {{ with .Params.trust }}<div class="trust" style="grid-column:1/-1"><h2>{{ $.Params.trust_title }}</h2><div class="trust-g">{{ range $i, $t := . }}<div class="tr"><span class="tr-n">{{ add $i 1 }}</span><h3>{{ $t.title }}</h3><p>{{ $t.text }}</p></div>{{ end }}</div></div>{{ end }}
 </div></section>
 <section class="sec orange"><div class="wrap">
   <h2>Full price list</h2>
