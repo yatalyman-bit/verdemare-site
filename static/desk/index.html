@@ -18,6 +18,7 @@
 .top a{color:#cfe;font-size:13px;text-decoration:none}.spacer{flex:1}
 .tabs{display:flex;gap:4px}.top a.tl{color:#cfd6d6;font-weight:700;font-size:14px;padding:8px 10px;border-radius:8px}.top a.tl:hover{background:rgba(255,255,255,.1)}.tabs button{background:transparent;color:#cfd6d6;padding:8px 14px;border-radius:8px}
 .tabs button.on{background:#fff;color:var(--d)}
+.top button.lo{background:transparent;border:1px solid rgba(255,255,255,.35);color:#cfd6d6;font-weight:700;font-size:14px;padding:7px 12px;border-radius:8px;cursor:pointer}.top button.lo:hover{background:rgba(255,255,255,.1)}
 main{max-width:1280px;margin:0 auto;padding:16px}
 section{display:none}section.on{display:block}
 button{font:inherit;font-weight:700;padding:10px 14px;border:0;border-radius:10px;background:var(--o);color:#fff;cursor:pointer}
@@ -80,7 +81,7 @@ td .row button{padding:6px 10px;font-size:12px}
   <div class="tabs" role="tablist">
     <button data-t="studio" class="on">Studio</button><button data-t="galleries">Gallery</button><button data-t="orders">Stampe <span id="newo"></span></button><button data-t="open">Open <span id="newop"></span></button><button data-t="bookings">Prenotazioni <span id="newbk"></span></button>
   </div>
-  <a class="tl" href="/?guest=1" target="_blank" rel="noopener" title="Apre il sito come lo vede un cliente: puoi provare anche il QR di un hotel. Riaprendo Studio torni te stesso.">👁 Sito come ospite</a><a class="tl" href="voucher.html">🎁 Buono</a><a class="tl" href="social.html">📱 Desk</a><span class="spacer"></span>
+  <a class="tl" href="/?guest=1" target="_blank" rel="noopener" title="Apre il sito come lo vede un cliente: puoi provare anche il QR di un hotel. Riaprendo Studio torni te stesso.">👁 Sito come ospite</a><a class="tl" href="voucher.html">🎁 Buono</a><a class="tl" href="social.html">📱 Desk</a><span class="spacer"></span><form method="post" action="/desk/logout" id="logout" style="margin:0"><button class="tl lo" title="Scollega Studio da questo dispositivo: per rientrare serve la password">Log out</button></form>
 </div>
 <main>
 <!-- ============ STUDIO ============ -->
@@ -225,6 +226,13 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const WA = "393473558699";
 
 /* ---------- tabs ---------- */
+// Log out: chiede conferma e svuota anche la copia offline di Studio su questo dispositivo
+document.getElementById("logout").onsubmit = async e => {
+  if (!confirm("Scollegare Studio da questo dispositivo? Per rientrare servirà la password.")) { e.preventDefault(); return; }
+  e.preventDefault();
+  try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); const rs = await navigator.serviceWorker?.getRegistrations?.(); if (rs) await Promise.all(rs.map(r => r.unregister())); } catch {}
+  e.target.submit();
+};
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
   document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === "t-" + b.dataset.t));

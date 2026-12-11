@@ -1,5 +1,5 @@
 import { verifyAccess } from "../../lib/access.js";
-import { passwordOk, loginRoute } from "../../lib/password.js";
+import { passwordOk, loginRoute, logoutRoute } from "../../lib/password.js";
 
 // Tutto quello che sta sotto /desk/ (app e dati) è solo per il proprietario.
 // 1) Cloudflare Access, se configurato (ACCESS_TEAM_DOMAIN + ACCESS_AUD): la protezione definitiva.
@@ -10,10 +10,12 @@ const text = (t, status) => new Response(t, { status, headers: { "content-type":
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
   if (env.ACCESS_TEAM_DOMAIN && env.ACCESS_AUD) {
+    if (url.pathname === "/desk/logout") return Response.redirect(new URL("/cdn-cgi/access/logout", url).toString(), 303);
     const v = await verifyAccess(request, env);
     if (!v.ok) return text(v.why, v.status);
   } else if (env.DESK_PASSWORD) {
     if (url.pathname === "/desk/login") return loginRoute(request, env);
+    if (url.pathname === "/desk/logout") return logoutRoute(request);
     if (!(await passwordOk(request, env))) {
       if (url.pathname.startsWith("/desk/api/")) return text("Accesso richiesto.", 401);
       return Response.redirect(new URL("/desk/login", url).toString(), 303);
