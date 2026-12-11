@@ -164,9 +164,10 @@ const keepBox = d => `<p class="keep">💾 <strong>Save your photos before ${fmt
 // iPhone/iPad → "Salva su Foto" a gruppi (foglio di condivisione, max 10 file e ~60 MB per volta).
 // Android → download veri, uno dopo l'altro, nella cartella Download (il foglio di condivisione di Android non ha "Salva").
 // Computer → zip. Lo zip lo crea il server mentre si scarica: funziona anche con GB di file, su qualsiasi telefono.
-const sizesNote = () => SHARE ? "<b>Save all to Photos</b> puts everything in your Photos app in full quality, a few at a time: tap the button again for each group. The zip is for a computer or a backup."
-  : ANDROID ? "<b>Save all to my phone</b> downloads every file in full quality to your Downloads folder, and they show up in your Gallery and Google Photos. If your phone asks, allow multiple downloads. The zip is for a computer or a backup."
-  : "The zip has every file in full quality. You can also open a photo and use Save.";
+const sizesNote = () => (SHARE ? `<b>${SAVE_LABEL}</b>: choose the ones you want (they're all ticked, untick the ones you don't want) and they go straight into your Photos app, a few at a time.`
+  : ANDROID ? `<b>${SAVE_LABEL}</b>: choose the ones you want (they're all ticked, untick the ones you don't want). They download into your Downloads folder and show up in your Gallery and Google Photos. If your phone asks, allow multiple downloads.`
+  : `<b>${SAVE_LABEL}</b>: choose the ones you want, they download one by one.`)
+  + ` <b>Zip</b>: everything in one single file${SHARE || ANDROID ? ", best on a computer" : ""}. Always the full-quality originals.`;
 const what = (p, v) => [p && `${p} photo${p > 1 ? "s" : ""}`, v && `${v} video${v > 1 ? "s" : ""}`].filter(Boolean).join(" + ") || "0 photos";
 const thumbName = f => isVid(f) ? f.n.replace(/\.[^.]+$/, "") + ".jpg" : f.n.replace(/\.[^.]+$/, "") + ".jpg";
 let G = null, idx = 0, selecting = false, mode = "print";
@@ -179,6 +180,7 @@ const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform ==
 const ANDROID = /Android/i.test(navigator.userAgent);
 const canShareFiles = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] })); } catch { return false; } })();
 const SHARE = IOS && canShareFiles;
+const SAVE_LABEL = SHARE || ANDROID ? "Save to my phone" : "Save photos";
 const fmtDate = s => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 const fmtSize = b => b > 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(b / 1e6)) + " MB";
 const eur = n => n + "€";
@@ -208,10 +210,8 @@ function render() {
       ${claimBox("balance", {}, "Thanks! I'm checking the payment: your photos unlock here, on this same link, as soon as I see it.", G.claimed)}`
       : `<div class="row"><a class="btn" href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! I've seen my gallery (" + G.client + "). How do I pay the balance?")}">Pay the balance</a></div>`}</div>`;
   } else {
-    top += `<div class="panel">
-      ${saveAllBtn()}
-      <div class="row"><button class="btn ${SHARE || ANDROID ? "o" : ""}" id="zipdl">Download all (.zip)</button></div>
-      <div class="dlp" id="dlp" hidden><div class="dlbar"><i></i></div><p></p></div>
+    top += `<div class="panel"><p><strong>Your ${what(photos, vids)} ${G.files.length > 1 ? "are" : "is"} ready.</strong> Full quality, no watermark<span id="tsize"></span>.</p>
+      ${saveBtns()}
       <p class="small">${sizesNote()}${G.share ? " Share them freely, tag @verdemare.photo 🌊" : ""}</p>${G.share ? "" : keepBox(G.expires)}</div>`;
   }
   if (G.prints && G.prints.length) top += `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>`;
@@ -237,20 +237,38 @@ function prog(pct, text) {
 }
 const progDone = (text, ms = 0) => { prog(100, text); if (ms) setTimeout(() => { const d = $("#dlp"); if (d) d.hidden = true; }, ms); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const saveAllBtn = () => SHARE ? `<div class="row"><button class="btn" id="saveall">Save all to Photos</button></div><p class="small" id="savest"></p>`
-  : ANDROID ? `<div class="row"><button class="btn" id="saveall">Save all to my phone</button></div><p class="small" id="savest"></p>` : "";
+// Due scelte sole: salvare quelle che vuole (tutte già spuntate) o lo zip (tutto in un file). Il peso si vede una volta, in alto.
+const saveBtns = () => `<div class="row"><button class="btn" id="saveall">${SAVE_LABEL}</button><button class="btn o" id="zipdl">Download zip <small>(all in one file)</small></button></div>
+      <p class="small" id="savest"></p><div class="dlp" id="dlp" hidden><div class="dlbar"><i></i></div><p></p></div>`;
 function bindSave() {
-  const b = $("#saveall"); if (b) b.onclick = SHARE ? shareAll : downloadAll;
+  const b = $("#saveall"); if (b) b.onclick = startSave;
   if ($("#zipdl")) {
     $("#zipdl").onclick = zipAll;
-    // peso vero dei file (dal server), uguale per i due pulsanti: si vede subito, anche mentre lo zip si prepara
-    zipCheck().then(st => { ZP.total = st.total; zipLabel(st); const sa = $("#saveall"); if (sa && !sa.disabled && st.total) sa.textContent = `${SHARE ? "Save all to Photos" : "Save all to my phone"} (${fmtSize(st.total)})`; }).catch(() => {});
+    zipCheck().then(st => { ZP.total = st.total; const t = $("#tsize"); if (t && st.total) t.textContent = ` · ${fmtSize(st.total)}`; }).catch(() => {});
     zipPrepare().catch(() => {});   // lo zip si prepara già mentre guarda le foto
   }
 }
+// "Salva": tutte spuntate, toglie quelle che non vuole, poi "Save N"
+let prevMode = null;
+function startSave() {
+  prevMode = mode; mode = "save"; sel.clear(); G.files.forEach(f => sel.set(f.n, {}));
+  document.querySelectorAll("#grid .cell").forEach(c => c.classList.add("on"));
+  startSelect();
+}
+function endSave() { stopSelect(); document.querySelectorAll("#grid .cell").forEach(c => c.classList.remove("on")); sel.clear(); mode = prevMode || "print"; }
+function doSave() {
+  const list = G.files.filter(f => sel.has(f.n)); endSave(); if (!list.length) return;
+  $("#saveall").scrollIntoView({ behavior: "smooth", block: "center" });
+  (SHARE ? shareAll : downloadAll)(list);
+}
+document.addEventListener("click", e => {
+  if (!e.target.closest("#selall") || mode !== "save") return; e.preventDefault();
+  const all = sel.size < G.files.length; sel.clear(); if (all) G.files.forEach(f => sel.set(f.n, {}));
+  document.querySelectorAll("#grid .cell").forEach(c => c.classList.toggle("on", all)); count();
+});
 // iPhone: gruppi di max 10 file e ~60 MB; il pulsante passa da solo al gruppo dopo
-function shareAll() {
-  const b = $("#saveall"), st = $("#savest"), list = G.files.slice(), groups = [];
+function shareAll(list) {
+  const b = $("#saveall"), st = $("#savest"), groups = [];
   let cur = [], sz = 0;
   for (const f of list) { const s = f.s || 8e6; if (cur.length && (cur.length >= 10 || sz + s > 60e6)) { groups.push(cur); cur = []; sz = 0; } cur.push(f); sz += s; }
   if (cur.length) groups.push(cur);
@@ -268,15 +286,15 @@ function shareAll() {
         catch (e) { if (e.name !== "AbortError") st.textContent = `Couldn't open sharing (${e.name}). Open a photo and tap Save, or use the zip.`; return; }
         done = to; gi++;
         if (gi < groups.length) { st.textContent = `✓ ${done} of ${list.length} saved.`; prep(); }
-        else { b.textContent = `All ${list.length} saved ✓`; b.disabled = true; st.textContent = ""; progDone(`✓ All ${list.length} saved in your Photos.`); }
+        else { b.textContent = SAVE_LABEL; b.onclick = startSave; st.textContent = ""; progDone(`✓ ${list.length > 1 ? "All " + list.length : "Your file"} saved in your Photos.`); }
       };
     } catch { b.disabled = false; b.textContent = "Try again"; b.onclick = prep; prog(100 * done / list.length, "The connection dropped. Tap <b>Try again</b>: it continues from where it stopped."); }
   };
   prep();
 }
 // Android (e computer, se servisse): download veri, uno alla volta, originali a piena qualità
-async function downloadAll() {
-  const b = $("#saveall"), st = $("#savest"), list = G.files.slice();
+async function downloadAll(list) {
+  const b = $("#saveall"), st = $("#savest");
   if (b.dataset.busy) return; b.dataset.busy = 1; b.disabled = true;
   for (let i = 0; i < list.length; i++) {
     const a = document.createElement("a"); a.href = SV(DL(F("orig", list[i].n)), "phone"); a.download = list[i].n;
@@ -285,9 +303,10 @@ async function downloadAll() {
     prog(100 * (i + 1) / list.length, `Starting download ${i + 1} of ${list.length}… <b>keep this page open</b>. You can follow them in your notifications.`);
     await sleep(i ? 1000 : 1800);
   }
-  b.textContent = `All ${list.length} downloads started ✓`; b.disabled = false; delete b.dataset.busy;
-  progDone(`✓ All ${list.length} downloads started. Big files (videos) take a little longer to finish.`);
-  st.textContent = "They're in your Downloads folder (and Gallery / Google Photos). Only some arrived? Your phone may have blocked multiple downloads: allow them and tap again, or use the zip.";
+  b.textContent = SAVE_LABEL; b.disabled = false; delete b.dataset.busy;
+  progDone(`✓ ${list.length} download${list.length > 1 ? "s" : ""} started. Big files (videos) take a little longer to finish.`);
+  st.textContent = ANDROID ? "They're in your Downloads folder (and Gallery / Google Photos). Only some arrived? Your phone may have blocked multiple downloads: allow them and try again, or use the zip."
+    : "They're in your Downloads folder. Only some arrived? Your browser may have blocked multiple downloads: allow them and try again, or use the zip.";
 }
 // Zip creato dal server mentre si scarica. Prima di scaricare, il server calcola i controlli dei file (pochi secondi, una volta sola).
 const ZIPU = () => `/api/g/${id}/zip` + credQ();
@@ -307,7 +326,7 @@ function zipPrepare() {
     st = await zipCheck(); if (!st.ready) throw new Error("not ready"); return st;
   })().catch(e => { ZP.run = null; throw e; });
 }
-function zipLabel(st) { const b = $("#zipdl"); if (b && !b.disabled && st && st.total) b.textContent = `Download all (.zip, ${fmtSize(st.total)})`; }
+function zipLabel() { const b = $("#zipdl"); if (b && !b.disabled) b.innerHTML = "Download zip <small>(all in one file)</small>"; }
 async function zipAll() {
   const b = $("#zipdl"); if (b.disabled) return; b.disabled = true;
   const msg = p => `Preparing your zip… <b>${p}%</b><br>The first time takes about a minute: <b>keep this page open</b>, the download starts by itself.`;
@@ -319,7 +338,7 @@ async function zipAll() {
     location.href = SV(ZIPU(), "zip");
     b.textContent = `Downloading ${fmtSize(st.total)}…`;
     progDone(`✓ Download started (${fmtSize(st.total)}). Follow it in your browser's downloads${ANDROID || IOS ? " or notifications" : ""}: a big zip takes a few minutes. When it's done, open it to get all the files.`);
-    setTimeout(() => { b.disabled = false; zipLabel(st); }, 15000);
+    setTimeout(() => { b.disabled = false; zipLabel(); }, 15000);
   } catch { ZP.on = null; b.disabled = false; b.textContent = "Try again"; prog(ZP.p || 0, "Something went wrong (maybe the connection). Tap <b>Try again</b>: it continues from where it stopped."); }
 }
 function alertMsg(el, m) { const p = document.createElement("p"); p.className = "small"; p.textContent = m; el.after(p); }
@@ -491,7 +510,8 @@ addEventListener("mouseup", () => mpan = null);
 function startSelect() { selecting = true; document.body.classList.add("sel"); $("#selbar").classList.add("on"); count(); window.scrollTo({ top: $("#grid").offsetTop - 70, behavior: "smooth" }); }
 function stopSelect() { selecting = false; document.body.classList.remove("sel"); $("#selbar").classList.remove("on"); }
 function toggle(i, c) {
-  const f = G.files[i]; if (isVid(f) && !(mode === "open" && sellV())) return;
+  const f = G.files[i];
+  if (mode === "save") { if (sel.has(f.n)) { sel.delete(f.n); c && c.classList.remove("on"); } else { sel.set(f.n, {}); c && c.classList.add("on"); } return count(); } if (isVid(f) && !(mode === "open" && sellV())) return;
   if (mode === "open" && VIEW === "day") {
     if (MINE.has(f.n)) { MINE.delete(f.n); sel.delete(f.n); c && c.classList.remove("on"); } else { MINE.add(f.n); c && c.classList.add("on"); }
     saveMine(); return count();
@@ -500,6 +520,11 @@ function toggle(i, c) {
   count();
 }
 function count() {
+  if (mode === "save") {
+    const n = sel.size;
+    $("#selcount").innerHTML = `<b>${n} of ${G.files.length} selected</b><br><span class="small">${FINE ? "click ○ to untick" : "tap to untick"} · <a href="#" id="selall" style="color:var(--o)">${n < G.files.length ? "select all" : "select none"}</a></span>`;
+    $("#selgo").textContent = n ? `Save ${n}` : "Save"; $("#selgo").disabled = !n; return;
+  }
   if (mode === "open" && VIEW === "day") {
     const n = [...MINE].filter(k => G.files.some(f => f.n === k)).length;
     $("#selcount").innerHTML = `<b>♥ ${what(...splitN(MINE))} of you</b><br><span class="small">${n ? "Found them all? See your photos" : FINE ? "Click ♡ on the photos where you are" : "Tap the photos where you are"}</span>`;
@@ -523,8 +548,8 @@ function count() {
   $("#selgo").disabled = !sel.size;
 }
 const isAllPrice = p => { const a = (G.tiers || []).find(t => !t.photos); return a && p === a.price; };
-$("#selcancel").onclick = stopSelect;
-$("#selgo").onclick = () => mode === "open" ? (VIEW === "day" ? goMine() : openCheckout()) : checkout();
+$("#selcancel").onclick = () => mode === "save" ? endSave() : stopSelect();
+$("#selgo").onclick = () => mode === "save" ? doSave() : mode === "open" ? (VIEW === "day" ? goMine() : openCheckout()) : checkout();
 function goMine() { VIEW = "mine"; for (const k of [...sel.keys()]) if (!MINE.has(k)) sel.delete(k); if (!sel.size) MINE.forEach(k => sel.set(k, {})); renderOpen(); window.scrollTo({ top: 0, behavior: "smooth" }); }
 function goDay() { VIEW = "day"; renderOpen(); window.scrollTo({ top: 0, behavior: "smooth" }); }
 
@@ -639,10 +664,8 @@ function renderOpen() {
   if (o && o.status === "paid") {
     G.paid = true; G.files = G.files.filter(f => o.photos.includes(f.n));
     const [pp, pv] = splitN(o.photos);
-    $("#app").innerHTML = head + `<div class="panel"><p><strong>Your ${what(pp, pv)} ${o.photos.length > 1 ? "are" : "is"} ready.</strong> Full quality, no watermark.${(o.gifts || []).length ? ` 🎁 ${what(...splitN(o.gifts))} as a gift from me, enjoy!` : ""}</p>
-      ${saveAllBtn()}
-      <div class="row"><button class="btn ${SHARE || ANDROID ? "o" : ""}" id="zipdl">Download all (.zip)</button></div>
-      <div class="dlp" id="dlp" hidden><div class="dlbar"><i></i></div><p></p></div>
+    $("#app").innerHTML = head + `<div class="panel"><p><strong>Your ${what(pp, pv)} ${o.photos.length > 1 ? "are" : "is"} ready.</strong> Full quality, no watermark<span id="tsize"></span>.${(o.gifts || []).length ? ` 🎁 ${what(...splitN(o.gifts))} as a gift from me, enjoy!` : ""}</p>
+      ${saveBtns()}
       <p class="small">${sizesNote()}</p>${keepBox(new Date(new Date(o.paid || Date.now()).getTime() + (G.kept_days || 30) * 864e5))}</div>`
       + (pp && G.prints && G.prints.length ? `<div class="row" style="margin:0 0 14px"><button class="btn o" id="printbtn">Order prints, delivered to your door</button><span class="small">from ${eur(Math.min(...G.prints.map(p => p.price)))}</span></div>` : "")
       + gridHTML() + privateLine;
