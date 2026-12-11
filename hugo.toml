@@ -20,6 +20,7 @@ enableRobotsTXT = true
   unsafe = false
 
 [menus]
+  # stesso ordine della home: sessioni (e video), prezzi, regalo, chi sono, matrimoni, lavori, partner
   [[menus.main]]
     name = "Sessions"
     identifier = "sessions"
@@ -41,6 +42,13 @@ enableRobotsTXT = true
     parent = "sessions"
     weight = 3
   [[menus.main]]
+    name = "Video reels"
+    pageRef = "/reels"
+    parent = "sessions"
+    weight = 4
+    [menus.main.params]
+      sep = true          # nel menu a tendina sta sotto una linea, dopo le tre sessioni
+  [[menus.main]]
     name = "Prices"
     pageRef = "/prices"
     weight = 2
@@ -49,21 +57,18 @@ enableRobotsTXT = true
     pageRef = "/gift"
     weight = 3
   [[menus.main]]
-    name = "Surf weddings"
+    name = "About"
+    pageRef = "/about"
+    weight = 4
+  [[menus.main]]
+    name = "Weddings"
     pageRef = "/weddings"
-    parent = "sessions"
-    weight = 10
-    [menus.main.params]
-      sep = true          # nel menu a tendina sta sotto una linea, separato dalle sessioni
+    weight = 5
   [[menus.main]]
     name = "Work"
     pageRef = "/work"
-    weight = 4
-  [[menus.main]]
-    name = "About"
-    pageRef = "/about"
-    weight = 5
+    weight = 6
   [[menus.main]]
     name = "Partners"
     pageRef = "/partners"
-    weight = 6
+    weight = 7

@@ -15,7 +15,7 @@
     <nav aria-label="Mobile">
     <a class="m-fyp" href="/photos/"><span aria-hidden="true">📸</span> Find your photos <small>surfed with me this week?</small><i class="live" hidden></i></a>
     {{ range site.Menus.main }}
-      {{ if .HasChildren }}<span class="m-head">{{ .Name }}</span>{{ range .Children }}<a class="m-sub{{ if .Params.sep }} dd-sep{{ end }}" href="{{ .URL }}">{{ .Name }}</a>{{ end }}
+      {{ if .HasChildren }}<div class="m-grp"><a class="m-head" href="{{ .URL }}">{{ .Name }}</a><div class="m-subs">{{ range .Children }}<a class="m-sub{{ if .Params.sep }} m-sep{{ end }}" href="{{ .URL }}">{{ .Name }}</a>{{ end }}</div></div>
       {{ else }}<a href="{{ .URL }}">{{ .Name }}</a>{{ end }}
     {{ end }}
     </nav>

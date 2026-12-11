@@ -610,3 +610,12 @@ body:has(.burger[open]) .nav{background:var(--dark)!important}
 .trust-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:clamp(18px,3vw,40px)}
 .tr h3{margin:.35em 0 .3em}.tr p{margin:0;opacity:.85}
 .tr-n{font-family:var(--tf);color:var(--orange);font-size:clamp(2.2rem,3.4vw,3rem);line-height:1}
+/* menu mobile: "Sessions" è una voce come le altre; sotto, rientrate e più piccole, le sue sessioni. Poi il resto, nell'ordine della home */
+.burger nav .m-grp{border-bottom:1px solid var(--line);padding-bottom:10px}
+.burger nav .m-subs{display:flex;flex-direction:column;margin:0 0 0 2px;padding-left:16px;border-left:2px solid var(--orange)}
+@media (max-width:899px){
+.burger[open] nav a.m-head{color:var(--head);padding:14px 0 10px;border-bottom:0;text-transform:none;letter-spacing:.01em;font-size:1.9rem;font-weight:400}
+.burger[open] nav a.m-sub{font-size:1.3rem;padding:9px 0;border-bottom:0;color:var(--ink)}
+.burger[open] nav a.m-sub::after{font-size:.95rem}
+.burger[open] nav a.m-sub.m-sep{margin-top:6px;padding-top:13px;border-top:1px solid var(--line)}
+}

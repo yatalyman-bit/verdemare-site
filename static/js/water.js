@@ -22,11 +22,11 @@ void main(){vec2 x=g+vec2(0.,off);float hx=0.,hy=0.,hxx=0.,hyy=0.,hxy=0.;
  float d=(1.+K*hxx)*(1.+K*hyy)-K*K*hxy*hxy;
  I=1./max(abs(d),.03);
  vec2 Q=P-vec2(0.,off);gl_Position=vec4(Q.x/res.x*2.-1.,1.-Q.y/res.y*2.,0.,1.);}`;
-  var CF='precision highp float;varying float I;uniform float S,secH,offd,ch;void main(){float y=(offd+ch-gl_FragCoord.y)/secH;float e=max(I-1.,0.)*S*smoothstep(0.,.55,y);gl_FragColor=vec4(vec3(1.,.97,.9)*e,e);}';
+  var CF='precision highp float;varying float I;uniform float S,secH,offd,ch;void main(){float y=(offd+ch-gl_FragCoord.y)/secH;float e=max(I-1.,0.)*S*smoothstep(0.,.55,y);e=e<.006?0.:e;gl_FragColor=vec4(e,e,e,e);}';
   // raggi che scendono dalla superficie
   var RF='precision highp float;uniform float t,R,secH,offd,ch;uniform vec2 res;void main(){float y=(offd+ch-gl_FragCoord.y)/secH;float ar=res.x/secH;float a=((gl_FragCoord.x/res.x-.5)*ar)/(y+.6);'
    +'float r=pow(.5+.5*sin(a*7.+t*.35),3.)*.55+pow(.5+.5*sin(a*13.-t*.5+1.3),4.)*.45+pow(.5+.5*sin(a*29.+t*.8),6.)*.25;r*=pow(max(1.-y,0.),1.4)*.8+.05*step(y,1.4);'
-   +'float l=clamp(r*.5*R,0.,1.);gl_FragColor=vec4(vec3(1.,.97,.9)*l,l);}';
+   +'float l=clamp(r*.5*R,0.,1.);l=l<.006?0.:l;gl_FragColor=vec4(l,l,l,l);}';
   var LUCE={K:300,S:.045,R:.12};   // più leggera (Flavio: "molto più subtle"): partiti da nitidezza 350, intensità 15, raggi 10
   var REV='precision mediump float;varying vec2 v;uniform sampler2D a,b;uniform vec2 ra,rb;uniform float t,k;'
    +'vec2 cv(vec2 u,vec2 s){return (u-.5)*s+.5;}'
