@@ -159,7 +159,19 @@ const canPick = f => !isVid(f) || sellV();
 const splitN = keys => { let p = 0, v = 0; for (const k of keys) { const f = G.files.find(x => x.n === k); if (f) isVid(f) ? v++ : p++; } return [p, v]; };
 const priceOf = keys => { const [p, v] = splitN(keys); return openTotal(p, v, G); };
 // consegna, non archivio: si vede quando sparisce e che conviene salvarle subito (con un backup)
-const keepBox = d => `<p class="keep">💾 <strong>Save your photos before ${fmtDate(d)}.</strong> This page is for delivery, not storage: after that date it's deleted, and I can't guarantee I'll still have copies. Save them now and keep a backup (iCloud, Google Photos or a hard drive), then they're yours forever.</p>`;
+// Quanto manca alla scadenza (giorni e ore), aggiornato ogni minuto
+const leftTxt = d => { const ms = new Date(d) - Date.now(); if (ms <= 0) return "expired"; const h = Math.floor(ms / 36e5), dd = Math.floor(h / 24), hh = h % 24, mm = Math.floor(ms / 6e4) % 60;
+  return dd ? `${dd} day${dd > 1 ? "s" : ""} ${hh} hour${hh !== 1 ? "s" : ""} left` : h ? `${h} hour${h > 1 ? "s" : ""} ${mm} min left` : `${mm} min left`; };
+const leftTag = d => `<b class="left" data-left="${new Date(d).toISOString()}">⏳ ${leftTxt(d)}</b>`;
+setInterval(() => document.querySelectorAll("[data-left]").forEach(e => e.textContent = "⏳ " + leftTxt(e.dataset.left)), 60e3);
+// Backup: il link si manda per email a se stessi (app di posta del cliente, noi non salviamo nessuna email) o si copia
+const keepBox = d => {
+  const url = location.href, subj = `My Verdemare photos${G && G.client ? " (" + G.client + ")" : ""}`;
+  const body = `My surf photos and videos by Verdemare, full quality:\n${url}\n\nAvailable until ${fmtDate(d)}. Open this link on a computer and tap "Download zip" to keep a backup.`;
+  return `<div class="keep">💾 <strong>Save your photos before ${fmtDate(d)}</strong> · ${leftTag(d)}<br>This page is for delivery, not storage: after that date it's deleted, and I can't guarantee I'll still have copies. Save them now and keep a backup (iCloud, Google Photos or a hard drive), then they're yours forever.
+    <div class="row" style="margin:10px 0 0"><a class="btn o" href="mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}">✉️ Email me this link</a><button type="button" class="linkbtn" data-copy="${esc(url)}">copy link</button></div>
+    <span class="small">To download on another device (like your computer) or keep a backup: send the link to yourself.</span></div>`;
+};
 // Come si salva, per tipo di telefono (provato sui limiti veri dei browser):
 // iPhone/iPad → "Salva su Foto" a gruppi (foglio di condivisione, max 10 file e ~60 MB per volta).
 // Android → download veri, uno dopo l'altro, nella cartella Download (il foglio di condivisione di Android non ha "Salva").
@@ -655,7 +667,7 @@ function renderOpen() {
   document.body.classList.add("locked");
   document.addEventListener("contextmenu", e => { if (e.target.tagName === "IMG" || e.target.tagName === "VIDEO") e.preventDefault(); });
   // la scadenza si vede subito: dopo quella data le foto si cancellano
-  let top = head + `<p class="expire">⏳ <strong>Online until ${fmtDate(G.expires)}.</strong> After that these photos are deleted. Need more time? <a href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! Could I have a few more days for my photos (" + G.client + ")?")}" target="_blank" rel="noopener">Ask me</a>.</p>`;
+  let top = head + `<p class="expire"><strong>Online until ${fmtDate(G.expires)}</strong> · ${leftTag(G.expires)}. After that these photos are deleted. Need more time? <a href="https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent("Hi Flavio! Could I have a few more days for my photos (" + G.client + ")?")}" target="_blank" rel="noopener">Ask me</a>.</p>`;
   if (o && o.status === "new") {
     top += `<div class="panel"><p><strong>Order ${esc(o.id)} · ${what(...splitN(o.photos))} · ${eur(o.total)}</strong> — waiting for payment.</p>${(o.gifts || []).length ? `<p>🎁 <strong>${what(...splitN(o.gifts))} as a gift from me</strong>, already in your order.</p>` : ""}<p class="small">The photos marked ✓ below are in your order.</p><p><strong>Pay now:</strong></p>${payChips(o.total, G.pick ? "Verdemare · " + G.client : "Order " + o.id)}
       ${claimBox("order", { o: o.id, k: CRED && CRED.k }, "Thanks! I'm checking the payment: your photos unlock right here as soon as I see it." + (G.pick ? "" : " Keep this link."), o.claimed)}
