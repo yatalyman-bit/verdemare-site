@@ -367,7 +367,7 @@ input::placeholder,textarea::placeholder{color:#8fa59a}
 .nav{position:fixed;left:0;right:0;top:0;transition:background .3s,border-color .3s}
 main{padding-top:65px}
 main:has(> .cine:first-child),main:has(> .hero:first-child){padding-top:0}
-body:has(main > .cine:first-child) .nav:not(.solid),body:has(main > .hero:first-child) .nav:not(.solid){background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(0,0,0,0));border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+body:has(main > .cine:first-child) .nav:not(.solid),body:has(main > .hero:first-child) .nav:not(.solid){background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(0,0,0,0)) border-box no-repeat;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
 .nav .links a,.nav .dd-btn{text-transform:uppercase;font-size:.78rem;letter-spacing:.12em;font-weight:700}
 .hero-slide img,.hero-img.car{height:100svh!important;min-height:520px}
 /* Titoli più grandi e compatti */

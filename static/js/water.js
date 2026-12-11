@@ -28,12 +28,15 @@
     var pr=prog(gl,CAU);if(!pr){c.remove();return}
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     var ut=gl.getUniformLocation(pr,'t'),ur=gl.getUniformLocation(pr,'res'),raf=0,vis=false;
-    function frame(now){fit(c,1);gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(ut,now/1000);gl.uniform2f(ur,c.width,c.height);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
-    function loop(now){if(!vis||document.hidden)return;frame(now);raf=requestAnimationFrame(loop)}
-    frame(9000);c.style.opacity='1';
+    // orologio della luce: avanza solo mentre si vede, così quando torna sullo schermo riparte da dove era (niente salti)
+    var clock=9,last=0;
+    function frame(t){fit(c,1);gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(ut,t);gl.uniform2f(ur,c.width,c.height);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+    function loop(now){if(!vis||document.hidden){last=0;return}if(last)clock+=Math.min(.1,(now-last)/1000);last=now;frame(clock);raf=requestAnimationFrame(loop)}
+    function go(){cancelAnimationFrame(raf);last=0;if(vis&&!document.hidden)raf=requestAnimationFrame(loop)}
+    frame(clock);c.style.opacity='1';
     if(still)return;
-    new IntersectionObserver(function(e){vis=e[0].isIntersecting;cancelAnimationFrame(raf);if(vis)raf=requestAnimationFrame(loop)}).observe(c);
-    document.addEventListener('visibilitychange',function(){if(!document.hidden&&vis){cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}});
+    new IntersectionObserver(function(e){vis=e[0].isIntersecting;go()}).observe(c);
+    document.addEventListener('visibilitychange',go);
   });
 
   // --- carosello d'apertura
