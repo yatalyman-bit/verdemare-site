@@ -87,7 +87,7 @@ footer{padding:30px 16px;color:var(--muted);font-size:.8rem;text-align:center}
 .chip.pay{text-decoration:none}.chip.pay b{font-weight:700}
 .linkbtn{background:none;border:0;padding:0 4px;color:var(--o);text-decoration:underline;cursor:pointer;font:inherit}
 [hidden]{display:none!important}
-/* ===== versione scura (default; ?v=1 = vecchia chiara) — idee di Cedric: foto al centro, sfondo scuro, prima le foto e poi i soldi ===== */
+/* ===== versione scura — idee di Cedric: foto al centro, sfondo scuro, prima le foto e poi i soldi ===== */
 body.v2{--ink:#ecebe7;--muted:#a3aaa8;--light:#172024;--line:#2a3539;background:#0d1214}
 .v2 header.top{border-bottom:0}.v2 a{color:var(--o)}
 @media (min-width:700px){.v2 .grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}}.v2.hashero header.top{position:absolute;left:0;right:0;top:0;z-index:4;background:linear-gradient(#0009,#0000)}
@@ -352,9 +352,8 @@ function alertMsg(el, m) { const p = document.createElement("p"); p.className = 
 
 /* ---------- lightbox ---------- */
 const bigURL = f => G.paid ? F("web", f.n) : F("prev", thumbName(f));
-// ===== versione scura con presentazione (idee di Cedric). ?v=1 = vecchia versione chiara, solo per confronto =====
-const V2 = new URLSearchParams(location.search).get("v") !== "1";
-if (V2) {
+// ===== versione scura con presentazione (idee di Cedric): foto al centro, sfondo scuro, prima le foto e poi i soldi =====
+{
   document.body.classList.add("v2");
   let heroTimer = null;
   const unlocked = () => G.paid || (G.order && G.order.status === "paid");
