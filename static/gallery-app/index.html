@@ -176,7 +176,7 @@ const keepBox = d => {
 // iPhone/iPad → "Salva su Foto" a gruppi (foglio di condivisione, max 10 file e ~60 MB per volta).
 // Android → download veri, uno dopo l'altro, nella cartella Download (il foglio di condivisione di Android non ha "Salva").
 // Computer → zip. Lo zip lo crea il server mentre si scarica: funziona anche con GB di file, su qualsiasi telefono.
-const sizesNote = () => (SHARE ? `<b>${SAVE_LABEL}</b>: they go straight into your Photos app, a few at a time (tap again for each group).`
+const sizesNote = () => (SHARE ? `<b>${SAVE_LABEL}</b>: they go straight into your Photos app, in a few groups (tap Save for each group). Lots of photos? Tap <b>Download zip</b>, open it in the Files app, then Select all → Share → <b>Save images</b>: all at once.`
   : ANDROID ? `<b>${SAVE_LABEL}</b>: every file goes into your Downloads folder and shows up in your Gallery and Google Photos. If your phone asks, allow multiple downloads.`
   : `<b>${SAVE_LABEL}</b>: every file downloads one by one.`)
   + ` <b>Zip</b>: everything in one single file${SHARE || ANDROID ? ", best on a computer" : ""}. Always the full-quality originals.`;
@@ -262,29 +262,40 @@ function bindSave() {
 }
 // "Salva tutto": tutto quello che ha comprato, senza altre scelte (la scelta l'ha già fatta prima di pagare)
 function startSave() { (SHARE ? shareAll : downloadAll)(G.files.slice()); }
-// iPhone: gruppi di max 10 file e ~60 MB; il pulsante passa da solo al gruppo dopo
-function shareAll(list) {
-  const b = $("#saveall"), st = $("#savest"), groups = [];
+// iPhone: Apple fa salvare nelle Foto solo dal suo menu di condivisione, con un tocco su "Salva" per ogni invio.
+// Gruppi grandi (max 30 file / ~400 MB) per toccare poco. Paracadute: se l'iPhone non regge (la pagina si ricarica
+// o la condivisione fallisce) si riparte da lì con gruppi piccoli (10 file / ~150 MB).
+const SAFEKEY = "vm-ios-small";
+const isSafe = () => { try { return !!sessionStorage.getItem(SAFEKEY); } catch { return false; } };
+const setTry = on => { try { on ? sessionStorage.setItem(SAFEKEY + "-try", "1") : sessionStorage.removeItem(SAFEKEY + "-try"); } catch {} };
+try { if (sessionStorage.getItem(SAFEKEY + "-try")) { sessionStorage.setItem(SAFEKEY, "1"); sessionStorage.removeItem(SAFEKEY + "-try"); } } catch {}   // si era bloccato: d'ora in poi gruppi piccoli
+function shareAll(list, done0 = 0, total = list.length) {
+  const b = $("#saveall"), st = $("#savest"), groups = [], small = isSafe(), maxN = small ? 10 : 30, maxB = small ? 150e6 : 400e6;
   let cur = [], sz = 0;
-  for (const f of list) { const s = f.s || 8e6; if (cur.length && (cur.length >= 10 || sz + s > 60e6)) { groups.push(cur); cur = []; sz = 0; } cur.push(f); sz += s; }
+  for (const f of list) { const s = f.s || 15e6; if (cur.length && (cur.length >= maxN || sz + s > maxB)) { groups.push(cur); cur = []; sz = 0; } cur.push(f); sz += s; }
   if (cur.length) groups.push(cur);
-  let gi = 0, done = 0;
+  let gi = 0, done = done0;
   const prep = async () => {
     const g = groups[gi], from = done + 1, to = done + g.length;
-    b.disabled = true; b.onclick = null; b.textContent = `Loading ${from}–${to} of ${list.length}…`;
-    let got = 0; prog(100 * done / list.length, `Getting photos ${from}–${to} of ${list.length} ready in full quality… <b>keep this page open</b>.`);
+    b.disabled = true; b.onclick = null; b.textContent = `Loading ${from}–${to} of ${total}…`;
+    let got = 0; prog(100 * done / total, `Getting ${from}–${to} of ${total} ready in full quality… <b>keep this page open</b>.`);
+    setTry(true);
     try {
-      const files = await Promise.all(g.map(async f => { const r = await fetch(SV(F("orig", f.n), "phone")); if (!r.ok) throw new Error(r.status); const bl = await r.blob(); got++; prog(100 * (done + got) / list.length, `Getting photos ${from}–${to} of ${list.length} ready in full quality… <b>keep this page open</b>.`); return new File([bl], f.n, { type: bl.type || (isVid(f) ? "video/mp4" : "image/jpeg") }); }));
-      prog(100 * to / list.length, `Ready: tap <b>Save ${from}–${to}</b>, then <b>Save ${g.length > 1 ? g.length + " Items" : "Image"}</b>.`);
-      b.disabled = false; b.textContent = list.length > g.length ? `Save ${from}–${to} of ${list.length}` : `Save ${list.length > 1 ? "all " + list.length : ""}`;
+      const files = await Promise.all(g.map(async f => { const r = await fetch(SV(F("orig", f.n), "phone")); if (!r.ok) throw new Error(r.status); const bl = await r.blob(); got++; prog(100 * (done + got) / total, `Getting ${from}–${to} of ${total} ready in full quality… <b>keep this page open</b>.`); return new File([bl], f.n, { type: bl.type || (isVid(f) ? "video/mp4" : "image/jpeg") }); }));
+      prog(100 * to / total, `Ready: tap <b>Save ${from}–${to}</b>, then <b>Save ${g.length > 1 ? g.length + " Items" : "Image"}</b>.`);
+      b.disabled = false; b.textContent = total > g.length ? `Save ${from}–${to} of ${total}` : `Save ${total > 1 ? "all " + total : ""}`;
       b.onclick = async () => {
-        try { await navigator.share({ files }); }
-        catch (e) { if (e.name !== "AbortError") st.textContent = `Couldn't open sharing (${e.name}). Open a photo and tap Save, or use the zip.`; return; }
+        try { await navigator.share({ files }); setTry(false); }
+        catch (e) {
+          setTry(false); if (e.name === "AbortError") return;
+          if (!small && g.length > 10) { try { sessionStorage.setItem(SAFEKEY, "1"); } catch {} st.textContent = "Too many at once for this phone: switching to smaller groups."; return shareAll(list.slice(done - done0), done, total); }
+          st.textContent = `Couldn't open sharing (${e.name}). Open a photo and tap Save, or use the zip.`; return;
+        }
         done = to; gi++;
-        if (gi < groups.length) { st.textContent = `✓ ${done} of ${list.length} saved.`; prep(); }
-        else { b.textContent = SAVE_LABEL; b.onclick = startSave; st.textContent = ""; progDone(`✓ ${list.length > 1 ? "All " + list.length : "Your file"} saved in your Photos.`); }
+        if (gi < groups.length) { st.textContent = `✓ ${done} of ${total} saved.`; prep(); }
+        else { b.textContent = SAVE_LABEL; b.onclick = startSave; st.textContent = ""; progDone(`✓ ${total > 1 ? "All " + total : "Your file"} saved in your Photos.`); }
       };
-    } catch { b.disabled = false; b.textContent = "Try again"; b.onclick = prep; prog(100 * done / list.length, "The connection dropped. Tap <b>Try again</b>: it continues from where it stopped."); }
+    } catch { setTry(false); b.disabled = false; b.textContent = "Try again"; b.onclick = prep; prog(100 * done / total, "The connection dropped. Tap <b>Try again</b>: it continues from where it stopped."); }
   };
   prep();
 }
