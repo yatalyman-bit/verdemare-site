@@ -3,6 +3,9 @@ instagram: verdemare.photo
 email: yatalyman@gmail.com
 place: Peniche, Portugal
 booking_message: Hi Flavio! I'd like info on a private surf session.
+returning:     # sconto a chi ha comprato le foto e prenota una sessione privata entro tot giorni (0 = spento)
+  euro: 10     # euro di sconto
+  days: 10     # giorni dal pagamento delle foto
 review_url: ""   # link "lascia una recensione" (Google), quando avrai la scheda: compare ai clienti contenti dopo il download
 prices:
   photo:

@@ -2,6 +2,7 @@ import { json, newId, siteData } from "../../../lib/gallery.js";
 import { ensureSchema } from "../../../lib/access.js";
 import { quote } from "../../../lib/booking.js";
 import { notify } from "../../../lib/notify.js";
+import { check as backCheck } from "../../../lib/returning.js";
 
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
 const day = v => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "");
@@ -21,7 +22,12 @@ export async function onRequestPost(ctx) {
   const name = clip(b.name, 120), contact = clip(b.contact, 160), note = clip(b.note, 600);
   if (!name || contact.length < 5) return json({ error: gift ? "Please add your name and your email or WhatsApp." : "Please add your name and your WhatsApp number or email." }, 400);
   const data = { ...q };
-  let dates = "";
+  let dates = "", back = null;
+  await ensureSchema(env.DB);
+  if (!gift && b.back) {   // sconto "torna in acqua": vale solo se il server lo ritrova valido
+    back = await backCheck(env, site, b.back);
+    if (back) { const off = Math.min(back.off, q.total); q.lines.push([`Welcome back (${back.client})`, -off]); q.total -= off; q.pay = Math.ceil(q.total / 2); Object.assign(data, q, { back: back.key }); }
+  }
   if (gift) {
     data.to = clip(b.to, 80); data.msg = clip(b.msg, 140);
     if (!data.to) return json({ error: "Who is the voucher for?" }, 400);
@@ -31,11 +37,10 @@ export async function onRequestPost(ctx) {
   }
   const via = b.via && typeof b.via === "object" ? clip(b.via.n, 80) + (b.via.id ? ` (${clip(b.via.id, 60)})` : "") : "";
   const id = newId(6).toUpperCase(), k = newId(24);
-  await ensureSchema(env.DB);
-  await env.DB.prepare("INSERT INTO bookings (id, k, created, kind, data, total, pay, name, contact, dates, note, via) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
-    .bind(id, k, new Date().toISOString(), gift ? "gift" : "session", JSON.stringify(data), q.total, q.pay, name, contact, dates, note, via).run();
+  await env.DB.prepare("INSERT INTO bookings (id, k, created, kind, data, total, pay, name, contact, dates, note, via, back) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(id, k, new Date().toISOString(), gift ? "gift" : "session", JSON.stringify(data), q.total, q.pay, name, contact, dates, note, via, back ? back.key : null).run();
   notify(env, ctx, gift
     ? `🎁 Buono regalo ${id}: ${name} per ${data.to} · ${q.group} · ${q.lines[0][0]} · ${q.total}€ (da pagare ora)`
-    : `📅 Prenotazione ${id}: ${name} · ${q.group} · ${q.lines.map(l => l[0]).join(", ")} · ${q.total}€, acconto ${q.pay}€${dates ? " · " + dates : ""}${via ? " · via " + via : ""}`);
+    : `📅 Prenotazione ${id}: ${name} · ${q.group} · ${q.lines.map(l => l[0]).join(", ")} · ${q.total}€, acconto ${q.pay}€${back ? " · 🔁 cliente che torna (sconto " + (back.off) + "€)" : ""}${dates ? " · " + dates : ""}${via ? " · via " + via : ""}`);
   return json({ ok: true, id, k, total: q.total, pay: q.pay, lines: q.lines, group: q.group });
 }

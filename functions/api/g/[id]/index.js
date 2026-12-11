@@ -1,4 +1,5 @@
 import { getGallery, getOrder, lastOrder, siteData, json, needBindings } from "../../../../lib/gallery.js";
+import { offer } from "../../../../lib/returning.js";
 
 // Dati della gallery per la pagina del cliente. Mai le chiavi degli originali se non è pagata.
 // Open session: con ?o=&k= aggiunge l'ordine di chi sta guardando.
@@ -11,11 +12,12 @@ export async function onRequestGet({ env, params, request }) {
   const base = { client: g.client, title: g.title, expires: g.expires, kind: g.kind, cover: g.cover || "", whatsapp: site.whatsapp || "", instagram: site.instagram || "",
     review_url: site.review_url || "", from_price: ((site.prices || {}).photo || [])[0] || 0 };
   // dopo il download: com'è andata (già risposto? ha già scaricato qualcosa?)
-  const after = async ord => {
-    const [fb, dl] = await Promise.all([
+  const after = async (ord, order) => {
+    const [fb, dl, back] = await Promise.all([
       env.DB.prepare("SELECT rating, comment, public FROM feedback WHERE gallery = ? AND ord = ?").bind(g.id, ord || "").first().catch(() => null),
-      env.DB.prepare("SELECT 1 FROM downloads WHERE gallery = ? LIMIT 1").bind(g.id).first().catch(() => null)]);
-    return { feedback: fb || null, saved: !!dl };
+      env.DB.prepare("SELECT 1 FROM downloads WHERE gallery = ? LIMIT 1").bind(g.id).first().catch(() => null),
+      offer(env, site, g, order).catch(() => null)]);
+    return { feedback: fb || null, saved: !!dl, back };
   };
   if (g.kind === "open") {
     const order = await getOrder(env, params.id, u.searchParams.get("o"), u.searchParams.get("k")) || (g.pick ? await lastOrder(env, params.id) : null);
@@ -27,7 +29,7 @@ export async function onRequestGet({ env, params, request }) {
       tiers: (site.open && site.open.tiers) || [], extra: (site.open && site.open.extra) || 0, payments: site.payments || [], kept_days: (site.open && site.open.kept_days) || 30,
       video_tiers: (site.open && site.open.video_tiers) || [], bundle: (site.open && site.open.bundle) || 0, prints: site.prints || [], shipping: site.shipping || 0,
       order: order ? { id: order.id, status: order.status, photos: order.photos, total: order.total, paid: order.paid, claimed: !!order.claimed, gifts: JSON.parse(order.gifts || "[]") } : null,
-      ...(order && order.status === "paid" ? await after(g.pick ? "" : order.id) : {}),
+      ...(order && order.status === "paid" ? await after(g.pick ? "" : order.id, order) : {}),
     }, 200, { "X-Robots-Tag": "noindex" });
   }
   if (g.expired) return json({ error: "This gallery has expired." }, 410);
@@ -37,6 +39,6 @@ export async function onRequestGet({ env, params, request }) {
     zip: g.paid ? g.zip_size : 0,
     files: g.files.map(f => ({ n: f.n, t: f.t, w: f.w, h: f.h, z: f.z ? 1 : 0, c: f.c ? (f.c === "webm" ? "webm" : 1) : 0, s: g.paid ? f.s : undefined })),
     prints: g.share ? [] : site.prints || [], shipping: site.shipping || 0,
-    ...(g.paid ? await after("") : {}),
+    ...(g.paid && !g.share ? await after("", null) : {}),
   }, 200, { "X-Robots-Tag": "noindex" });
 }

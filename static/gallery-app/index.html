@@ -22,6 +22,7 @@ h1{font-family:Norwester,sans-serif;font-weight:400;color:var(--o);font-size:cla
 .panel{background:var(--light);border-radius:14px;padding:16px 18px;margin:0 0 20px;display:grid;gap:12px}
 /* dopo il download: com'è andata, condividi, la prossima volta */
 #fb{position:relative}#fb>strong{display:block;padding-right:36px}.fbx{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:inherit;font-size:1.1rem;cursor:pointer;opacity:.7}.fbx:hover{opacity:1}
+.next .back-off{margin:0;background:#1a0f06;color:#fff;border-radius:10px;padding:10px 14px}.next .back-off b{color:var(--o)}
 .faces{display:flex;flex-wrap:wrap;gap:8px}.faces button{font:inherit;font-weight:700;padding:10px 14px;border-radius:99px;border:2px solid var(--o);background:transparent;color:inherit;cursor:pointer;min-height:44px}
 .faces button[aria-pressed=true]{background:var(--o);color:#1a0f06}
 .fbt{width:100%;min-height:90px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid #ffffff33;background:transparent;color:inherit}
@@ -491,6 +492,7 @@ const FBX = () => { try { return localStorage.getItem("vm-fbx-" + id) === "1"; }
 function afterBox() {
   const fb = G.feedback || null, wa = t => `https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent(t)}`;
   const w = WHAT(), one = w === "photo" || w === "video";
+  const bk = G.back && new Date(G.back.until) > new Date() ? G.back : null, bkDate = bk ? new Date(bk.until).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) : "";
   return `<div class="panel" id="fb" ${(G.saved || fb) && !FBX() ? "" : "hidden"}>
       <button type="button" class="fbx" id="fbx" aria-label="Close, no thanks">✕</button>
       <strong>How do you like your ${w}?</strong>
@@ -504,10 +506,12 @@ function afterBox() {
         ${G.review_url ? `<p id="fbrev" hidden style="margin:8px 0 0"><a class="btn o" href="${esc(G.review_url)}" target="_blank" rel="noopener">⭐ Leave a review on Google</a></p>` : ""}
       </div>
     </div>
+    <p class="small" id="fbre" ${(G.saved || fb) && FBX() ? "" : "hidden"} style="margin:-6px 0 16px"><a href="#" id="fbrea">How do you like your ${w}? Tell me</a></p>
     <div class="panel"><strong>📸 Posting ${one ? "it" : "them"} on Instagram?</strong><span class="small">Open ${one ? "it" : w === "videos" ? "a video" : w === "photos" ? "a photo" : "a photo or video"} and tap <b>${canShareFiles ? "Share" : "Copy my tag"}</b>${canShareFiles ? ", pick Instagram" : ""}. Write your own caption and paste my tag <b>${esc(IGTAG())}</b>: the button copies it for you. I'll repost my favourites 🤙</span></div>
     <div class="next"><h2>Loved being in the water?</h2>
       <p style="margin:0">Next time, a private session: just you (or you and your friends), one hour in the water with the camera on you, photos and video of every wave.${G.from_price ? ` From ${G.from_price}€.` : ""}</p>
-      <div class="row"><a class="btn" data-book href="/prices/">See sessions &amp; prices</a><a class="btn o" data-book href="${wa("Hi Flavio! I loved my " + w + " (" + G.client + "). I'd like a private session: ")}" target="_blank" rel="noopener">Ask me on WhatsApp</a></div>
+      ${bk ? `<p class="back-off"><b>${bk.off}€ off for you</b> if you book by ${bkDate}.</p>` : ""}
+      <div class="row"><a class="btn" data-book href="${bk ? "/booking/?back=" + encodeURIComponent(bk.token) : "/prices/"}">${bk ? `Book with ${bk.off}€ off` : "See sessions &amp; prices"}</a><a class="btn o" data-book href="${wa("Hi Flavio! I loved my " + w + " (" + G.client + "). I'd like a private session" + (bk ? ` with the ${bk.off}€ welcome back discount` : "") + ": ")}" target="_blank" rel="noopener">Ask me on WhatsApp</a></div>
     </div>`;
 }
 const FBQ = { 3: "So happy! Want to tell me what you liked most? (optional)", 2: "Thanks! Anything I could have done better? (optional)", 1: "I'm sorry. Tell me what's not right and I'll do my best to fix it." };
@@ -531,10 +535,11 @@ function bindAfter() {
     } catch { ok.textContent = "Couldn't send it, try again in a moment."; }
   };
   $("#fbsend").onclick = () => send(false);
-  $("#fbx").onclick = () => { box.hidden = true; try { localStorage.setItem("vm-fbx-" + id, "1"); } catch {} };
+  $("#fbx").onclick = () => { box.hidden = true; $("#fbre").hidden = false; try { localStorage.setItem("vm-fbx-" + id, "1"); } catch {} };
+  $("#fbrea").onclick = e => { e.preventDefault(); try { localStorage.removeItem("vm-fbx-" + id); } catch {} $("#fbre").hidden = true; box.hidden = false; box.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
   document.addEventListener("click", e => { if (e.target.closest("[data-book]")) track("g_book", e.target.closest("[data-book]").getAttribute("href").startsWith("/") ? "prezzi" : "whatsapp"); });
 }
-function showFb() { const b = $("#fb"); if (b && b.hidden && !FBX()) b.hidden = false; }
+function showFb() { const b = $("#fb"); if (!b) return; if (FBX()) { const r = $("#fbre"); if (r) r.hidden = false; } else if (b.hidden) b.hidden = false; }
 // Instagram: nessun sito può pubblicare o taggare al posto del cliente. Prepariamo il file (foto: versione web leggera; video: l'originale) e copiamo solo il tag.
 async function shareIG(f, b) {
   track("g_share", f.n);

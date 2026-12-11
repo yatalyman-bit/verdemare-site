@@ -9,12 +9,22 @@
   const q = new URLSearchParams(location.search);
   const set = (name, v) => { const el = f.querySelector(`[name=${name}][value="${v}"]`); if (el) el.checked = true; else if (f[name] && f[name].tagName === "SELECT") f[name].value = v; };
   ["n", "svc", "w"].forEach(k => q.get(k) && set(k, q.get(k))); if (q.get("x")) f.x.value = q.get("x");
+  // sconto "torna in acqua" (link dalla gallery): lo mostriamo solo se il server lo conferma
+  let BACK = null;
+  const bt = q.get("back") || (() => { try { return sessionStorage.getItem("vm-back"); } catch { return null; } })();
+  if (bt) fetch(`/api/booking/back?t=${encodeURIComponent(bt)}`).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j) { try { sessionStorage.removeItem("vm-back"); } catch {} return; }
+    BACK = { t: bt, ...j }; try { sessionStorage.setItem("vm-back", bt); } catch {}
+    const n = $("#q-back"); n.hidden = false; n.textContent = `Welcome back! ${j.off}€ off, booking by ${new Date(j.until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`;
+    calc();
+  }).catch(() => {});
   function calc() {
     const svc = f.svc.value, n = +f.n.value, x = +f.x.value, w = +f.w.value;
     const base = svc === "shoot" ? P.photo[n - 1] + P.shoot : P[svc][n - 1];
     const lines = [[`${NAMES[svc]} · ${n} surfer${n > 1 ? "s" : ""}`, base]];
     if (x) lines.push([`Extra time +${x * 30} min`, x * P.extra_hour / 2]);
     if (w) lines.push(["Ericeira or Nazaré", P.travel]);
+    if (BACK) lines.push(["Welcome back", -Math.min(BACK.off, lines.reduce((a, l) => a + l[1], 0))]);
     const tot = lines.reduce((a, l) => a + l[1], 0);
     $("#q-lines").innerHTML = lines.map(([a, b]) => `<div class="q-row"><span>${a}</span><span>${b}€</span></div>`).join("");
     $("#q-tot").textContent = tot + "€"; $("#q-dep").textContent = Math.ceil(tot / 2) + "€";
@@ -59,10 +69,10 @@
     let via = null; try { via = JSON.parse(localStorage.getItem("vm-via") || "null"); } catch {}
     $("#bk-go").disabled = true;
     try {
-      const r = await fetch("/api/booking", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...fd, via }) });
+      const r = await fetch("/api/booking", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...fd, via, back: BACK ? BACK.t : "" }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { err.textContent = j.error || "Something went wrong. Please try again."; $("#bk-go").disabled = false; return; }
-      try { localStorage.setItem(KEY, JSON.stringify({ id: j.id, k: j.k })); } catch {}
+      try { localStorage.setItem(KEY, JSON.stringify({ id: j.id, k: j.k })); sessionStorage.removeItem("vm-back"); } catch {}
       history.replaceState(null, "", `#b=${j.id}&k=${j.k}`);
       done({ ...j, name: fd.name.trim(), status: "new", claimed: false }, j.k);
     } catch { err.textContent = "Connection problem. Please try again."; $("#bk-go").disabled = false; }

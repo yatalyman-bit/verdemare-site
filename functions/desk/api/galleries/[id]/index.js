@@ -14,7 +14,7 @@ export async function onRequestPatch({ env, params, request }) {
   if (!g) return json({ error: "Non trovata." }, 404);
   let b; try { b = await request.json(); } catch { return json({ error: "JSON non valido." }, 400); }
   const sets = [], vals = [];
-  if ("paid" in b) { sets.push("paid = ?"); vals.push(b.paid ? 1 : 0); if (b.paid && !g.paid) await logEvent(env, { gallery: g.id, kind: "g_paid", name: "da Studio" }); }
+  if ("paid" in b) { sets.push("paid = ?"); vals.push(b.paid ? 1 : 0); if (b.paid && !g.paid) { sets.push("paid_at = ?"); vals.push(new Date().toISOString()); } if (b.paid && !g.paid) await logEvent(env, { gallery: g.id, kind: "g_paid", name: "da Studio" }); }
   if ("due" in b) { sets.push("due = ?"); vals.push(Math.max(0, Math.min(1e6, Math.round((+b.due || 0) * 100)))); }
   // gallery privata → "sceglie lui": il cliente sceglie quali foto comprare (prezzi delle open session).
   // pick = 2: le versioni pulite sono già online, per sbloccare basta segnare l'ordine pagato.

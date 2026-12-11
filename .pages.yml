@@ -13,6 +13,12 @@ content:
       - { name: booking_message, label: Messaggio WhatsApp precompilato, type: string }
       - { name: goatcounter, label: Codice GoatCounter, type: string }
       - { name: review_url, label: Link per lasciare una recensione (Google), type: string }
+      - name: returning
+        label: Sconto a chi torna (dopo aver comprato le foto)
+        type: object
+        fields:
+          - { name: euro, label: Euro di sconto (0 = spento), type: number }
+          - { name: days, label: Giorni dal pagamento delle foto per prenotare, type: number }
       - name: prices
         label: Prezzi
         type: object
