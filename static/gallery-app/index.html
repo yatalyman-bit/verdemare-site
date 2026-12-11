@@ -21,6 +21,7 @@ h1{font-family:Norwester,sans-serif;font-weight:400;color:var(--o);font-size:cla
 .btn.o{background:#fff;color:var(--o)}.btn:disabled{opacity:.5;cursor:default}
 .panel{background:var(--light);border-radius:14px;padding:16px 18px;margin:0 0 20px;display:grid;gap:12px}
 /* dopo il download: com'è andata, condividi, la prossima volta */
+#fb{position:relative}#fb>strong{display:block;padding-right:36px}.fbx{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:inherit;font-size:1.1rem;cursor:pointer;opacity:.7}.fbx:hover{opacity:1}
 .faces{display:flex;flex-wrap:wrap;gap:8px}.faces button{font:inherit;font-weight:700;padding:10px 14px;border-radius:99px;border:2px solid var(--o);background:transparent;color:inherit;cursor:pointer;min-height:44px}
 .faces button[aria-pressed=true]{background:var(--o);color:#1a0f06}
 .fbt{width:100%;min-height:90px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid #ffffff33;background:transparent;color:inherit}
@@ -480,29 +481,33 @@ function show() {
   } else if (G.paid) {
     const b = document.createElement("button"); b.className = "btn"; b.textContent = "Save";
     b.onclick = () => saveOne(f, b); a.appendChild(b);
-    if (!isVid(f) && !G.share) { const s = document.createElement("button"); s.className = "btn o"; s.textContent = canShareFiles ? "Share" : "Copy caption"; s.title = "For Instagram: the caption with the tag is copied, just paste it"; s.onclick = () => shareIG(f, s); a.appendChild(s); }
+    if (!G.share) { const s = document.createElement("button"); s.className = "btn o"; s.textContent = canShareFiles ? "Share" : "Copy my tag"; s.title = "For Instagram: my tag is copied, paste it in your post"; s.onclick = () => shareIG(f, s); a.appendChild(s); }
   }
 }
 /* ---------- dopo il download: com'è andata, condividi su Instagram, la prossima volta ---------- */
-const IGCAP = () => `Shot by @${G.instagram || "verdemare.photo"} 📸🌊\n#verdemare #peniche #surfphotography #surfing`;
+const IGTAG = () => `📸🌊 @${G.instagram || "verdemare.photo"}`;   // solo il tag: didascalia e hashtag li scrive il cliente
+const WHAT = () => { const v = (G.files || []).filter(isVid).length, p = (G.files || []).length - v; return v && p ? "photos and videos" : v ? (v > 1 ? "videos" : "video") : (p === 1 ? "photo" : "photos"); };
+const FBX = () => { try { return localStorage.getItem("vm-fbx-" + id) === "1"; } catch { return false; } };
 function afterBox() {
   const fb = G.feedback || null, wa = t => `https://wa.me/${esc(G.whatsapp)}?text=${encodeURIComponent(t)}`;
-  return `<div class="panel" id="fb" ${G.saved || fb ? "" : "hidden"}>
-      <strong>How do you like your photos?</strong>
-      <div class="faces" role="group" aria-label="How do you like your photos?">${[[3, "😍 Love them"], [2, "🙂 Good"], [1, "😕 Not quite"]].map(([r, l]) => `<button type="button" data-r="${r}" aria-pressed="${fb && fb.rating === r}">${l}</button>`).join("")}</div>
+  const w = WHAT(), one = w === "photo" || w === "video";
+  return `<div class="panel" id="fb" ${(G.saved || fb) && !FBX() ? "" : "hidden"}>
+      <button type="button" class="fbx" id="fbx" aria-label="Close, no thanks">✕</button>
+      <strong>How do you like your ${w}?</strong>
+      <div class="faces" role="group" aria-label="How do you like your ${w}?">${[[3, "😍 Love them"], [2, "🙂 Good"], [1, "😕 Not quite"]].map(([r, l]) => `<button type="button" data-r="${r}" aria-pressed="${fb && fb.rating === r}">${l}</button>`).join("")}</div>
       <div id="fbmore" ${fb ? "" : "hidden"}>
         <p class="small" id="fbq" style="margin:0 0 8px"></p>
         <textarea class="fbt" id="fbc" maxlength="1500" aria-label="Your words">${esc(fb && fb.comment || "")}</textarea>
         <label class="chk" id="fbpubl" hidden><input type="checkbox" id="fbpub" ${fb && fb.public ? "checked" : ""}> You can share my words (with my first name) on Verdemare's website and Instagram.</label>
-        <div class="row" style="margin-top:8px"><button class="btn" type="button" id="fbsend">Send</button><a class="btn o" id="fbwa" hidden href="${wa("Hi Flavio! About my photos (" + G.client + "): ")}" target="_blank" rel="noopener">Talk to me on WhatsApp</a></div>
+        <div class="row" style="margin-top:8px"><button class="btn" type="button" id="fbsend">Send</button><a class="btn o" id="fbwa" hidden href="${wa("Hi Flavio! About my " + w + " (" + G.client + "): ")}" target="_blank" rel="noopener">Talk to me on WhatsApp</a></div>
         <p class="small" id="fbok" style="margin:8px 0 0"></p>
         ${G.review_url ? `<p id="fbrev" hidden style="margin:8px 0 0"><a class="btn o" href="${esc(G.review_url)}" target="_blank" rel="noopener">⭐ Leave a review on Google</a></p>` : ""}
       </div>
     </div>
-    <div class="panel"><strong>📸 Posting them on Instagram?</strong><span class="small">Open a photo and tap <b>${canShareFiles ? "Share" : "Copy caption"}</b>: ${canShareFiles ? "pick Instagram, then paste the caption (already copied) and" : "the caption is copied, paste it in your post and"} tag <b>@${esc(G.instagram || "verdemare.photo")}</b>. I'll repost my favourites 🤙</span></div>
+    <div class="panel"><strong>📸 Posting ${one ? "it" : "them"} on Instagram?</strong><span class="small">Open ${one ? "it" : w === "videos" ? "a video" : w === "photos" ? "a photo" : "a photo or video"} and tap <b>${canShareFiles ? "Share" : "Copy my tag"}</b>${canShareFiles ? ", pick Instagram" : ""}. Write your own caption and paste my tag <b>${esc(IGTAG())}</b>: the button copies it for you. I'll repost my favourites 🤙</span></div>
     <div class="next"><h2>Loved being in the water?</h2>
       <p style="margin:0">Next time, a private session: just you (or you and your friends), one hour in the water with the camera on you, photos and video of every wave.${G.from_price ? ` From ${G.from_price}€.` : ""}</p>
-      <div class="row"><a class="btn" data-book href="/prices/">See sessions &amp; prices</a><a class="btn o" data-book href="${wa("Hi Flavio! I loved my photos (" + G.client + "). I'd like a private session: ")}" target="_blank" rel="noopener">Ask me on WhatsApp</a></div>
+      <div class="row"><a class="btn" data-book href="/prices/">See sessions &amp; prices</a><a class="btn o" data-book href="${wa("Hi Flavio! I loved my " + w + " (" + G.client + "). I'd like a private session: ")}" target="_blank" rel="noopener">Ask me on WhatsApp</a></div>
     </div>`;
 }
 const FBQ = { 3: "So happy! Want to tell me what you liked most? (optional)", 2: "Thanks! Anything I could have done better? (optional)", 1: "I'm sorry. Tell me what's not right and I'll do my best to fix it." };
@@ -526,20 +531,21 @@ function bindAfter() {
     } catch { ok.textContent = "Couldn't send it, try again in a moment."; }
   };
   $("#fbsend").onclick = () => send(false);
+  $("#fbx").onclick = () => { box.hidden = true; try { localStorage.setItem("vm-fbx-" + id, "1"); } catch {} };
   document.addEventListener("click", e => { if (e.target.closest("[data-book]")) track("g_book", e.target.closest("[data-book]").getAttribute("href").startsWith("/") ? "prezzi" : "whatsapp"); });
 }
-function showFb() { const b = $("#fb"); if (b && b.hidden) b.hidden = false; }
-// Instagram: nessun sito può pubblicare o taggare al posto del cliente. Prepariamo la foto (versione web, leggera) e copiamo la didascalia col tag.
+function showFb() { const b = $("#fb"); if (b && b.hidden && !FBX()) b.hidden = false; }
+// Instagram: nessun sito può pubblicare o taggare al posto del cliente. Prepariamo il file (foto: versione web leggera; video: l'originale) e copiamo solo il tag.
 async function shareIG(f, b) {
   track("g_share", f.n);
-  const copy = async () => { try { await navigator.clipboard.writeText(IGCAP()); return true; } catch { return false; } };
-  if (!canShareFiles) { b.textContent = (await copy()) ? "Caption copied ✓" : "Copy failed"; return; }
+  const copy = async () => { try { await navigator.clipboard.writeText(IGTAG()); return true; } catch { return false; } };
+  if (!canShareFiles) { b.textContent = (await copy()) ? "Tag copied ✓" : "Copy failed"; return; }
   b.disabled = true; b.textContent = "Loading…";
   try {
-    const r = await fetch(F("web", f.n)); if (!r.ok) throw 0; const bl = await r.blob();
-    const file = new File([bl], f.n, { type: bl.type || "image/jpeg" });
+    const r = await fetch(F(isVid(f) ? "orig" : "web", f.n)); if (!r.ok) throw 0; const bl = await r.blob();
+    const file = new File([bl], f.n, { type: bl.type || (isVid(f) ? "video/mp4" : "image/jpeg") });
     b.disabled = false; b.textContent = "Share now";
-    b.onclick = async () => { await copy(); try { await navigator.share({ files: [file] }); b.textContent = "Shared ✓ · paste the caption"; } catch { b.textContent = "Share now"; } };
+    b.onclick = async () => { await copy(); try { await navigator.share({ files: [file] }); b.textContent = "Shared ✓ · paste my tag"; } catch { b.textContent = "Share now"; } };
   } catch { b.disabled = false; b.textContent = "Try again"; }
 }
 // Sempre l'originale, a piena qualità. iPhone: foglio di condivisione (→ "Salva immagine"). Android e computer: download vero.
