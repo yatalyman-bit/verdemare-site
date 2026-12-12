@@ -21,3 +21,15 @@
     </nav>
   </details>
 </header>
+<script>
+// Menu del telefono: su iPhone la sfocatura della barra (backdrop-filter) "chiudeva" il pannello a tutto schermo dentro la barra,
+// così il menu si apriva invisibile e bloccava la pagina. Con la classe menu-open togliamo la sfocatura mentre è aperto,
+// chiudiamo il menu quando si tocca una voce o si torna indietro, e Esc lo chiude.
+(function(){var h=document.querySelector('header.nav'),d=h&&h.querySelector('.burger');if(!d)return;
+ function sync(){h.classList.toggle('menu-open',d.open);document.documentElement.classList.toggle('menu-open',d.open)}
+ d.addEventListener('toggle',sync);
+ d.querySelector('nav').addEventListener('click',function(e){if(e.target.closest('a'))d.open=false});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&d.open)d.open=false});
+ addEventListener('pageshow',function(){d.open=false;sync()});
+})();
+</script>

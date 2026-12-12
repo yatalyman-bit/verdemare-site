@@ -619,3 +619,8 @@ body:has(.burger[open]) .nav{background:var(--dark)!important}
 .burger[open] nav a.m-sub::after{font-size:.95rem}
 .burger[open] nav a.m-sub.m-sep{margin-top:6px;padding-top:13px;border-top:1px solid var(--line)}
 }
+/* menu del telefono aperto: niente sfocatura sulla barra (su iPhone intrappolava il pannello), barra e pannello sopra a tutto */
+.nav.menu-open{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;z-index:1000;background:var(--dark)!important}
+html.menu-open,html.menu-open body{overflow:hidden}
+@media (max-width:899px){.burger[open] nav{z-index:1000;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}}
+html.menu-open canvas.wtr{visibility:hidden}

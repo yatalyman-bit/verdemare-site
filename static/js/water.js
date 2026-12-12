@@ -48,7 +48,7 @@ void main(){vec2 x=g+vec2(0.,off);float hx=0.,hy=0.,hxx=0.,hyy=0.,hxy=0.;
     var M=prog2(gl,CV,CF),RP=prog2(gl,VS,RF);if(!M||!RP){c.remove();return}
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
     var quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-    var mesh=gl.createBuffer(),n=0,mw=0,mh=0,STEP=innerWidth<700?4:5;
+    var mesh=gl.createBuffer(),n=0,mw=0,mh=0,STEP=innerWidth<700?6:5;
     function grid(w,h){var m=70,nx=Math.ceil((w+2*m)/STEP),ny=Math.ceil((h+2*m)/STEP),v=new Float32Array(nx*ny*12),o=0;
       for(var j=0;j<ny;j++)for(var i=0;i<nx;i++){var x0=i*STEP-m,y0=j*STEP-m,x1=x0+STEP,y1=y0+STEP;v.set([x0,y0,x1,y0,x0,y1,x1,y0,x1,y1,x0,y1],o);o+=12}
       n=o/2;gl.bindBuffer(gl.ARRAY_BUFFER,mesh);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);mw=w;mh=h}
@@ -59,7 +59,7 @@ void main(){vec2 x=g+vec2(0.,off);float hx=0.,hy=0.,hxx=0.,hyy=0.,hxy=0.;
     function place(){var r=sec.getBoundingClientRect(),H=sec.offsetHeight,W=sec.clientWidth,vh=innerHeight,ch=Math.min(H,Math.ceil(vh*1.6));
       var top=Math.max(0,Math.min(H-ch,-r.top-(ch-vh)/2));
       if(off<0||W!==cw||ch!==chh||-r.top<off||-r.top+vh>off+ch){off=Math.round(top);cw=W;chh=ch;c.style.top=off+'px';c.style.height=ch+'px';c.style.bottom='auto';return true}return false}
-    function frame(t){place();var d=Math.min(devicePixelRatio||1,1.5),w=Math.round(cw*d),h=Math.round(chh*d);
+    function frame(t){place();var d=Math.min(devicePixelRatio||1,innerWidth<700?1.25:1.5),w=Math.round(cw*d),h=Math.round(chh*d);
       if(c.width!==w||c.height!==h){c.width=w;c.height=h}if(mw!==cw||mh!==chh)grid(cw,chh);
       var H=sec.offsetHeight;gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(RP);gl.bindBuffer(gl.ARRAY_BUFFER,quad);var l=gl.getAttribLocation(RP,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
@@ -67,8 +67,8 @@ void main(){vec2 x=g+vec2(0.,off);float hx=0.,hy=0.,hxx=0.,hyy=0.,hxy=0.;
       gl.useProgram(M);gl.bindBuffer(gl.ARRAY_BUFFER,mesh);l=gl.getAttribLocation(M,'g');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
       gl.uniform1f(uM.t,t);gl.uniform2f(uM.res,cw,chh);gl.uniform1f(uM.K,LUCE.K);gl.uniform1f(uM.S,LUCE.S);gl.uniform1f(uM.off,off);gl.uniform1f(uM.offd,off*d);gl.uniform1f(uM.secH,Math.min(H,1100)*d);gl.uniform1f(uM.ch,h);
       gl.drawArrays(gl.TRIANGLES,0,n)}
-    function loop(now){if(!vis||document.hidden){last=0;return}if(last)clock+=Math.min(.1,(now-last)/1000);last=now;frame(clock);raf=requestAnimationFrame(loop)}
-    function go(){cancelAnimationFrame(raf);last=0;if(vis&&!document.hidden)raf=requestAnimationFrame(loop)}
+    function loop(now){if(!vis||document.hidden){last=0;return}if(document.documentElement.classList.contains('menu-open')){last=0;raf=setTimeout(function(){requestAnimationFrame(loop)},300);return}if(last)clock+=Math.min(.1,(now-last)/1000);last=now;frame(clock);raf=requestAnimationFrame(loop)}
+    function go(){cancelAnimationFrame(raf);clearTimeout(raf);last=0;if(vis&&!document.hidden)raf=requestAnimationFrame(loop)}
     frame(clock);c.style.opacity='1';
     addEventListener('resize',function(){off=-1;if(!vis)frame(clock)});
     if(still)return;
