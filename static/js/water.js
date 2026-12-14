@@ -28,10 +28,6 @@ void main(){vec2 x=g+vec2(0.,off);float hx=0.,hy=0.,hxx=0.,hyy=0.,hxy=0.;
    +'float r=pow(.5+.5*sin(a*7.+t*.35),3.)*.55+pow(.5+.5*sin(a*13.-t*.5+1.3),4.)*.45+pow(.5+.5*sin(a*29.+t*.8),6.)*.25;r*=pow(max(1.-y,0.),1.4)*.8+.05*step(y,1.4);'
    +'float l=clamp(r*.5*R,0.,1.);l=l<.006?0.:l;gl_FragColor=vec4(l,l,l,l);}';
   var LUCE={K:300,S:.045,R:.12};   // più leggera (Flavio: "molto più subtle"): partiti da nitidezza 350, intensità 15, raggi 10
-  var REV='precision mediump float;varying vec2 v;uniform sampler2D a,b;uniform vec2 ra,rb;uniform float t,k;'
-   +'vec2 cv(vec2 u,vec2 s){return (u-.5)*s+.5;}'
-   +'void main(){float s=sin(k*3.14159);vec2 o=vec2(sin(v.y*9.+t*1.3),cos(v.x*8.+t*1.1))*.006*s;'
-   +'float m=smoothstep(0.,1.,k);vec3 c=mix(texture2D(a,cv(v+o,ra)).rgb,texture2D(b,cv(v-o,rb)).rgb,m);gl_FragColor=vec4(c,1.);}';
   function prog(gl,fs){function sh(ty,s){var o=gl.createShader(ty);gl.shaderSource(o,s);gl.compileShader(o);return o}
     var pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
     if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;gl.useProgram(pr);
@@ -78,35 +74,14 @@ void main(){vec2 x=g+vec2(0.,off);float hx=0.,hy=0.,hxx=0.,hyy=0.,hxy=0.;
 
   // --- carosello d'apertura
   var box=document.querySelector('#hero.car');if(!box)return;
-  var s=[].slice.call(box.querySelectorAll('.hero-slide')),n=s.length,cur=0,every=6000;
+  var s=[].slice.call(box.querySelectorAll('.hero-slide')),n=s.length,cur=0,every=5000;
   var im0=s[0].querySelector('img');im0.loading='eager';im0.fetchPriority='high';
   function fade(){setInterval(function(){if(document.hidden)return;var nx=(cur+1)%n,m=s[nx].querySelector('img');if(!m.complete)return;s[cur].classList.remove('on');s[nx].classList.add('on');cur=nx},every)}
+  // solo dissolvenza tra una foto e l'altra (Flavio: niente effetto a onde)
   function start(){
     s.forEach(function(x){x.hidden=false;x.querySelector('img').loading='eager'});
     if(still)return;
-    var imgs=s.map(function(x){return x.querySelector('img')});
-    Promise.all(imgs.map(function(m){return m.complete&&m.naturalWidth?Promise.resolve():new Promise(function(r){m.addEventListener('load',r);m.addEventListener('error',r)})})).then(function(){
-      var c=document.createElement('canvas');c.className='wtr';c.setAttribute('aria-hidden','true');box.appendChild(c);
-      var gl=c.getContext('webgl',{antialias:false});var pr=gl&&prog(gl,REV);
-      if(!pr){c.remove();return fade()}
-      var U=function(k){return gl.getUniformLocation(pr,k)},u={a:U('a'),b:U('b'),ra:U('ra'),rb:U('rb'),t:U('t'),k:U('k')};
-      gl.uniform1i(u.a,0);gl.uniform1i(u.b,1);
-      var tex=[];
-      try{imgs.forEach(function(x){if(!x.naturalWidth)throw 0;var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
-        [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(function(w){gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE)});
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,x);tex.push({t:t,r:x.naturalWidth/x.naturalHeight})})}catch(e){c.remove();return fade()}
-      function draw(k,tm){fit(c,2);gl.viewport(0,0,c.width,c.height);var R=c.width/c.height,A=tex[cur],B=tex[(cur+1)%n];
-        var cov=function(r){return R>r?[1,r/R]:[R/r,1]};
-        gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,A.t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,B.t);
-        gl.uniform2fv(u.ra,cov(A.r));gl.uniform2fv(u.rb,cov(B.r));gl.uniform1f(u.k,k);gl.uniform1f(u.t,tm);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
-      draw(0,0);c.style.opacity='1';
-      addEventListener('resize',function(){draw(0,0)});
-      function go(){if(document.hidden){return setTimeout(go,every)}var t0=performance.now();
-        (function step(now){var k=Math.min(1,(now-t0)/1600),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;draw(e,now/1000);
-          if(k<1)requestAnimationFrame(step);else{s[cur].classList.remove('on');cur=(cur+1)%n;s[cur].classList.add('on');draw(0,0);setTimeout(go,every)}})(t0)}
-      setTimeout(go,every);
-    });
+    fade();
   }
   if(im0.complete)setTimeout(start,800);else im0.addEventListener('load',function(){setTimeout(start,800)});
 })();

@@ -5,7 +5,7 @@
   {{ if not $hs }}{{ $hs = slice (dict "image" .Params.hero_image "focus_mobile" .Params.hero_focus_mobile) }}{{ end }}
   <div class="hero-img{{ if gt (len $hs) 1 }} car{{ end }}" id="hero">
   {{ range $i, $h := $hs }}{{ with $.Resources.GetMatch $h.image }}
-    <div class="hero-slide{{ if not $i }} on{{ end }}"{{ if $i }} hidden{{ end }}>{{ partial "art-img.html" (dict "res" . "rd" "3x2" "rm" "3x5" "wd" (slice 960 1600 2400) "wm" (slice 480 800 1100) "alt" ($h.alt | default "Surfer photographed from the water") "focus_m" ($h.focus_mobile | default 50) "eager" (and (eq $i 0) (eq (len $hs) 1))) }}</div>
+    <div class="hero-slide{{ if not $i }} on{{ end }}"{{ if $i }} hidden{{ end }}>{{ partial "art-img.html" (dict "res" . "rd" "3x2" "rm" "3x5" "wd" (slice 960 1600 2400) "wm" (slice 480 800 1100) "alt" ($h.alt | default "Surfer photographed from the water") "focus_m" ($h.focus_mobile | default 50) "zoom_m" $h.zoom_mobile "focus_my" $h.focus_mobile_y "focus_d" $h.focus_desktop "zoom_d" $h.zoom_desktop "eager" (and (eq $i 0) (eq (len $hs) 1))) }}</div>
   {{ end }}{{ end }}
   </div>
 
