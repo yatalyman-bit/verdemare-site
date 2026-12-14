@@ -643,3 +643,9 @@ html.menu-open canvas.wtr{visibility:hidden}
 .sea-sub{margin:-8px 0 14px;color:var(--muted);font-size:.9rem}@media(max-width:420px){.sea-btn{font-size:.9rem;padding-left:14px;padding-right:14px}}
 .sea-btn{white-space:nowrap}@media(max-width:600px){.sea-btn .sea-v{display:none}}
 .badge-r .badge-txt{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+/* Prenota: apertura con foto più bassa (il modulo resta vicino), riepilogo con etichetta piccola invece del titolo ripetuto */
+.cine-short{min-height:min(64svh,620px)}
+@media(max-width:759px){.cine-short{min-height:82svh}}
+.bk-sec{padding-top:clamp(32px,5vw,64px)}
+.bk-sum-k{margin:0 0 14px;font-size:.8rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+.cine-short h1{max-width:7.5ch}

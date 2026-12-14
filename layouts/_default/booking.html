@@ -1,9 +1,8 @@
 {{ define "main" }}
 {{ $p := site.Data.site.prices }}
-<section class="sec"><div class="wrap book-grid">
+{{ partial "cine.html" (dict "res" (.Resources.GetMatch (.Params.image | default "hero.jpg")) "title" .Title "text" .Params.intro "focus" (.Params.focus | default 64) "h" "short" "alt" "Surfer flying off the lip, photographed from the water") }}
+<section class="sec bk-sec"><div class="wrap book-grid">
   <div id="bk-form">
-    <h1>{{ .Title }}</h1>
-    <p>{{ .Params.intro }}</p>
     <form class="quote" id="q" novalidate>
       <fieldset><legend>Surfers</legend>
         <label><input type="radio" name="n" value="1" checked> 1 · Solo</label>
@@ -38,7 +37,7 @@
     </form>
   </div>
   <aside class="pq-q bk-sum" aria-live="polite">
-    <h2>Your session</h2>
+    <p class="bk-sum-k">Summary</p>
     <p class="small" id="q-back" hidden style="font-weight:700;color:inherit;margin:0 0 8px"></p>
     <div id="q-lines"></div>
     <div class="q-tot"><span>Total</span><strong id="q-tot"></strong></div>
