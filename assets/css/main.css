@@ -642,3 +642,4 @@ html.menu-open canvas.wtr{visibility:hidden}
 @media(max-width:600px){.sea-now b{font-size:1.1rem}.sea-s{grid-template-columns:76px 22px 1fr auto;font-size:.85rem}}
 .sea-sub{margin:-8px 0 14px;color:var(--muted);font-size:.9rem}@media(max-width:420px){.sea-btn{font-size:.9rem;padding-left:14px;padding-right:14px}}
 .sea-btn{white-space:nowrap}@media(max-width:600px){.sea-btn .sea-v{display:none}}
+.badge-r .badge-txt{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
