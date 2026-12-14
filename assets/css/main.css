@@ -539,7 +539,7 @@ body:has(.burger[open]) .nav{background:var(--dark)!important}
 .ring-m{position:absolute;right:16px;top:44%;width:92px;height:92px;display:none;z-index:2}
 .ring-m svg{position:absolute;inset:0;width:100%;height:100%}
 .ring-m span{position:absolute;inset:30px;border-radius:50%;background:var(--orange);color:var(--on-o);display:grid;place-items:center;font-weight:700;font-size:1.2rem}
-@media(max-width:899px){.ring-m{display:block}}
+@media(max-width:1199px){.ring-m{display:block}}
 /* Come funziona sul telefono: elenco con numeri in cerchio */
 @media(max-width:759px){
 .steps{grid-template-columns:1fr!important;gap:6px}
@@ -624,3 +624,19 @@ body:has(.burger[open]) .nav{background:var(--dark)!important}
 html.menu-open,html.menu-open body{overflow:hidden}
 @media (max-width:899px){.burger[open] nav{z-index:1000;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}}
 html.menu-open canvas.wtr{visibility:hidden}
+/* pulsante "Sea in Peniche" in apertura (prenotare si fa dal polpo) + riquadro previsioni */
+.sea-btn{display:inline-flex;align-items:center;gap:.5em;background:rgba(10,28,23,.55);color:#fff;border:1.5px solid rgba(255,255,255,.75);cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sea-btn:hover{background:rgba(10,28,23,.75)}
+.sea-btn .sea-v:empty{display:none}.sea-btn .sea-v{color:var(--orange);font-weight:800}
+.sea-d{border:0;padding:0;border-radius:20px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100svh - 40px)}
+.sea-d::backdrop{background:rgba(5,14,11,.7)}
+.sea-in{padding:24px 22px 18px;position:relative}
+.sea-d h2{margin:0 40px 14px 0;font-size:clamp(1.6rem,5vw,2.2rem)}
+.sea-x{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;border:0;background:var(--card);color:#fff;font-size:1rem;cursor:pointer}
+.sea-now{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.sea-now div{background:var(--card);border-radius:12px;padding:10px 12px}.sea-now b{display:block;font-size:1.35rem;color:var(--orange)}.sea-now span{font-size:.8rem;color:var(--muted)}
+.sea-day{border-top:1px solid var(--line);padding:10px 0}.sea-day h3{margin:0 0 6px;font-size:1rem;display:flex;justify-content:space-between;gap:8px}.sea-day h3 span{font-weight:400;color:var(--muted);font-size:.85rem}
+.sea-s{display:grid;grid-template-columns:88px 26px 1fr auto;gap:8px;align-items:center;font-size:.92rem;padding:3px 0}.sea-k{color:var(--muted)}
+.sea-wa{margin:14px 0 6px;font-size:.92rem}.sea-wa a{color:var(--orange);font-weight:700}
+.sea-src{margin:0;font-size:.75rem;color:var(--muted)}.sea-src a{color:inherit}
+@media(max-width:600px){.sea-now b{font-size:1.1rem}.sea-s{grid-template-columns:76px 22px 1fr auto;font-size:.85rem}}

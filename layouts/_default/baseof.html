@@ -35,6 +35,7 @@
 {{ partial "footer.html" . }}
 <script src="/js/cine.js" defer></script>
 <script src="/js/water.js" defer></script>
+{{ if .IsHome }}<script src="/js/sea.js" defer></script>{{ end }}
 {{ with site.Data.site.goatcounter }}<script data-goatcounter="https://{{ . }}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>{{ end }}
 </body>
 </html>
