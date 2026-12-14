@@ -640,3 +640,5 @@ html.menu-open canvas.wtr{visibility:hidden}
 .sea-wa{margin:14px 0 6px;font-size:.92rem}.sea-wa a{color:var(--orange);font-weight:700}
 .sea-src{margin:0;font-size:.75rem;color:var(--muted)}.sea-src a{color:inherit}
 @media(max-width:600px){.sea-now b{font-size:1.1rem}.sea-s{grid-template-columns:76px 22px 1fr auto;font-size:.85rem}}
+.sea-sub{margin:-8px 0 14px;color:var(--muted);font-size:.9rem}@media(max-width:420px){.sea-btn{font-size:.9rem;padding-left:14px;padding-right:14px}}
+.sea-btn{white-space:nowrap}@media(max-width:600px){.sea-btn .sea-v{display:none}}

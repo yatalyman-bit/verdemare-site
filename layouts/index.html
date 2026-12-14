@@ -12,14 +12,14 @@
   <div class="hero-text wrap">
     <h1>{{ replace .Params.hero_title " " "<br>" | safeHTML }}</h1>
     <p>{{ .Params.hero_text }} From&nbsp;{{ index $p.photo 0 }}€.</p>
-    <button type="button" class="btn sea-btn" id="sea-btn" aria-haspopup="dialog"><span class="sea-i" aria-hidden="true">🌊</span><span class="sea-l">Sea in Peniche</span><b class="sea-v" id="sea-v"></b></button>
+    <button type="button" class="btn sea-btn" id="sea-btn" aria-haspopup="dialog"><span class="sea-i" aria-hidden="true">🌊</span><span class="sea-l">Let's pick the conditions</span><b class="sea-v" id="sea-v"></b></button>
     <a class="btn btn-o hide-m" href="/prices/">See all prices</a><a class="lnk show-m" href="/prices/">Prices</a>
   </div>
   <a class="ring-m" href="/booking/" aria-label="Book a session, from {{ index $p.photo 0 }}€"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="rgba(10,28,23,.6)"/><defs><path id="rg-m" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs><g class="bdg-rot"><text font-family="Montserrat,sans-serif" font-weight="800" font-size="10.5" fill="#fff" dy="3.5"><textPath href="#rg-m" textLength="230" lengthAdjust="spacing">BOOK YOUR SESSION · FROM {{ index $p.photo 0 }}€ · </textPath></text></g></svg><span>→</span></a>
   <a class="hero-badge" href="/booking/" aria-label="Book a session, from {{ index $p.photo 0 }}€">{{ partial "badge.html" (dict "id" "bdg-h" "text" (printf "BOOK YOUR SESSION · FROM %d€ · IN THE WATER WITH YOU · " (index $p.photo 0)) "octo" true) }}</a>
 <dialog class="sea-d" id="sea-d" aria-labelledby="sea-h">
   <div class="sea-in"><button type="button" class="sea-x" id="sea-x" aria-label="Close">✕</button>
-    <h2 id="sea-h">The sea in Peniche</h2><div id="sea-body"><p class="muted">Loading…</p></div>
+    <h2 id="sea-h">Let's pick the conditions</h2><p class="sea-sub">Waves and wind in Peniche, now and for the next 3 days.</p><div id="sea-body"><p class="muted">Loading…</p></div>
     <p class="sea-wa">Not sure which day is best? <a href="https://wa.me/{{ site.Data.site.whatsapp }}?text={{ "Hi Flavio! Which day looks best for a session?" | urlquery }}" target="_blank" rel="noopener">Ask me on WhatsApp</a>: I'll tell you when and where.</p>
     <p class="sea-src">Forecast: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), updated every 30 minutes.</p>
   </div>
