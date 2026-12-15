@@ -18,11 +18,7 @@ languages: English · Italiano · Español · Português
 octopus_title: Why an octopus
 octopus_text: Shooting in the water takes more than two hands… Back on land, the edit begins. That's why Verdemare is an octopus. Eight arms, and some days barely enough.
 intro: "I'm Flavio, and the ocean has been my place for twenty years."
-numbers:   # la striscia di numeri sotto la foto: n = numero grande, label = cosa vuol dire
-  - { num: "20", label: years in the water }
-  - { num: "6", label: months surfing Sri Lanka }
-  - { num: "2", label: "years following one bodyboarder, for a film" }
-  - { num: "4", label: languages in the lineup }
+numbers: []   # striscia di numeri (num + label); vuota = nascosta
 story_title: How I got here
 story:   # la storia in tappe brevi (when = luogo/periodo, piccolo sopra il titolo)
   - when: Film sets
