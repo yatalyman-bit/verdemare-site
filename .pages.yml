@@ -159,16 +159,25 @@ content:
     fields:
       - { name: title, type: string }
       - { name: intro, label: "Frase d'apertura", type: string }
-      - name: chapters
-        label: "La storia, a capitoli"
+      - { name: hero_image, label: "Foto in alto (file nella cartella About)", type: string }
+      - name: numbers
+        label: "Striscia di numeri"
         type: object
         list: true
         fields:
+          - { name: num, label: Numero, type: string }
+          - { name: label, label: "Cosa vuol dire", type: string }
+      - { name: story_title, label: "Storia: titolo", type: string }
+      - name: story
+        label: "La storia, in tappe brevi"
+        type: object
+        list: true
+        fields:
+          - { name: when, label: "Luogo/periodo (piccolo, arancione)", type: string }
           - { name: title, type: string }
           - { name: text, type: text }
-          - { name: question, label: "Domanda grande (facoltativa)", type: string }
-          - { name: image, label: "Foto: percorso nel sito, es. work/films/sea-child.jpg (vuoto = nessuna, soon = Coming soon)", type: string }
-          - { name: caption, label: "Didascalia della foto", type: string }
+          - { name: question, label: "Domanda (facoltativa)", type: string }
+      - { name: at_work, label: "Foto di te al lavoro (file nella cartella della home)", type: string, list: true }
       - { name: closing, label: "Citazione finale", type: text }
       - { name: closing_strong, label: "Ultima frase in evidenza", type: string }
       - { name: image_ratio, label: "Foto A1: formato (es. 2x5, 4x5)", type: string }
@@ -178,15 +187,6 @@ content:
       - { name: image_credit, label: "Foto A1: credito (nome del fotografo, vuoto = nessuno)", type: string }
       - { name: octopus_credit, label: "Foto del polpo: credito", type: string }
       - { name: languages, type: string }
-      - { name: behind_title, label: "Dietro una sessione: titolo", type: string }
-      - { name: behind_intro, label: "Dietro una sessione: frase sotto il titolo", type: string }
-      - name: behind
-        label: "Dietro una sessione: i passaggi"
-        type: object
-        list: true
-        fields:
-          - { name: title, type: string }
-          - { name: text, type: text }
       - { name: octopus_title, type: string }
       - { name: octopus_text, type: text }
   - name: partners

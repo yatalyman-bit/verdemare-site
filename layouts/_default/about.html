@@ -1,27 +1,19 @@
 {{ define "main" }}
-{{ partial "cine.html" (dict "res" (.Resources.GetMatch .Params.image) "title" (.Params.intro | default .Title) "kicker" "About" "center" true "focus" 50 "alt" "Flavio walking out of the water with his camera") }}
-{{ range $i, $c := .Params.chapters }}
-{{ $res := false }}{{ with $c.image }}{{ $dir := path.Dir . }}{{ if or (eq $dir ".") (eq $dir "") }}{{ $res = site.Home.Resources.GetMatch . }}{{ else }}{{ with site.GetPage (printf "/%s" $dir) }}{{ $res = .Resources.GetMatch (path.Base $c.image) }}{{ end }}{{ end }}{{ end }}
-{{ if or $res (eq $c.image "soon") }}<section class="split{{ if not (modBool $i 2) }} flip{{ end }} ab-ch">
-  <div class="sp-img">{{ with $res }}{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" ($c.caption | default $c.title) "sizes" "(min-width: 900px) 50vw, 100vw") }}{{ else }}<div class="kid-ph ab-ph"><span>Coming soon</span></div>{{ end }}{{ with $c.caption }}<span class="sp-cap">{{ . }}</span>{{ end }}</div>
-  <div class="sp-t"><h2>{{ $c.title }}</h2><p>{{ $c.text }}</p>{{ with $c.question }}<p class="ab-q">{{ . }}</p>{{ end }}</div>
-</section>{{ else }}<section class="sec ab-ch ab-big"><div class="wrap">
-  <h2>{{ $c.title }}</h2><p>{{ $c.text }}</p>{{ with $c.question }}<p class="ab-q">{{ . }}</p>{{ end }}
+{{ partial "cine.html" (dict "res" (.Resources.GetMatch (.Params.hero_image | default .Params.image)) "title" (.Params.intro | default .Title) "kicker" "About" "center" true "focus" 50 "anchor_d" "Top" "alt" "Flavio walking out of the water with his camera") }}
+{{ with .Params.numbers }}<section class="sec ab-nums-sec"><div class="wrap"><ul class="ab-nums">{{ range . }}<li><b>{{ .num }}</b><span>{{ .label }}</span></li>{{ end }}</ul></div></section>{{ end }}
+{{ with .Params.story }}<section class="sec ab-story"><div class="wrap">
+  <h2>{{ $.Params.story_title | default "How I got here" }}</h2>
+  <ol class="ab-tl">{{ range $i, $c := . }}<li><span class="ab-n">{{ printf "%02d" (add $i 1) }}</span>{{ with $c.when }}<p class="ab-when">{{ . }}</p>{{ end }}<h3>{{ $c.title }}</h3><p>{{ $c.text }}</p>{{ with $c.question }}<p class="ab-tq">{{ . }}</p>{{ end }}</li>{{ end }}</ol>
 </div></section>{{ end }}
-{{ end }}
+{{ with .Params.at_work }}<section class="ab-work">{{ range . }}{{ with site.Home.Resources.GetMatch . }}<figure>{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" "Flavio at work" "sizes" "(min-width: 760px) 33vw, 100vw") }}</figure>{{ end }}{{ end }}</section>{{ end }}
+<section class="sec"><div class="wrap grid2">
+  <div><h2>{{ .Params.octopus_title }}</h2><p>{{ .Params.octopus_text }}</p></div>
+  {{ with .Resources.GetMatch .Params.octopus_image }}<figure class="fig">{{ partial "art-img.html" (dict "res" . "rd" "3x2" "rm" "4x5" "alt" "Flavio walking out of the water with the Verdemare octopus on his back" "sizes_d" "50vw" "focus_m" ($.Params.octopus_focus_mobile | default 50)) }}{{ with $.Params.octopus_credit }}<figcaption>Photo: {{ . }}</figcaption>{{ end }}</figure>{{ else }}{{ with (resources.Get "logo.png").Resize "800x webp" }}<img class="biglogo" src="{{ .RelPermalink }}" width="400" height="400" alt="Verdemare octopus logo" loading="lazy">{{ end }}{{ end }}
+</div></section>
 {{ with .Params.closing }}<section class="sec dark ab-close"><div class="wrap narrow">
   <p class="ab-quote">{{ . }}</p>{{ with $.Params.closing_strong }}<p class="ab-strong">{{ . }}</p>{{ end }}
   <p class="muted">Flavio Verde · Verdemare</p>
   <p class="ab-lang">{{ $.Params.languages }}</p>
   <a class="btn" href="/booking/">Book your session</a> <a class="btn btn-o" href="/work-with-me/">Work with me</a>
 </div></section>{{ end }}
-{{ with .Params.behind }}<section class="sec light" id="behind"><div class="wrap">
-  <h2>{{ $.Params.behind_title }}</h2>{{ with $.Params.behind_intro }}<p>{{ . }}</p>{{ end }}
-  <ol class="steps steps4">{{ range . }}<li><strong>{{ .title }}</strong><br>{{ .text }}</li>{{ end }}</ol>
-  <p style="margin-top:20px"><a class="btn" href="/booking/">Book your session</a> <a class="btn btn-o" href="/prices/">See prices</a></p>
-</div></section>{{ end }}
-<section class="sec"><div class="wrap grid2">
-  <div><h2>{{ .Params.octopus_title }}</h2><p>{{ .Params.octopus_text }}</p></div>
-  {{ with .Resources.GetMatch .Params.octopus_image }}<figure class="fig">{{ partial "art-img.html" (dict "res" . "rd" "3x2" "rm" "4x5" "alt" "Flavio walking out of the water with the Verdemare octopus on his back" "sizes_d" "50vw" "focus_m" ($.Params.octopus_focus_mobile | default 50)) }}{{ with $.Params.octopus_credit }}<figcaption>Photo: {{ . }}</figcaption>{{ end }}</figure>{{ else }}{{ with (resources.Get "logo.png").Resize "800x webp" }}<img class="biglogo" src="{{ .RelPermalink }}" width="400" height="400" alt="Verdemare octopus logo" loading="lazy">{{ end }}{{ end }}
-</div></section>
 {{ end }}

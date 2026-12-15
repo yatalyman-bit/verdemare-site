@@ -678,3 +678,27 @@ html.menu-open canvas.wtr{visibility:hidden}
 .kid-ph{aspect-ratio:3/2;background:var(--card2);display:grid;place-items:center;height:100%}.kid-ph span{color:var(--muted);font-weight:700;letter-spacing:.06em;font-size:.95rem;text-transform:uppercase;text-align:center;padding:0 1em}
 .cine-c .cine-in{text-align:center}.cine-c :is(h1,.cine-t,.kicker){margin-left:auto;margin-right:auto}
 .ab-ph{aspect-ratio:4/5;width:100%;height:100%;background:var(--card2)}
+/* About: numeri + storia in tappe */
+.ab-nums-sec{padding-top:clamp(36px,5vw,64px);padding-bottom:clamp(36px,5vw,64px)}
+.ab-nums{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:28px 16px}
+.ab-nums li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.ab-nums b{font-family:var(--tf);font-weight:400;font-size:clamp(3.4rem,8vw,6.4rem);line-height:.9;color:var(--orange)}
+.ab-nums span{font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);max-width:18ch;line-height:1.35}
+@media(min-width:760px){.ab-nums{grid-template-columns:repeat(4,1fr)}.ab-nums li+li{border-left:1px solid var(--line)}}
+.ab-story h2{margin-bottom:clamp(24px,4vw,48px)}
+.ab-tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.ab-tl li{position:relative;padding:0 0 32px 34px;border-left:2px solid var(--line);margin-left:9px}
+.ab-tl li:last-child{padding-bottom:0}
+.ab-n{position:absolute;left:-11px;top:0;width:20px;height:20px;border-radius:50%;background:var(--orange);font-size:0}
+.ab-when{margin:0;font-size:.75rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
+.ab-tl h3{font-family:var(--tf);font-weight:400;text-transform:uppercase;font-size:clamp(1.4rem,2.2vw,1.9rem);line-height:1.05;margin:.25em 0 .35em;color:var(--head)}
+.ab-tl p{margin:0;max-width:34ch}
+.ab-tq{font-family:var(--tf);color:var(--orange)!important;font-size:clamp(1.15rem,1.6vw,1.4rem);line-height:1.15;margin-top:.5em!important}
+@media(min-width:900px){
+ .ab-tl{grid-template-columns:repeat(4,1fr);gap:28px}
+ .ab-tl li{border-left:0;margin-left:0;padding:34px 0 0;border-top:2px solid var(--line)}
+ .ab-n{left:0;top:-11px}
+}
+.ab-work{display:grid;grid-template-columns:1fr;gap:4px}.ab-work img{width:100%;border-radius:0}
+@media(min-width:760px){.ab-work{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:760px){.cine-c .cine-bg img{object-position:50% 0}}
