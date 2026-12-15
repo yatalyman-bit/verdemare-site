@@ -62,10 +62,11 @@
 {{ end }}
 
 {{/* Sessioni vere: cosa riceve davvero un cliente da UNA sessione (non il meglio del portfolio) */}}
-{{ $rs := sort (where site.RegularPages "Section" "real-sessions") "Weight" }}
+{{ $all := where (sort (where site.RegularPages "Section" "real-sessions") "Weight") "Params.shoot" "!=" true }}
+{{ $rs := slice }}{{ range slice "Solo" "Couple" "Friends" }}{{ with index (where $all "Params.group" .) 0 }}{{ $rs = $rs | append . }}{{ end }}{{ end }}
 {{ with $rs }}
 <section class="sec rs-sec"><div class="wrap sec-h"><h2>{{ $.Params.real_title | default "One session, everything you get" }}</h2><p>{{ $.Params.real_text | default "Real sessions, exactly as the client received them. Every photo, not a best-of." }}</p></div>
-  <div class="wrap"><div class="rs-cards">
+  <div class="wrap"><div class="rs-cards" style="--n:{{ len . }}">
   {{ range . }}{{ $pg := . }}{{ $imgs := sort (.Resources.ByType "image") "Name" }}{{ $vids := .Resources.Match "*.mp4" }}{{ $cover := .Resources.GetMatch (.Params.cover | default "*.jpg") }}
     <a class="rs-card" href="{{ .RelPermalink }}">
       <div class="rs-cover">{{ with $cover }}{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" (printf "%s session in %s" $pg.Params.group $pg.Params.place) "sizes" "(min-width: 900px) 30vw, 80vw") }}{{ end }}
@@ -80,8 +81,9 @@
 </section>
 {{ end }}
 
-<section class="bigbg ph-bg">
-  <span class="ph-tag">Photo coming soon</span>
+{{ $njImg := "" }}{{ with .Params.portrait_image }}{{ with site.GetPage .page }}{{ $njImg = .Resources.GetMatch $.Params.portrait_image.file }}{{ end }}{{ end }}
+<section class="bigbg nj{{ if not $njImg }} ph-bg{{ end }}">
+  {{ with $njImg }}<div class="nj-img">{{ partial "art-img.html" (dict "res" . "rd" "4x3" "rm" "4x3" "wd" (slice 900 1400) "wm" (slice 480 800) "sizes_d" "55vw" "focus_d" ($.Params.portrait_image.focus | default 50) "focus_m" ($.Params.portrait_image.focus | default 50) "alt" "Surfer laughing on her board after a wave") }}</div>{{ else }}<span class="ph-tag">Photo coming soon</span>{{ end }}
   <div class="wrap"><h2>Not just action shots</h2>{{ partial "perks.html" (dict "title" "In every photo session, at no extra cost" "class" "big") }}</div>
 </section>
 

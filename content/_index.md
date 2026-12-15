@@ -13,6 +13,10 @@ hero_images:   # carosello: scorrono in dissolvenza, in quest'ordine, partendo s
   - { image: hero-23.jpg, focus_mobile: 45, focus_desktop: 1, zoom_desktop: 62 }   # computer: il surfer va a destra, fuori dalla scritta
   - { image: hero-08.jpg, focus_mobile: 42 }
   - { image: hero-24.jpg, focus_mobile: 66, zoom_mobile: 75, focus_mobile_y: 100 }   # telefono: inquadratura più stretta e più in basso, così il viso resta sopra la scritta
+portrait_image:   # foto di "Not just action shots": un ritratto vero da una sessione normale (cartella della sessione + nome del file)
+  page: /real-sessions/session-3
+  file: 07-P1970117.jpg
+  focus: 38         # dove sta la persona, da 0 (sinistra) a 100 (destra)
 hero_title: Private surf sessions
 hero_text: In-water photo and video in Peniche.
 types:
