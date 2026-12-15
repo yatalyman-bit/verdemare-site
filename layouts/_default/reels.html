@@ -1,6 +1,6 @@
 {{ define "main" }}
 {{ $p := site.Data.site.prices }}
-{{ partial "cine.html" (dict "video" (site.Home.Resources.GetMatch "reel.mp4") "video_wide" ($.Resources.GetMatch "hero-wide.mp4") "title" .Title "price" (printf "from %d€" (index $p.clips 0)) "text" .Params.intro "buttons" (`<a class="btn" href="#choose-video">Choose your video session</a>` | safeHTML)) }}
+{{ partial "cine.html" (dict "video" (site.Home.Resources.GetMatch "reel.mp4") "video_wide" ($.Resources.GetMatch "hero-wide.mp4") "vpos" 12 "title" .Title "price" (printf "from %d€" (index $p.clips 0)) "text" .Params.intro "buttons" (`<a class="btn" href="#choose-video">Choose your video session</a>` | safeHTML)) }}
 <section class="sec"><div class="wrap sec-h"><h2>Real sessions, real reels</h2><p>Swipe · {{ len .Params.reels }} reels from real sessions, about a minute each. Tap the speaker for sound.</p></div>
   <div class="strip-w"><div class="strip reels-strip" tabindex="0" aria-label="Video reels">
   {{ range .Params.reels }}{{ $r := $.Resources.GetMatch .file }}{{ if eq .file "home" }}{{ $r = site.Home.Resources.GetMatch "reel.mp4" }}{{ else if in (slice "solo" "couple" "friends") .file }}{{ with site.GetPage (printf "/%s" .file) }}{{ $r = .Resources.GetMatch "reel.mp4" }}{{ end }}{{ end }}{{ $title := .title }}{{ with $r }}
