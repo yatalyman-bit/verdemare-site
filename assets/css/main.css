@@ -660,10 +660,14 @@ html.menu-open canvas.wtr{visibility:hidden}
 .rs-meta{padding:16px 18px 20px}.rs-meta h3{margin:0 0 4px}.rs-meta p{margin:0 0 12px;color:var(--muted);font-size:.95rem}.rs-meta b{color:var(--ink)}
 @media(max-width:899px){.rs-cards{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(78vw,340px);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.rs-card{scroll-snap-align:start}}
 /* sessioni vere: colonne quante sono le schede, mai una colonna vuota */
-@media(min-width:900px){.rs-cards{grid-template-columns:repeat(var(--n,3),minmax(0,420px))}}
+@media(min-width:900px){.rs-cards{grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}}
 /* "Not just action shots": foto vera a destra che sfuma nel verde, testo a sinistra; sul telefono foto sopra e testo sotto */
 .bigbg.nj{background:var(--card2)}
 .nj-img{position:absolute;top:0;right:0;bottom:0;width:58%}
 .nj-img img{width:100%;height:100%;object-fit:cover;display:block}
 .nj-img::after{content:"";position:absolute;inset:0;background:linear-gradient(to right,var(--card2) 0%,rgba(31,70,57,.55) 22%,rgba(31,70,57,0) 48%),linear-gradient(to top,rgba(31,70,57,.5),rgba(31,70,57,0) 30%)}
 @media(max-width:899px){.bigbg.nj{display:block;min-height:0}.nj-img{position:relative;width:100%;aspect-ratio:4/3}.nj-img::after{background:linear-gradient(to top,var(--card2) 0%,rgba(31,70,57,0) 40%)}.bigbg.nj .wrap{padding-top:8px}}
+.rs-ph{aspect-ratio:4/5;background:var(--card2);display:grid;place-items:center}
+.rs-ph span{color:var(--muted);font-weight:700;letter-spacing:.06em;font-size:.95rem}
+.rs-pt{display:block;aspect-ratio:1;border-radius:6px;background:var(--card2)}
+.rs-soon .rs-meta p{max-width:32ch}

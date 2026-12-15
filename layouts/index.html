@@ -63,11 +63,18 @@
 
 {{/* Sessioni vere: cosa riceve davvero un cliente da UNA sessione (non il meglio del portfolio) */}}
 {{ $all := where (sort (where site.RegularPages "Section" "real-sessions") "Weight") "Params.shoot" "!=" true }}
-{{ $rs := slice }}{{ range slice "Solo" "Couple" "Friends" }}{{ with index (where $all "Params.group" .) 0 }}{{ $rs = $rs | append . }}{{ end }}{{ end }}
+{{/* sempre tre schede, Solo · Couple · Friends: se un gruppo non ha ancora una sessione vera pubblicata, "coming soon" */}}
+{{ $rs := slice }}{{ range slice "Solo" "Couple" "Friends" }}{{ $g := . }}{{ with index (where $all "Params.group" $g) 0 }}{{ $rs = $rs | append (dict "page" . "group" $g) }}{{ else }}{{ $rs = $rs | append (dict "group" $g) }}{{ end }}{{ end }}
 {{ with $rs }}
 <section class="sec rs-sec"><div class="wrap sec-h"><h2>{{ $.Params.real_title | default "One session, everything you get" }}</h2><p>{{ $.Params.real_text | default "Real sessions, exactly as the client received them. Every photo, not a best-of." }}</p></div>
   <div class="wrap"><div class="rs-cards" style="--n:{{ len . }}">
-  {{ range . }}{{ $pg := . }}{{ $imgs := sort (.Resources.ByType "image") "Name" }}{{ $vids := .Resources.Match "*.mp4" }}{{ $cover := .Resources.GetMatch (.Params.cover | default "*.jpg") }}
+  {{ range . }}{{ if not .page }}
+    <a class="rs-card rs-soon" href="/{{ lower .group }}/">
+      <div class="rs-cover"><div class="rs-ph"><span>Coming soon</span></div><span class="rs-tag">{{ .group }}</span></div>
+      <div class="rs-thumbs" aria-hidden="true"><span class="rs-pt"></span><span class="rs-pt"></span><span class="rs-pt"></span><span class="rs-pt"></span></div>
+      <div class="rs-meta"><h3>{{ .group }}</h3><p>A real {{ lower .group }} session will be here soon, every photo exactly as delivered.</p><span class="lnk">{{ .group }} sessions &amp; prices →</span></div>
+    </a>
+  {{ else }}{{ with .page }}{{ $pg := . }}{{ $imgs := sort (.Resources.ByType "image") "Name" }}{{ $vids := .Resources.Match "*.mp4" }}{{ $cover := .Resources.GetMatch (.Params.cover | default "*.jpg") }}
     <a class="rs-card" href="{{ .RelPermalink }}">
       <div class="rs-cover">{{ with $cover }}{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" (printf "%s session in %s" $pg.Params.group $pg.Params.place) "sizes" "(min-width: 900px) 30vw, 80vw") }}{{ end }}
         <span class="rs-tag">{{ .Params.group }}</span></div>
@@ -76,7 +83,7 @@
         <p>{{ .Params.format | strings.FirstUpper }} · {{ .Params.duration }} · <b>{{ len $imgs }} photos</b>{{ with len $vids }} + {{ . }} video{{ if gt . 1 }}s{{ end }}{{ end }}</p>
         <span class="lnk">See the whole session →</span></div>
     </a>
-  {{ end }}
+  {{ end }}{{ end }}{{ end }}
   </div></div>
 </section>
 {{ end }}
