@@ -15,7 +15,7 @@ hero_images:   # carosello: scorrono in dissolvenza, in quest'ordine, partendo s
   - { image: hero-24.jpg, focus_mobile: 66, zoom_mobile: 75, focus_mobile_y: 100 }   # telefono: inquadratura più stretta e più in basso, così il viso resta sopra la scritta
 partners_image:   # foto della scheda "For hotels & surf houses" in fondo alla home (diversa da quelle già usate sopra)
   page: /real-sessions/session-3
-  file: 08-P1970040.jpg
+  file: 09-P1970033.jpg
 portrait_image:   # foto di "Not just action shots": un ritratto vero da una sessione normale (cartella della sessione + nome del file)
   page: /real-sessions/session-3
   file: 07-P1970117.jpg

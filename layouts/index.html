@@ -123,7 +123,7 @@
 {{ with site.GetPage "/partners" }}
 <section class="sec"><div class="wrap"><a class="hcard" href="{{ .RelPermalink }}">
   {{ $pi := .Resources.GetMatch .Params.image }}{{ with $.Params.partners_image }}{{ with site.GetPage .page }}{{ with .Resources.GetMatch $.Params.partners_image.file }}{{ $pi = . }}{{ end }}{{ end }}{{ end }}
-  {{ with $pi }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" "Guests walking to the sea with their boards" "sizes" "(min-width: 760px) 45vw, 100vw") }}{{ end }}
+  {{ with $pi }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" "Surf house guests getting ready for a session" "sizes" "(min-width: 760px) 45vw, 100vw") }}{{ end }}
   <div><h3>For hotels &amp; surf houses</h3><p>Your guests surf all week and go home with no pictures of it. I shoot them from the water. {{ site.Data.site.prices.commission }} commission, nothing to manage.</p><span class="btn btn-o">Partner with me →</span></div>
 </a></div></section>
 {{ end }}
