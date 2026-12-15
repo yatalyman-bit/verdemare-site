@@ -2,8 +2,8 @@
 {{ partial "cine.html" (dict "res" (.Resources.GetMatch .Params.image) "title" (.Params.intro | default .Title) "kicker" "About" "center" true "focus" 50 "alt" "Flavio walking out of the water with his camera") }}
 {{ range $i, $c := .Params.chapters }}
 {{ $res := false }}{{ with $c.image }}{{ $dir := path.Dir . }}{{ if or (eq $dir ".") (eq $dir "") }}{{ $res = site.Home.Resources.GetMatch . }}{{ else }}{{ with site.GetPage (printf "/%s" $dir) }}{{ $res = .Resources.GetMatch (path.Base $c.image) }}{{ end }}{{ end }}{{ end }}
-{{ if $res }}<section class="split{{ if not (modBool $i 2) }} flip{{ end }} ab-ch">
-  <div class="sp-img">{{ partial "img.html" (dict "res" $res "ratio" "4x5" "alt" ($c.caption | default $c.title) "sizes" "(min-width: 900px) 50vw, 100vw") }}{{ with $c.caption }}<span class="sp-cap">{{ . }}</span>{{ end }}</div>
+{{ if or $res (eq $c.image "soon") }}<section class="split{{ if not (modBool $i 2) }} flip{{ end }} ab-ch">
+  <div class="sp-img">{{ with $res }}{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" ($c.caption | default $c.title) "sizes" "(min-width: 900px) 50vw, 100vw") }}{{ else }}<div class="kid-ph ab-ph"><span>Coming soon</span></div>{{ end }}{{ with $c.caption }}<span class="sp-cap">{{ . }}</span>{{ end }}</div>
   <div class="sp-t"><h2>{{ $c.title }}</h2><p>{{ $c.text }}</p>{{ with $c.question }}<p class="ab-q">{{ . }}</p>{{ end }}</div>
 </section>{{ else }}<section class="sec ab-ch ab-big"><div class="wrap">
   <h2>{{ $c.title }}</h2><p>{{ $c.text }}</p>{{ with $c.question }}<p class="ab-q">{{ . }}</p>{{ end }}

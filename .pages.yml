@@ -167,7 +167,7 @@ content:
           - { name: title, type: string }
           - { name: text, type: text }
           - { name: question, label: "Domanda grande (facoltativa)", type: string }
-          - { name: image, label: "Foto: percorso nel sito, es. work/films/sea-child.jpg (vuoto = nessuna)", type: string }
+          - { name: image, label: "Foto: percorso nel sito, es. work/films/sea-child.jpg (vuoto = nessuna, soon = Coming soon)", type: string }
           - { name: caption, label: "Didascalia della foto", type: string }
       - { name: closing, label: "Citazione finale", type: text }
       - { name: closing_strong, label: "Ultima frase in evidenza", type: string }

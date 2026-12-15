@@ -677,3 +677,4 @@ html.menu-open canvas.wtr{visibility:hidden}
 @media(max-width:899px){.hiw .hiw-phone img{width:min(260px,70vw)}.hiw-phone{order:2;margin-top:8px}}
 .kid-ph{aspect-ratio:3/2;background:var(--card2);display:grid;place-items:center;height:100%}.kid-ph span{color:var(--muted);font-weight:700;letter-spacing:.06em;font-size:.95rem;text-transform:uppercase;text-align:center;padding:0 1em}
 .cine-c .cine-in{text-align:center}.cine-c :is(h1,.cine-t,.kicker){margin-left:auto;margin-right:auto}
+.ab-ph{aspect-ratio:4/5;width:100%;height:100%;background:var(--card2)}

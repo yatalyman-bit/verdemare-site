@@ -30,8 +30,7 @@ intro: "I'm Flavio, and the ocean has been my place for twenty years."
 chapters:   # la storia a capitoli. image = percorso della foto nel sito (cartella/file), vuoto = nessuna foto
   - title: My work was somewhere else
     text: For a long time, my work was on film sets, as an assistant director, and later behind the camera on my own documentaries. I loved telling stories. But every free moment, I was in the water.
-    image: work/films/sea-child.jpg
-    caption: Sea Child · one of my films
+    image: soon   # "soon" = riquadro "Coming soon" finché non c'è la foto giusta
   - title: Then I broke my collarbone
     text: "Weeks on land, unable to surf, with nothing to do but think. And one question kept coming back:"
     question: What if the camera and the sea could be the same thing?
