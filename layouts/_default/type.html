@@ -13,8 +13,8 @@
 {{ $btns := "" }}{{ if $sessions }}{{ $btns = `<a class="btn" href="#choose">Prices &amp; your quote</a> <a class="btn btn-o" href="#real">See a real session</a>` }}{{ else }}{{ $btns = `<a class="btn" href="#choose">Prices &amp; your quote</a>` }}{{ end }}
 {{ partial "cine.html" (dict "res" (.Resources.GetMatch .Params.image) "title" $group "price" (printf "from %d€" (index $p.photo (sub $n 1))) "text" $t.text "buttons" ($btns | safeHTML) "focus" .Params.focus "alt" (printf "%s surf session" $group)) }}
 {{ if or .Params.kids_note $t.note }}<section class="sec" style="padding-bottom:0"><div class="wrap"><div class="hcard kidcard">
-  {{ with $kid }}{{ with .Resources.GetMatch (.Params.cover | default "*.jpg") }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" "Surf session with kids" "sizes" "(min-width: 760px) 45vw, 100vw") }}{{ end }}{{ end }}
-  <div>{{ with $t.note }}<p class="muted">{{ . }}</p>{{ end }}{{ with .Params.kids_note }}<p>{{ . }}{{ with $kid }} <a href="{{ .RelPermalink }}">See a real session with kids →</a>{{ end }}</p>{{ end }}<p class="small"><a href="/gift/">🎁 Is it a gift? Get a voucher</a></p></div>
+  {{ with $kid }}{{ with .Resources.GetMatch (.Params.cover | default "*.jpg") }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" "Surf session with kids" "sizes" "(min-width: 760px) 45vw, 100vw") }}{{ end }}{{ else }}{{ if .Params.kids_note }}<div class="kid-ph"><span>Parent &amp; kid session · coming soon</span></div>{{ end }}{{ end }}
+  <div>{{ with .Params.kids_title }}<h3>{{ . }}</h3>{{ end }}{{ with $t.note }}<p class="muted">{{ . }}</p>{{ end }}{{ with .Params.kids_note }}<p>{{ . }}{{ with $kid }} <a href="{{ .RelPermalink }}">See a real session with kids →</a>{{ end }}</p>{{ end }}<p class="small"><a href="/gift/">🎁 Is it a gift? Get a voucher</a></p></div>
 </div></div></section>{{ end }}
 
 {{ with $sessions }}
