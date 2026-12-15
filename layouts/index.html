@@ -74,11 +74,11 @@
       <div class="rs-thumbs" aria-hidden="true"><span class="rs-pt"></span><span class="rs-pt"></span><span class="rs-pt"></span><span class="rs-pt"></span></div>
       <div class="rs-meta"><h3>{{ .group }}</h3><p>A real {{ lower .group }} session will be here soon, every photo exactly as delivered.</p><span class="lnk">{{ .group }} sessions &amp; prices →</span></div>
     </a>
-  {{ else }}{{ with .page }}{{ $pg := . }}{{ $imgs := sort (.Resources.ByType "image") "Name" }}{{ $vids := .Resources.Match "*.mp4" }}{{ $cover := .Resources.GetMatch (.Params.cover | default "*.jpg") }}
+  {{ else }}{{ with .page }}{{ $pg := . }}{{ $imgs := sort (.Resources.ByType "image") "Name" }}{{ $vids := .Resources.Match "*.mp4" }}{{ $cover := .Resources.GetMatch (.Params.home_cover | default .Params.cover | default "*.jpg") }}
     <a class="rs-card" href="{{ .RelPermalink }}">
       <div class="rs-cover">{{ with $cover }}{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" (printf "%s session in %s" $pg.Params.group $pg.Params.place) "sizes" "(min-width: 900px) 30vw, 80vw") }}{{ end }}
         <span class="rs-tag">{{ .Params.group }}</span></div>
-      <div class="rs-thumbs">{{ $n := 0 }}{{ range $imgs }}{{ if and (lt $n 4) (ne .Name $cover.Name) }}{{ $n = add $n 1 }}<span>{{ partial "img.html" (dict "res" . "ratio" "1x1" "alt" "" "sizes" "90px") }}</span>{{ end }}{{ end }}</div>
+      <div class="rs-thumbs">{{ $th := slice }}{{ with .Params.home_thumbs }}{{ range . }}{{ with $pg.Resources.GetMatch . }}{{ $th = $th | append . }}{{ end }}{{ end }}{{ else }}{{ range $imgs }}{{ if and (lt (len $th) 4) (ne .Name $cover.Name) }}{{ $th = $th | append . }}{{ end }}{{ end }}{{ end }}{{ range first 4 $th }}<span>{{ partial "img.html" (dict "res" . "ratio" "1x1" "alt" "" "sizes" "90px") }}</span>{{ end }}</div>
       <div class="rs-meta"><h3>{{ .Params.group }} · {{ .Params.place }}</h3>
         <p>{{ .Params.format | strings.FirstUpper }} · {{ .Params.duration }} · <b>{{ len $imgs }} photos</b>{{ with len $vids }} + {{ . }} video{{ if gt . 1 }}s{{ end }}{{ end }}</p>
         <span class="lnk">See the whole session →</span></div>
@@ -97,7 +97,7 @@
 
 
 <section class="sec"><div class="wrap grid2 hiw">
-  <div class="ph-fill ph-45"><span>Photo coming soon</span></div>
+  {{ with .Resources.GetMatch (.Params.hiw_image | default "hiw-phone.png") }}{{ $s := .Resize "460x webp q90" }}{{ $l := .Resize "900x webp q88" }}<figure class="hiw-phone"><img src="{{ $l.RelPermalink }}" srcset="{{ $s.RelPermalink }} 460w, {{ $l.RelPermalink }} 900w" sizes="(min-width: 900px) 380px, 260px" width="{{ $l.Width }}" height="{{ $l.Height }}" loading="lazy" alt="A client's online gallery on a phone: all the photos, ready to save in full quality"></figure>{{ else }}<div class="ph-fill ph-45"><span>Photo coming soon</span></div>{{ end }}
   <div><h2>How it works</h2>{{ partial "steps.html" . }}</div>
 </div></section>
 
@@ -122,7 +122,8 @@
 
 {{ with site.GetPage "/partners" }}
 <section class="sec"><div class="wrap"><a class="hcard" href="{{ .RelPermalink }}">
-  {{ with .Resources.GetMatch .Params.image }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" "Guests surfing" "sizes" "(min-width: 760px) 45vw, 100vw") }}{{ end }}
+  {{ $pi := .Resources.GetMatch .Params.image }}{{ with $.Params.partners_image }}{{ with site.GetPage .page }}{{ with .Resources.GetMatch $.Params.partners_image.file }}{{ $pi = . }}{{ end }}{{ end }}{{ end }}
+  {{ with $pi }}{{ partial "img.html" (dict "res" . "ratio" "3x2" "alt" "Guests walking to the sea with their boards" "sizes" "(min-width: 760px) 45vw, 100vw") }}{{ end }}
   <div><h3>For hotels &amp; surf houses</h3><p>Your guests surf all week and go home with no pictures of it. I shoot them from the water. {{ site.Data.site.prices.commission }} commission, nothing to manage.</p><span class="btn btn-o">Partner with me →</span></div>
 </a></div></section>
 {{ end }}
