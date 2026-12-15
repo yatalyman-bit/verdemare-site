@@ -1,5 +1,5 @@
 {{ define "main" }}
-{{ partial "cine.html" (dict "res" (.Resources.GetMatch .Params.image) "title" (.Params.intro | default .Title) "kicker" "About" "focus" 50 "alt" "Flavio walking out of the water with his camera") }}
+{{ partial "cine.html" (dict "res" (.Resources.GetMatch .Params.image) "title" (.Params.intro | default .Title) "kicker" "About" "center" true "focus" 50 "alt" "Flavio walking out of the water with his camera") }}
 {{ range $i, $c := .Params.chapters }}
 {{ $res := false }}{{ with $c.image }}{{ $dir := path.Dir . }}{{ if or (eq $dir ".") (eq $dir "") }}{{ $res = site.Home.Resources.GetMatch . }}{{ else }}{{ with site.GetPage (printf "/%s" $dir) }}{{ $res = .Resources.GetMatch (path.Base $c.image) }}{{ end }}{{ end }}{{ end }}
 {{ if $res }}<section class="split{{ if not (modBool $i 2) }} flip{{ end }} ab-ch">
