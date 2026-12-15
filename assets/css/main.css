@@ -702,3 +702,11 @@ html.menu-open canvas.wtr{visibility:hidden}
 .ab-work{display:grid;grid-template-columns:1fr;gap:4px}.ab-work img{width:100%;border-radius:0}
 @media(min-width:760px){.ab-work{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:760px){.cine-c .cine-bg img{object-position:50% 0}}
+/* cine con video verticale: sul telefono riempie lo schermo; sul computer resta verticale e nitido a destra, dietro la stessa scena sfocata */
+.cine-blur{display:none}
+@media(min-width:900px){
+ .cine-vert .cine-blur{display:block;position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(36px) brightness(.55) saturate(1.1)}
+ .cine-vert .cine-bg video{position:absolute;z-index:1;top:50%;right:max(6vw,calc((100vw - 1240px)/2 + 20px));transform:translateY(-46%);width:auto;height:min(76svh,780px);aspect-ratio:9/16;border-radius:26px;box-shadow:0 30px 80px rgba(0,0,0,.45);object-fit:cover}
+ .cine-vert .cine-in{padding-right:calc(min(76svh,780px)*9/16 + 9vw)}
+ .cine-vert .vpause{z-index:2}
+}

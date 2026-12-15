@@ -23,11 +23,11 @@
   {{ end }}
   </div>
   <p class="muted">Prices are per group: the more you are, the less you pay each. Extra time +{{ div $p.extra_hour 2 }}€ every 30 min per group · Ericeira or Nazaré +{{ $p.travel }}€ · Video analysis from the beach on request.</p>
-  <p><a href="/about/#behind">What you get from one session →</a></p>
+  <p><a href="#what-you-get">What you get from one session →</a></p>
   <a class="btn" href="/booking/">Book your session</a> <a class="btn btn-o" href="/gift/">Is it a gift?</a>
 </div></section>
 
-<section class="sec light"><div class="wrap"><h2>What you get</h2><ul class="wyg">{{ range .Params.what_you_get }}<li><strong>{{ .title }}</strong>{{ partial "prices-text.html" .text }}</li>{{ end }}</ul></div></section>
+<section class="sec light" id="what-you-get"><div class="wrap"><h2>What you get</h2><ul class="wyg">{{ range .Params.what_you_get }}<li><strong>{{ .title }}</strong>{{ partial "prices-text.html" .text }}</li>{{ end }}</ul></div></section>
 
 <section class="sec"><div class="wrap"><h2>How it works</h2>{{ partial "steps.html" . }}</div></section>
 
