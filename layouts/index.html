@@ -61,11 +61,24 @@
 </div></section>
 {{ end }}
 
-<section class="sec"><div class="wrap sec-h"><h2>Every wave you catch</h2><p>Shot at water level, from inside the lineup.</p></div>
-  <div class="strip-w"><div class="strip" tabindex="0" aria-label="Photos from the water">
-  {{ range .Params.hero_images }}{{ with $.Resources.GetMatch .image }}<figure>{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" "Surfer photographed from the water" "sizes" "360px") }}</figure>{{ end }}{{ end }}
-  </div><div class="wrap strip-nav"><button type="button" data-d="-1" aria-label="Previous photos">←</button><button type="button" data-d="1" aria-label="Next photos">→</button></div></div>
+{{/* Sessioni vere: cosa riceve davvero un cliente da UNA sessione (non il meglio del portfolio) */}}
+{{ $rs := sort (where site.RegularPages "Section" "real-sessions") "Weight" }}
+{{ with $rs }}
+<section class="sec rs-sec"><div class="wrap sec-h"><h2>{{ $.Params.real_title | default "One session, everything you get" }}</h2><p>{{ $.Params.real_text | default "Real sessions, exactly as the client received them. Every photo, not a best-of." }}</p></div>
+  <div class="wrap"><div class="rs-cards">
+  {{ range . }}{{ $pg := . }}{{ $imgs := sort (.Resources.ByType "image") "Name" }}{{ $vids := .Resources.Match "*.mp4" }}{{ $cover := .Resources.GetMatch (.Params.cover | default "*.jpg") }}
+    <a class="rs-card" href="{{ .RelPermalink }}">
+      <div class="rs-cover">{{ with $cover }}{{ partial "img.html" (dict "res" . "ratio" "4x5" "alt" (printf "%s session in %s" $pg.Params.group $pg.Params.place) "sizes" "(min-width: 900px) 30vw, 80vw") }}{{ end }}
+        <span class="rs-tag">{{ .Params.group }}</span></div>
+      <div class="rs-thumbs">{{ $n := 0 }}{{ range $imgs }}{{ if and (lt $n 4) (ne .Name $cover.Name) }}{{ $n = add $n 1 }}<span>{{ partial "img.html" (dict "res" . "ratio" "1x1" "alt" "" "sizes" "90px") }}</span>{{ end }}{{ end }}</div>
+      <div class="rs-meta"><h3>{{ .Params.group }} · {{ .Params.place }}</h3>
+        <p>{{ .Params.format | strings.FirstUpper }} · {{ .Params.duration }} · <b>{{ len $imgs }} photos</b>{{ with len $vids }} + {{ . }} video{{ if gt . 1 }}s{{ end }}{{ end }}</p>
+        <span class="lnk">See the whole session →</span></div>
+    </a>
+  {{ end }}
+  </div></div>
 </section>
+{{ end }}
 
 <section class="bigbg ph-bg">
   <span class="ph-tag">Photo coming soon</span>
