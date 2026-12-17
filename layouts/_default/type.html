@@ -48,7 +48,7 @@
     <button type="button" role="tab" id="tab-video" aria-controls="panel-video" aria-selected="false" data-tab="video"><em>Best for Instagram</em><span>🎬 Video</span><small>from {{ index $p.clips (sub $n 1) }}€</small></button>
   </div>
   <div class="pv-card" role="tabpanel" id="panel-photo" aria-labelledby="tab-photo">
-    {{ partial "perks.html" "Included · only with Verdemare" }}
+    {{ partial "perks.html" "In every photo session, at no extra cost · only with Verdemare" }}
     <p class="small muted" style="margin:0">Choose one of the two:</p>
     <div class="opt">
       {{ partial "rs-thumbs.html" (dict "s" (index $std 0) "alt" (printf "%s surf photos" $group)) }}

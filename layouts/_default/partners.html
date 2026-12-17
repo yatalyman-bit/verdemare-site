@@ -2,7 +2,7 @@
 {{ $p := site.Data.site.prices }}
 {{ partial "cine.html" (dict "res" (.Resources.GetMatch .Params.image) "title" .Title "text" (.Content | plainify | htmlUnescape | strings.TrimSpace) "buttons" (printf `<a class="btn" data-novia href="%s">Talk to me on WhatsApp</a>` (partial "wa.html" "Hi Flavio! I'm writing from a hotel / surf house about a partnership.") | safeHTML) "alt" "Guests surfing") }}
 <section class="sec light"><div class="wrap grid3">
-  <div style="grid-column:1/-1">{{ partial "perks.html" "What your guests get that other photographers don't give" }}</div>
+  <div style="grid-column:1/-1">{{ partial "perks.html" "In every photo session, at no extra cost · what other photographers don't give" }}</div>
   {{ range .Params.points }}<div class="pt">{{ with .big }}<span class="pt-n">{{ replace . "{commission}" $p.commission }}</span>{{ end }}<div><h3>{{ .title }}</h3><p>{{ replace .text "{commission}" $p.commission }}</p></div></div>{{ end }}
   {{ with .Params.trust }}<div class="trust" style="grid-column:1/-1"><h2>{{ $.Params.trust_title }}</h2><div class="trust-g">{{ range $i, $t := . }}<div class="tr"><span class="tr-n">{{ add $i 1 }}</span><h3>{{ $t.title }}</h3><p>{{ $t.text }}</p></div>{{ end }}</div></div>{{ end }}
 </div></section>
