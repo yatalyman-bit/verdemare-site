@@ -62,3 +62,19 @@ export async function onRequestPatch({ env, request }) {
   await env.DB.prepare("UPDATE open_orders SET photos = ?, removed = ?, total = ?, status = ?, paid = ?, gifts = ? WHERE id = ?").bind(JSON.stringify(photos), JSON.stringify(removed), total, status, paid, JSON.stringify(gifts), o.id).run();
   return json({ ok: true, photos, removed, total, status, gifts });
 }
+
+// DELETE ?id=…  oppure ?cancelled=all — cancella solo ordini ANNULLATI (sono solo righe nel database:
+// le foto restano nella gallery, non si tocca niente su R2). Gli ordini pagati non si cancellano mai: sono lo storico dei soldi.
+export async function onRequestDelete({ env, request }) {
+  if (!env.DB) return json({ error: "Database non collegato." }, 503);
+  const u = new URL(request.url), id = u.searchParams.get("id");
+  if (u.searchParams.get("cancelled") === "all") {
+    const r = await env.DB.prepare("DELETE FROM open_orders WHERE status = 'cancelled'").run();
+    return json({ ok: true, deleted: (r.meta && r.meta.changes) || 0 });
+  }
+  const o = await env.DB.prepare("SELECT status FROM open_orders WHERE id = ?").bind(String(id || "")).first();
+  if (!o) return json({ error: "Ordine non trovato." }, 404);
+  if (o.status !== "cancelled") return json({ error: "Si possono eliminare solo gli ordini annullati." }, 400);
+  await env.DB.prepare("DELETE FROM open_orders WHERE id = ? AND status = 'cancelled'").bind(String(id)).run();
+  return json({ ok: true, deleted: 1 });
+}
