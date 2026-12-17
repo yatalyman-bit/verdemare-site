@@ -36,6 +36,7 @@ export async function onRequestGet({ env, params }) {
     else if (e.kind === "g_copy") add(e.at, "🔗", "Ha copiato il link");
     else if (e.kind === "g_print") add(e.at, "🖨️", "Ha guardato le stampe");
     else if (e.kind === "g_zip") add(e.at, "📦", "Ha premuto Download zip");
+    else if (e.kind === "g_zipmiss") add(e.at, "⚠️", `Ha provato a scaricare lo zip, ma mancavano ${e.name} originali: niente zip a metà, gli è apparso "still uploading"`);
     else if (e.kind === "g_saveall") add(e.at, "📲", "Ha premuto Save all");
     else if (e.kind === "g_share") add(e.at, "📸", `Ha preparato una foto per Instagram (${e.name || ""})`);
     else if (e.kind === "g_book") add(e.at, "🏄", `Ha guardato la sessione privata (${e.name || ""})`);
@@ -59,16 +60,21 @@ export async function onRequestGet({ env, params }) {
     if (o.status === "cancelled") add(o.created, "✖️", `Ordine ${o.id} annullato (ne ha fatto uno nuovo o l'hai annullato tu)`);
   }
   // download: lo zip uno per uno; i file salvati raggruppati se a meno di 30 minuti l'uno dall'altro
-  let grp = null;
+  let grp = null, zg = null;
+  const flushZip = () => { if (zg) add(zg.at, "⬇️", `Ha scaricato lo zip${size(zg.bytes)}${zg.n > 1 ? ` · richiesto ${zg.n} volte di fila (il telefono riprova o ha toccato più volte: il file è uno)` : ""}`); zg = null; };
   const flush = () => { if (grp) add(grp.at, "⬇️", `Ha salvato ${n(grp.files.size, "file", "file")}${grp.phone ? " sul telefono" : ""}${size(grp.bytes)}`); grp = null; };
   for (const d of dls.results || []) {
-    if (d.how === "zip") { flush(); add(d.at, "⬇️", `Ha scaricato lo zip${size(d.bytes)}`); continue; }
+    if (d.how === "zip") {   // richieste ripetute dello stesso zip (il telefono riprova, doppio tocco): una riga sola
+      flush();
+      if (zg && Date.parse(d.at) - zg.last <= 10 * 6e4) { zg.n++; zg.last = Date.parse(d.at); zg.bytes = Math.max(zg.bytes, d.bytes || 0); continue; }
+      flushZip(); zg = { at: d.at, last: Date.parse(d.at), n: 1, bytes: d.bytes || 0 }; continue;
+    }
     if (grp && Date.parse(d.at) - grp.last > 30 * 6e4) flush();
     if (!grp) grp = { at: d.at, files: new Set(), bytes: 0, phone: false };
     if (!grp.files.has(d.name)) grp.bytes += d.bytes || 0;
     grp.files.add(d.name); grp.last = Date.parse(d.at); if (d.how === "phone") grp.phone = true;
   }
-  flush();
+  flush(); flushZip();
   out.sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
   return json({ client: g.client, items: out });
 }

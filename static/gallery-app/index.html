@@ -357,6 +357,7 @@ async function zipCheck() { const r = await fetch(ZIPU() + (credQ() ? "&" : "?")
 function zipPrepare() {
   return ZP.run ||= (async () => {
     let st = await zipCheck(); if (st.ready) return st;
+    if (st.missing) { fetch(ZIPU()).catch(() => {}); const e = new Error("missing"); e.missing = st.missing; throw e; }   // avvisa Flavio
     const start = st.left || 1; let left = st.left, fails = 0;
     const lane = async () => {
       while (left > 0) {
@@ -381,7 +382,9 @@ async function zipAll() {
     b.textContent = `Downloading ${fmtSize(st.total)}…`;
     progDone(`✓ Download started (${fmtSize(st.total)}). Follow it in your browser's downloads${ANDROID || IOS ? " or notifications" : ""}: a big zip takes a few minutes. When it's done, open it to get all the files.`);
     setTimeout(() => { b.disabled = false; zipLabel(); }, 15000);
-  } catch { ZP.on = null; b.disabled = false; b.textContent = "Try again"; prog(ZP.p || 0, "Something went wrong (maybe the connection). Tap <b>Try again</b>: it continues from where it stopped."); }
+  } catch (e) { ZP.on = null; b.disabled = false; b.textContent = "Try again";
+    if (e && e.missing) { prog(0, "Your files are still being uploaded, so the zip isn't complete yet. Flavio has been notified: <b>try again a bit later</b>. Meanwhile you can save the photos one by one."); return; }
+    prog(ZP.p || 0, "Something went wrong (maybe the connection). Tap <b>Try again</b>: it continues from where it stopped."); }
 }
 function alertMsg(el, m) { const p = document.createElement("p"); p.className = "small"; p.textContent = m; el.after(p); }
 

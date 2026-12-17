@@ -965,7 +965,7 @@ async function loadGalleries() {
       <td>${g.claimed && !g.paid ? `<span class="pill claim">💶 Dice di aver pagato${g.claimed_how ? " (" + esc(g.claimed_how) + ")" : ""}</span><br>` : ""}${!g.ready ? '<span class="pill w">Incompleta</span>' : g.kind === "open" && g.pick ? (g.oclaim != null ? `<span class="pill claim">💶 Dice di aver pagato${g.oclaim.slice(0, -1) ? " (" + esc(g.oclaim.slice(0, -1)) + ")" : ""}</span>` : g.opaid ? '<span class="pill y">Pagata ✓</span>' : g.onew ? '<span class="pill n">Ha scelto, da pagare</span>' : '<span class="pill w">Sceglie lui: non ha ancora scelto</span>')
         + (g.opaid ? "" : `<br><button data-a="unlock" style="margin-top:6px">🔓 Segna pagata e sblocca</button>`)
       : g.kind === "open" ? `<span class="pill w">Open session</span><br><span class="note">${g.orders} ordini${g.pruned ? " · solo foto pagate" : ""}</span>` : g.share ? '<span class="pill y">Da condividere</span>' : g.paid ? '<span class="pill y">Pagata</span>' : `<span class="pill n">Da pagare</span><br><button data-a="due" class="ghost" style="margin-top:4px;font-size:12px;padding:4px 8px" title="Cambia il saldo">${g.due ? "Saldo " + eur2(g.due / 100) : "Metti il saldo"}</button>`}</td>
-      <td>${g.count} file${use && use.by[g.id] ? `<br><strong>${mb(use.by[g.id])}</strong>` : ""}</td><td><input type="date" data-exp value="${iso(g.expires)}" min="${iso(new Date().toISOString())}" style="max-width:150px" aria-label="Scadenza"><br><span class="note">cambia la data per allungare o accorciare</span>${g.fb ? `<br><span class="note" title="Com'è andata, secondo il cliente">${{ 3: "😍 Love them", 2: "🙂 Good", 1: "😕 Not quite: scrivigli" }[g.fb]}</span>` : ""}${g.dl_last ? `<br><span class="note" title="Cosa ha salvato il cliente">⬇️ Scaricate: ${[g.dl_zip ? "zip" : "", g.dl_files ? `${g.dl_files} file` : ""].filter(Boolean).join(" + ")} · ${new Date(g.dl_last).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>` : (g.paid || g.opaid) && !g.share ? `<br><span class="note">⬇️ Non ha ancora scaricato niente</span>` : ""}</td>
+      <td>${g.count} file${use && use.by[g.id] ? `<br><strong>${mb(use.by[g.id])}</strong>` : ""}${use && use.missing && use.missing[g.id] ? `<br><span class="pill n" title="Il cliente ha pagato questi file ma l'originale non è stato caricato (caricamento interrotto?). Finché mancano, lo zip non parte e il cliente vede 'still uploading'.">⚠️ Mancano ${use.missing[g.id].length} originali</span><br><button data-a="fixorig" style="margin-top:6px;font-size:12px;padding:6px 10px">⬆️ Carica i mancanti</button><div class="note" data-fixmsg></div>` : ""}</td><td><input type="date" data-exp value="${iso(g.expires)}" min="${iso(new Date().toISOString())}" style="max-width:150px" aria-label="Scadenza"><br><span class="note">cambia la data per allungare o accorciare</span>${g.fb ? `<br><span class="note" title="Com'è andata, secondo il cliente">${{ 3: "😍 Love them", 2: "🙂 Good", 1: "😕 Not quite: scrivigli" }[g.fb]}</span>` : ""}${g.dl_last ? `<br><span class="note" title="Cosa ha salvato il cliente">⬇️ Scaricate: ${[g.dl_zip ? "zip" : "", g.dl_files ? `${g.dl_files} file` : ""].filter(Boolean).join(" + ")} · ${new Date(g.dl_last).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>` : (g.paid || g.opaid) && !g.share ? `<br><span class="note">⬇️ Non ha ancora scaricato niente</span>` : ""}</td>
       <td><div class="row">
         ${g.kind === "open" || g.share ? "" : `<button data-a="paid" ${g.paid ? 'class="ghost"' : ""}>${g.paid ? "Segna non pagata" : "Segna pagata"}</button>`}
         <a href="${esc(galleryURL(g.id))}" target="_blank" rel="noopener" title="Come la vede il cliente"><button type="button">Vista cliente</button></a>
@@ -978,6 +978,30 @@ async function loadGalleries() {
       if (a === "copy") { await navigator.clipboard.writeText(galleryURL(id)); b.textContent = "Copiato ✓"; return; }
       if (a === "photos") { editPhotos(tr, g); return; }
       if (a === "hist") { showHistory(g); return; }
+      if (a === "fixorig") {   // scegli la cartella della giornata: carica solo gli originali che mancano (e la versione per il telefono)
+        const miss = (use && use.missing && use.missing[id]) || [], msg = tr.querySelector("[data-fixmsg]");
+        let full; try { full = await api(`galleries/${id}`); } catch (e) { return alert(e.message); }
+        const orig = Object.fromEntries((full.files || []).map(f => [f.n, (f.o || f.n).split("/").pop().toLowerCase()]));
+        let files = [];
+        try {
+          if (window.showDirectoryPicker) files = await walkDir(await showDirectoryPicker({ id: "vd-day", mode: "read" }));
+          else files = await new Promise(res => { const fi = document.createElement("input"); fi.type = "file"; fi.webkitdirectory = true; fi.onchange = () => res([...fi.files]); fi.click(); });
+        } catch (err) { if (err.name !== "AbortError") alert(err.message); return; }
+        const pool = new Map(); for (const f of files) if (!pool.has(f.name.toLowerCase())) pool.set(f.name.toLowerCase(), f);
+        const found = miss.map(n => [n, pool.get(orig[n]) || pool.get(n.toLowerCase())]), lost = found.filter(([, f]) => !f).map(([n]) => n);
+        if (lost.length === miss.length) return alert(`In quella cartella non trovo nessuno dei ${miss.length} file che mancano (es. ${miss.slice(0, 3).map(n => orig[n] || n).join(", ")}).`);
+        if (lost.length && !confirm(`Ne trovo ${miss.length - lost.length} su ${miss.length}. Mancano: ${lost.slice(0, 5).join(", ")}${lost.length > 5 ? "…" : ""}\nCarico quelli che ho trovato?`)) return;
+        b.disabled = true; let k = 0;
+        try {
+          for (const [n, f] of found) {
+            if (!f) continue; msg.textContent = `Carico ${++k}/${miss.length - lost.length}…`;
+            if (!VID.test(n)) { const bm = await bitmap(f), [ww, wh] = fit(bm.width, bm.height, 2560, 2560); await upload(id, "web", n, await jpg(canvasOf(bm, ww, wh), .9)); bm.close(); }
+            await upload(id, "orig", n, f);
+          }
+          msg.textContent = "Caricati ✓"; setTimeout(loadGalleries, 900);
+        } catch (e) { msg.textContent = "Errore: " + e.message; b.disabled = false; }
+        return;
+      }
       if (a === "unlock") {   // "sceglie lui": sblocca da qui, senza cercare l'ordine
         let orders = []; try { orders = (await api("open-orders/")).filter(o => o.gallery === id && o.status === "new"); } catch (e) { return alert(e.message); }
         const o = orders.find(o => o.claimed) || orders[0];
