@@ -11,6 +11,27 @@ async function gallery(env, id) {
   try { return await p; } catch (e) { memo.delete(id); throw e; }
 }
 
+// Zoom a pezzi: chi non ha pagato può vedere al massimo il 60% dei pezzi di ogni foto (e 400 pezzi al giorno per gallery).
+// Guardare i dettagli ingrandendo ne usa pochi; per ricomporre la foto intera servirebbero tutti → non li avrà mai.
+const ZT_SHARE = .6, ZT_DAY = 400, ZOOM_PX = 2400, ZT = 512;
+async function tileCap(env, g, name, request) {
+  const m = name.match(/^(.+)_t(\d+)-(\d+)\.jpg$/); if (!m) return json({ error: "Not found." }, 404);
+  const photo = m[1], f = g.files.find(x => x.n.replace(/\.[^.]+$/, "") === photo);
+  if (!f || !f.w || !f.h) return json({ error: "Not found." }, 404);
+  const k = Math.min(1, ZOOM_PX / Math.max(f.w, f.h)), total = Math.ceil(Math.round(f.w * k) / ZT) * Math.ceil(Math.round(f.h * k) / ZT);
+  const ip = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "local";
+  const hb = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip + "|" + g.id));
+  const who = [...new Uint8Array(hb)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
+  try {
+    if (await env.DB.prepare("SELECT 1 FROM zt_seen WHERE gallery = ? AND who = ? AND tile = ?").bind(g.id, who, name).first()) return null;   // già visto: ok
+    const since = new Date(Date.now() - 864e5).toISOString();
+    const r = await env.DB.prepare("SELECT SUM(photo = ?) AS p, COUNT(*) AS d FROM zt_seen WHERE gallery = ? AND who = ? AND at > ?").bind(photo, g.id, who, since).first();
+    if ((r && r.p || 0) >= Math.max(1, Math.floor(total * ZT_SHARE)) || (r && r.d || 0) >= ZT_DAY) return json({ error: "Zoom limit reached for this photo." }, 429);
+    await env.DB.prepare("INSERT OR IGNORE INTO zt_seen (gallery, who, photo, tile, at) VALUES (?,?,?,?,?)").bind(g.id, who, photo, name, new Date().toISOString()).run();
+  } catch (e) { if (/no such table/.test(String(e))) { await env.DB.prepare("CREATE TABLE IF NOT EXISTS zt_seen (gallery TEXT NOT NULL, who TEXT NOT NULL, photo TEXT NOT NULL, tile TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (gallery, who, tile))").run(); return tileCap(env, g, name, request); } throw e; }
+  return null;
+}
+
 // /api/g/<id>/f/<kind>/<name>  — anteprime sempre; versioni pulite, originali e zip solo dopo il saldo.
 // Quando il cliente salva/scarica, le pagine aggiungono ?save=… (vedi lib/downloads.js).
 
@@ -35,6 +56,7 @@ export async function onRequestGet({ env, params, request, waitUntil }) {
       clean = true;
     } else clean = false;
   } else if (!PUBLIC_KINDS.includes(kind) && !g.paid) return json({ error: "Available after payment." }, 403);
+  if (kind === "zt" && !clean) { const no = await tileCap(env, g, name, request); if (no) return no; }
   const hasRange = request.headers.has("range");
   const opts = hasRange ? { range: request.headers, onlyIf: request.headers } : { onlyIf: request.headers };
   let obj = await env.GALLERY.get(key(params.id, kind, name), opts);
