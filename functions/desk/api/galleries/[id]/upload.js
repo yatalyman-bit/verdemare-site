@@ -65,5 +65,7 @@ export async function onRequestDelete({ env, params, request }) {
   if (!okName(name)) return json({ error: "Nome non valido." }, 400);
   const t = thumbOf(name);
   await env.GALLERY.delete([key(params.id, "orig", name), key(params.id, "web", name), key(params.id, "thumb", t), key(params.id, "tw", t), key(params.id, "prev", t), key(params.id, "zoom", t), key(params.id, "clip", clipOf(name)), key(params.id, "clip", clipOf(name).replace(/\.mp4$/, ".webm"))]);
+  const zt = await env.GALLERY.list({ prefix: key(params.id, "zt", t.replace(/\.jpg$/, "") + "_t") });   // pezzi dello zoom
+  if (zt.objects.length) await env.GALLERY.delete(zt.objects.map(o => o.key));
   return json({ ok: true });
 }

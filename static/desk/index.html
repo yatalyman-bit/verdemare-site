@@ -801,6 +801,19 @@ async function videoPreview(id, it, W) {
 }
 
 /* ---------- una foto o un video: miniature, anteprime, versioni ---------- */
+const PREV_PX = 600, ZOOM_PX = 2400, ZT = 512;   // stessi numeri nella gallery del cliente (static/gallery-app)
+function bigMark(c, s) {   // una scritta grande in diagonale al centro, sopra al soggetto
+  const text = (s.text || "VERDEMARE").trim(); if (!text) return c;
+  const x = c.getContext("2d"), W = c.width, H = c.height, ang = -Math.atan2(H, W);
+  const fs = Math.hypot(W, H) * .11;
+  x.save(); x.translate(W / 2, H / 2); x.rotate(ang);
+  x.font = `700 ${fs}px "${s.font || "Montserrat"}", sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
+  if ("letterSpacing" in x) x.letterSpacing = fs * .08 + "px";
+  const tw = x.measureText(text).width, k = Math.min(1, Math.hypot(W, H) * .8 / tw); if (k < 1) { x.font = `700 ${fs * k}px "${s.font || "Montserrat"}", sans-serif`; }
+  x.globalAlpha = .38; x.lineWidth = Math.max(1, fs * k * .035); x.strokeStyle = "#000"; x.strokeText(text, 0, 0);
+  x.globalAlpha = .42; x.fillStyle = s.color || "#ffffff"; x.fillText(text, 0, 0);
+  x.restore(); return c;
+}
 async function processItem(id, it, W, isOpen) {
   const tn = base(it.name) + ".jpg";
   let clip = false, src = null, why = "";
@@ -812,15 +825,27 @@ async function processItem(id, it, W, isOpen) {
     await upload(id, "tw", tn, await jpg(watermark(canvasOf(src.bmp, tw, th), W, k, 30), .72)); }
   // anteprima online: 1600 px di lato (prima dipendeva da "Misura" del watermark: 900×600, troppo piccola per uno schermo)
   // il watermark resta in proporzione a come lo vedi nell'anteprima di Studio
-  const [bw] = fit(src.w, src.h, W.w, W.h), [pw, ph] = fit(src.w, src.h, 1600, 1600);
-  await upload(id, "prev", tn, await jpg(watermark(canvasOf(src.bmp, pw, ph), W, pw / bw), .82));
-  // versione per lo zoom: 2400 px, watermark più fitto → il cliente vede bene nitidezza e dettagli, ma col watermark non è usabile
-  if (it.kind === "p") { const [zw, zh] = fit(src.w, src.h, 2400, 2400); const k = zw / bw; await upload(id, "zoom", tn, await jpg(watermark(canvasOf(src.bmp, zw, zh), W, k * .8, 28), .8)); }
+  // ANTI-FURTO (dic 2026: un amico ha salvato l'anteprima e Grok gli ha tolto il watermark):
+  // - foto intera solo piccola (PREV_PX) e più compressa: ripulita dall'AI resta sgranata, non da Instagram
+  // - watermark ripetuto + una scritta grande al centro, sopra il surfista (lì l'AI fa disastri)
+  // - lo zoom non è più una foto intera grande: sono tasselli da ZT px, il telefono carica solo quelli che guardi
+  const [bw] = fit(src.w, src.h, W.w, W.h), [pw, ph] = fit(src.w, src.h, PREV_PX, PREV_PX);
+  await upload(id, "prev", tn, await jpg(bigMark(watermark(canvasOf(src.bmp, pw, ph), W, pw / bw * 1.4, 30), W), .62));
+  if (it.kind === "p") {
+    const [zw, zh] = fit(src.w, src.h, ZOOM_PX, ZOOM_PX), zc = bigMark(watermark(canvasOf(src.bmp, zw, zh), W, zw / bw * .8, 30), W);
+    const jobs = [];
+    for (let r = 0; r * ZT < zh; r++) for (let c = 0; c * ZT < zw; c++) jobs.push([r, c]);
+    for (let i = 0; i < jobs.length; i += 6) await Promise.all(jobs.slice(i, i + 6).map(async ([r, c]) => {   // 6 alla volta: più veloce
+      const w = Math.min(ZT, zw - c * ZT), h = Math.min(ZT, zh - r * ZT), t = new OffscreenCanvas(w, h);
+      t.getContext("2d").drawImage(zc, c * ZT, r * ZT, w, h, 0, 0, w, h);
+      await upload(id, "zt", `${base(it.name)}_t${r}-${c}.jpg`, await jpg(t, .8));
+    }));
+  }
   // open session: qui si ferma (solo anteprime con watermark). Le versioni pulite si caricano dopo il pagamento, solo per chi compra.
   if (!isOpen && it.kind === "p") { const [ww, wh] = fit(src.w, src.h, 2560, 2560); await upload(id, "web", it.name, await jpg(canvasOf(src.bmp, ww, wh), .9)); }
   if (src.bmp.close) src.bmp.close();
   if (!isOpen) await upload(id, "orig", it.name, it.file);
-  return { meta: { n: it.name, t: it.kind, w: src.w, h: src.h, s: it.file.size, z: it.kind === "p" ? 1 : 0, ...(clip ? { c: clip } : {}), ...(it.src ? { o: it.src } : {}) }, ph: !!src.ph, why };
+  return { meta: { n: it.name, t: it.kind, w: src.w, h: src.h, s: it.file.size, z: it.kind === "p" ? 2 : 0, ...(clip ? { c: clip } : {}), ...(it.src ? { o: it.src } : {}) }, ph: !!src.ph, why };
 }
 
 /* ---------- pubblica ---------- */

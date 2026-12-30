@@ -65,6 +65,8 @@ body.day .cell.on .chk::after{content:"♥"}.fine body.day .cell .chk::after{fon
 #lb .stage{flex:1;display:grid;grid-template:100% / 100%;place-items:center;min-height:0;position:relative;touch-action:pan-y}   /* riga e colonna al 100%: così la foto sta tutta nello schermo (max-height:100% funziona) */
 #lb img,#lb video{max-width:100%;max-height:100%;object-fit:contain}
 #lb img{transform-origin:0 0;will-change:transform;touch-action:none;position:relative;z-index:1}
+#lb .ztl{position:absolute;transform-origin:0 0;z-index:2;pointer-events:none}#lb .ztl div{position:absolute;background-size:100% 100%;opacity:0;transition:opacity .2s}#lb .ztl div.on{opacity:1}
+#lb img,.grid img,.hero2 img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 #lb img.ph{position:absolute;inset:0;margin:auto;z-index:0;max-width:none;max-height:none;will-change:auto;pointer-events:none}#lb .stage{overflow:hidden}
 #lb .zhint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;font-size:.8rem;padding:6px 12px;border-radius:99px;pointer-events:none;transition:opacity .4s;white-space:nowrap}
 #lb .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.12);border:0;color:#fff;width:46px;height:46px;border-radius:50%;font-size:22px;cursor:pointer}
@@ -457,7 +459,7 @@ function close() { $("#lb").classList.remove("on"); $("#lbstage").querySelectorA
 function show() {
   const f = G.files[idx], st = $("#lbstage");
   track("g_view", f.n);
-  st.querySelectorAll("img,video").forEach(x => x.remove());
+  st.querySelectorAll("img,video,.ztl").forEach(x => x.remove());
   let m;
   if (isVid(f) && G.paid) { m = document.createElement("video"); m.src = F("orig", f.n); m.controls = true; m.playsInline = true; }
   else if (isVid(f) && f.c) {   // non pagata: clip di anteprima (pochi secondi, 720p, watermark), muta e in loop
@@ -465,8 +467,13 @@ function show() {
     m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; m.controls = true; m.disablePictureInPicture = true; m.setAttribute("controlsList", "nodownload noplaybackrate");
   }
   else { m = document.createElement("img"); m.alt = f.n; m.decoding = "async"; m.src = bigURL(f); }
-  st.prepend(m); resetZ();
-  if (!G.paid && FINE && innerWidth > 1100 && !isVid(f)) hiRes();   // schermo grande: subito la versione più definita (sempre col watermark)
+  st.prepend(m);
+  if (!G.paid && f.z === 2 && f.w && f.h) {   // anteprima piccola (600 px): la allargo a tutto il riquadro, i dettagli arrivano col zoom a tasselli
+    const r = st.getBoundingClientRect(), k = Math.min(r.width / f.w, r.height / f.h);
+    m.style.width = Math.round(f.w * k) + "px"; m.style.height = Math.round(f.h * k) + "px"; m.style.maxWidth = "none"; m.style.maxHeight = "none";
+  }
+  resetZ();
+  if (!G.paid && FINE && innerWidth > 1100 && !isVid(f) && f.z !== 2) hiRes();   // schermo grande: subito la versione più definita (sempre col watermark)
   if (m.tagName === "IMG" && !m.complete && f.w && f.h) {   // mentre arriva quella grande, si vede subito la miniatura (già scaricata con la griglia)
     const ph = document.createElement("img"), r = st.getBoundingClientRect(), k = Math.min(r.width / f.w, r.height / f.h);
     ph.className = "ph"; ph.alt = ""; ph.src = F(G.paid ? "thumb" : "tw", thumbName(f)); ph.style.width = f.w * k + "px"; ph.style.height = f.h * k + "px";
@@ -576,12 +583,39 @@ addEventListener("keydown", e => { if (!$("#lb").classList.contains("on")) retur
 /* ---------- zoom: pizzico, doppio tocco, rotella ---------- */
 let lastTouch = 0, Z = { s: 1, x: 0, y: 0 }, pinch = null, pan = null, tx = null, lastTap = 0, hiDone = false;
 const img = () => $("#lbstage img");
-function applyZ() { const m = img(); if (!m) return; m.style.transform = `translate(${Z.x}px,${Z.y}px) scale(${Z.s})`; }
+function applyZ() { const m = img(); if (!m) return; m.style.transform = `translate(${Z.x}px,${Z.y}px) scale(${Z.s})`; tiles(m); }
+/* zoom a tasselli (gallery nuove, f.z = 2): la foto intera grande non esiste online. Quando ingrandisci arrivano
+   solo i pezzi da 512 px che stai guardando, sopra l'anteprima piccola. Stessi numeri di Studio (PREV_PX/ZOOM_PX/ZT). */
+const ZOOM_PX = 2400, ZT = 512;
+let ztRaf = 0;
+function tiles(m) {
+  const f = G.files[idx], st = $("#lbstage");
+  if (G.paid || !f || f.z !== 2 || isVid(f) || m.tagName !== "IMG") return;
+  let L = st.querySelector(".ztl");
+  if (Z.s < 1.9) { if (L) L.style.display = "none"; return; }   // sotto 2× si vede quasi tutta la foto: niente tasselli (altrimenti arriverebbero tutti)
+  const k = Math.min(1, ZOOM_PX / Math.max(f.w, f.h)), zw = Math.round(f.w * k), zh = Math.round(f.h * k);
+  if (!L) { L = document.createElement("div"); L.className = "ztl"; L.oncontextmenu = e => e.preventDefault(); m.after(L); }
+  L.style.display = ""; L.style.left = m.offsetLeft + "px"; L.style.top = m.offsetTop + "px"; L.style.width = m.offsetWidth + "px"; L.style.height = m.offsetHeight + "px";
+  L.style.transform = m.style.transform;
+  cancelAnimationFrame(ztRaf); ztRaf = requestAnimationFrame(() => {   // carica solo i pezzi che si vedono adesso
+    const r = m.getBoundingClientRect(), v = st.getBoundingClientRect();
+    for (let row = 0; row * ZT < zh; row++) for (let c = 0; c * ZT < zw; c++) {
+      const x0 = r.left + c * ZT / zw * r.width, y0 = r.top + row * ZT / zh * r.height, x1 = r.left + Math.min(zw, (c + 1) * ZT) / zw * r.width, y1 = r.top + Math.min(zh, (row + 1) * ZT) / zh * r.height;
+      if (x1 < v.left || x0 > v.right || y1 < v.top || y0 > v.bottom) continue;
+      const id = `t${row}-${c}`; if (L.querySelector(`[data-t="${id}"]`)) continue;
+      const d = document.createElement("div"); d.dataset.t = id;
+      d.style.cssText = `left:${c * ZT / zw * 100}%;top:${row * ZT / zh * 100}%;width:${(Math.min(zw, (c + 1) * ZT) - c * ZT) / zw * 100}%;height:${(Math.min(zh, (row + 1) * ZT) - row * ZT) / zh * 100}%`;
+      const u = F("zt", `${f.n.replace(/\.[^.]+$/, "")}_t${row}-${c}.jpg`), im = new Image();
+      im.onload = () => { d.style.backgroundImage = `url("${u}")`; d.classList.add("on"); }; im.src = u;
+      L.appendChild(d);
+    }
+  });
+}
 function resetZ() { Z = { s: 1, x: 0, y: 0 }; hiDone = false; applyZ(); }
 function hiRes() {   // al primo zoom carica la versione più grande (con watermark se non pagata)
   if (hiDone) return; hiDone = true;
   const f = G.files[idx], m = img(); if (!m || isVid(f)) return;
-  if (!G.paid && !f.z) return;
+  if (!G.paid && (!f.z || f.z === 2)) return;   // z 2: niente foto grande intera, ci pensano i tasselli
   const url = G.paid ? F("web", f.n) : F("zoom", thumbName(f));
   if (m.src.endsWith(url)) return;
   const hi = new Image(); hi.onload = () => { if (img() === m) m.src = url; }; hi.src = url;
