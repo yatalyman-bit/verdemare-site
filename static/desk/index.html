@@ -802,16 +802,13 @@ async function videoPreview(id, it, W) {
 
 /* ---------- una foto o un video: miniature, anteprime, versioni ---------- */
 const PREV_PX = 600, ZOOM_PX = 2400, ZT = 512;   // stessi numeri nella gallery del cliente (static/gallery-app)
-function bigMark(c, s) {   // una scritta grande in diagonale al centro, sopra al soggetto
-  const text = (s.text || "VERDEMARE").trim(); if (!text) return c;
-  const x = c.getContext("2d"), W = c.width, H = c.height, ang = -Math.atan2(H, W);
-  const fs = Math.hypot(W, H) * .11;
-  x.save(); x.translate(W / 2, H / 2); x.rotate(ang);
-  x.font = `700 ${fs}px "${s.font || "Montserrat"}", sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
-  if ("letterSpacing" in x) x.letterSpacing = fs * .08 + "px";
-  const tw = x.measureText(text).width, k = Math.min(1, Math.hypot(W, H) * .8 / tw); if (k < 1) { x.font = `700 ${fs * k}px "${s.font || "Montserrat"}", sans-serif`; }
-  x.globalAlpha = .38; x.lineWidth = Math.max(1, fs * k * .035); x.strokeStyle = "#000"; x.strokeText(text, 0, 0);
-  x.globalAlpha = .42; x.fillStyle = s.color || "#ffffff"; x.fillText(text, 0, 0);
+function bigMark(c, s) {   // la stessa scritta delle piccole (stesso stile e stessa inclinazione), una volta grande al centro, sopra al soggetto
+  const st1 = stamp(s, 1); if (!st1) return c;
+  const x = c.getContext("2d"), W = c.width, H = c.height, ang = s.angle * Math.PI / 180;
+  const room = Math.min(W / Math.abs(Math.cos(ang) || 1), H / Math.abs(Math.sin(ang) || 1)) * .8;   // lunghezza che ci sta in diagonale
+  const st = stamp(s, room / st1.w); if (!st) return c;
+  x.save(); x.globalAlpha = Math.max(s.alpha, 30) / 100 * 1.3; x.globalCompositeOperation = s.blend || "source-over";
+  x.translate(W / 2, H / 2); x.rotate(ang); x.drawImage(st.c, -st.c.width / 2, -st.c.height / 2);
   x.restore(); return c;
 }
 async function processItem(id, it, W, isOpen) {
