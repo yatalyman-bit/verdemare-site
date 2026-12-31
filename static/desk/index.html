@@ -802,20 +802,8 @@ async function videoPreview(id, it, W) {
 
 /* ---------- una foto o un video: miniature, anteprime, versioni ---------- */
 const PREV_PX = 600, ZOOM_PX = 2400, ZT = 512;   // stessi numeri nella gallery del cliente (static/gallery-app)
-function denseMark(c, s, k) {   // anti-AI per le anteprime: scritte sparse "a mano", ognuna con la sua inclinazione, mai accavallate
-  s = { ...s, color: "#ffffff" };   // grigie con l'ombra (bianco trasparente): scelta di Flavio, vale qualunque colore sia impostato
-  const st = stamp(s, k); if (!st) return c;   // inclinazioni chiaramente diverse = sembra voluto; uno schema regolare l'AI lo toglie in un attimo
-  const x = c.getContext("2d"), W = c.width, H = c.height, base = s.angle * Math.PI / 180, a = Math.max(s.alpha, 30) / 100;
-  const half = st.w / 2, gap = st.h * 1.25, segs = [];   // ogni scritta = un segmento; distanza minima tra segmenti = niente sovrapposizioni
-  const d2 = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
-  const segDist = (p, q) => Math.min(d2(p[0], p[1], q[0], q[1], q[2], q[3]), d2(p[2], p[3], q[0], q[1], q[2], q[3]), d2(q[0], q[1], p[0], p[1], p[2], p[3]), d2(q[2], q[3], p[0], p[1], p[2], p[3]));
-  const place = (cx, cy, ang) => { const dx = Math.cos(ang) * half, dy = Math.sin(ang) * half, sg = [cx - dx, cy - dy, cx + dx, cy + dy];
-    if (segs.some(q => segDist(sg, q) < gap)) return false; segs.push(sg);
-    x.save(); x.globalAlpha = a * (.85 + Math.random() * .3); x.translate(cx, cy); x.rotate(ang); x.drawImage(st.c, -st.c.width / 2, -st.c.height / 2); x.restore(); return true; };
-  x.save(); x.globalCompositeOperation = s.blend || "source-over";
-  place(W / 2, H * .42, base + (Math.random() - .5) * .6);   // la prima al centro, dove di solito c'è il surfista
-  for (let fails = 0; fails < 400;) if (!place(Math.random() * (W + half) - half / 2, Math.random() * (H + half) - half / 2, base + (Math.random() - .5) * 1.75)) fails++; else fails = 0;
-  x.restore(); return c;
+function denseMark(c, s, k) {   // anteprime: il watermark normale (scritte uguali, in file regolari), sempre grigio con l'ombra (scelta di Flavio)
+  return watermark(c, { ...s, color: "#ffffff", layout: "tile" }, k, 30);
 }
 async function processItem(id, it, W, isOpen) {
   const tn = base(it.name) + ".jpg";
