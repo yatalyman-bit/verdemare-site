@@ -36,6 +36,7 @@ export async function onRequestGet({ env, params }) {
     else if (e.kind === "g_copy") add(e.at, "🔗", "Ha copiato il link");
     else if (e.kind === "g_print") add(e.at, "🖨️", "Ha guardato le stampe");
     else if (e.kind === "g_zip") add(e.at, "📦", "Ha premuto Download zip");
+    else if (e.kind === "g_zterr") add(e.at, "🔧", `Zoom: pezzi non arrivati (${e.name}). Dato tecnico per Claude.`);
     else if (e.kind === "g_zipmiss") add(e.at, "⚠️", `Ha provato a scaricare lo zip, ma mancavano ${e.name} originali: niente zip a metà, gli è apparso "still uploading"`);
     else if (e.kind === "g_saveall") add(e.at, "📲", "Ha premuto Save all");
     else if (e.kind === "g_share") add(e.at, "📸", `Ha preparato una foto per Instagram (${e.name || ""})`);
