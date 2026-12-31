@@ -22,3 +22,12 @@ Lista tenuta da Claude per non perdere niente tra una sessione e l'altra. Non vi
 - **"Video reels" nel menu sotto Sessions**: confermare.
 - **Foto**: le 11 mancanti ("coming soon"), la copertina di Films troppo piccola, la foto sgranata ancora in About e in "Find your photos".
 - Materiali: reel di Couple e Friends.
+- **Zoom sfocato nella gallery DWjc… (31 dic)**: in locale lo zoom a tasselli funziona. Flavio prova una gallery NUOVA; se resta sfocato, nello Storico c'è la riga 🔧 "Zoom: pezzi non arrivati…" con il motivo (codice errore, z, misure).
+- **Video orizzontale per l'apertura di Video reels** (computer): `content/reels/hero-wide.mp4`, 16:9, ≥1920×1080, 10–20 s, senza musica. Il telefono continua col reel verticale.
+- **Foto per "What you get"** nelle pagine sessione: "The right moment" (condizioni/lineup, da Flavio); le altre 3 le posso preparare io (vedi chat 15 dic).
+
+## Protezione anteprime (fatto 30–31 dic, per ricordare il perché)
+- Un amico ha salvato un'anteprima e Grok gli ha tolto il watermark. Ora (gallery nuove): foto intera 600 px q.62, watermark normale ma sempre grigio, zoom a tasselli da 512 px (max 80% dei pezzi per foto per visitatore al giorno, tabella `zt_seen`), tasto destro/pressione lunga bloccati.
+- Provati e scartati da Flavio: scritta grande al centro, scritte sparse con inclinazioni casuali ("sembra fatto male").
+- Idea non provata: motivo a righe ondulate quasi invisibile dietro le scritte (dà fastidio all'AI). Solo se Flavio vuole riprovare.
+- Le gallery pubblicate prima del 30 dic hanno ancora le anteprime vecchie (1600/2400 px): ricaricarle se sono ancora attive.

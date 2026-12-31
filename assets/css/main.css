@@ -710,3 +710,6 @@ html.menu-open canvas.wtr{visibility:hidden}
  .cine-vert .cine-in{padding-right:calc(min(76svh,780px)*9/16 + 9vw)}
  .cine-vert .vpause{z-index:2}
 }
+/* griglie a una colonna sul telefono: un figlio troppo largo (parola lunga, segnaposto) non deve allargare la pagina */
+.grid2>*,.split>*{min-width:0}
+@media(max-width:600px){.grid2 h1{font-size:min(48px,10vw)}.split h2{font-size:min(2rem,6.4vw)}}
