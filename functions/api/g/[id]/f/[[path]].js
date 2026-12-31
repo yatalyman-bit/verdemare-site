@@ -13,7 +13,7 @@ async function gallery(env, id) {
 
 // Zoom a pezzi: chi non ha pagato può vedere al massimo il 60% dei pezzi di ogni foto (e 400 pezzi al giorno per gallery).
 // Guardare i dettagli ingrandendo ne usa pochi; per ricomporre la foto intera servirebbero tutti → non li avrà mai.
-const ZT_SHARE = .6, ZT_DAY = 400, ZOOM_PX = 2400, ZT = 512;
+const ZT_SHARE = .8, ZT_DAY = 600, ZOOM_PX = 2400, ZT = 512;
 async function tileCap(env, g, name, request) {
   const m = name.match(/^(.+)_t(\d+)-(\d+)\.jpg$/); if (!m) return json({ error: "Not found." }, 404);
   const photo = m[1], f = g.files.find(x => x.n.replace(/\.[^.]+$/, "") === photo);
