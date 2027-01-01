@@ -65,6 +65,8 @@ body.day .cell.on .chk::after{content:"♥"}.fine body.day .cell .chk::after{fon
 #lb .stage{flex:1;display:grid;grid-template:100% / 100%;place-items:center;min-height:0;position:relative;touch-action:pan-y}   /* riga e colonna al 100%: così la foto sta tutta nello schermo (max-height:100% funziona) */
 #lb img,#lb video{max-width:100%;max-height:100%;object-fit:contain}
 #lb img{transform-origin:0 0;will-change:transform;touch-action:none;position:relative;z-index:1}
+#lbstage.two img:not(.ph){box-shadow:0 20px 60px rgba(0,0,0,.55);outline:1px solid rgba(255,255,255,.08);cursor:zoom-in}#lbstage.two.zin img:not(.ph){cursor:grab;box-shadow:none;outline:0}
+#lbstage .twohint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:13px;color:rgba(255,255,255,.62);pointer-events:none;white-space:nowrap}#lbstage:not(.two) .twohint,#lbstage.zin .twohint{display:none}
 #ztnote{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);z-index:5;background:rgba(10,20,18,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:12px;max-width:min(92vw,520px);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}#ztnote.on{opacity:1}
 #lb .ztl{position:absolute;transform-origin:0 0;z-index:2;pointer-events:none}#lb .ztl div{position:absolute;background-size:100% 100%;opacity:0;transition:opacity .2s}#lb .ztl div.on{opacity:1}
 #lb img,.grid img,.hero2 img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
@@ -112,6 +114,7 @@ body.v2{--ink:#ecebe7;--muted:#a3aaa8;--light:#172024;--line:#2a3539;background:
 .hero2{position:relative;width:100vw;margin-left:calc(50% - 50vw);height:100svh;max-height:1100px;background:#000;overflow:hidden;cursor:zoom-in;margin-bottom:22px}
 .hero2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
 .hero2 img.on{opacity:1}
+@media(min-width:900px) and (pointer:fine){body.prot .hero2 img{filter:blur(14px) brightness(.6) saturate(1.1);transform:scale(1.08)}body.prot .hero2{cursor:default}}   /* PC, foto protette: in alto l'anteprima piccola fa da sfondo sfumato (allargata nitida non può essere) */
 .hero2::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0006 0%,#0000 25%,#0000 55%,#000c 100%);pointer-events:none}
 .hero2 .cap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:0 max(16px,calc(50vw - 584px)) 34px;pointer-events:none}
 .hero2 .cap h1{color:#fff;margin:0 0 6px;font-size:clamp(2.6rem,9vw,5.5rem)}
@@ -400,6 +403,7 @@ const bigURL = f => G.paid ? F("web", f.n) : F("prev", thumbName(f));
   const unlocked = () => G.paid || (G.order && G.order.status === "paid");
   const layout = () => {
     const app = $("#app"); if (!app || app.querySelector(".hero2") || !$("#grid")) return;
+    document.body.classList.toggle("prot", !G.paid && G.files.some(f => f.z === 2));   // anteprime protette (piccole): su PC la foto in alto diventa sfondo sfumato
     // 1) primo schermo: presentazione a tutto schermo delle sue foto (dalla copertina), nome sopra
     const ph = G.files.filter(f => !isVid(f)); if (!ph.length) return;
     const ci = Math.max(0, ph.findIndex(f => f.n === G.cover)), list = [...ph.slice(ci), ...ph.slice(0, ci)];   // tutte: si scorrono col dito (si caricano solo quando servono)
@@ -469,8 +473,10 @@ function show() {
   }
   else { m = document.createElement("img"); m.alt = f.n; m.decoding = "async"; m.src = bigURL(f); }
   st.prepend(m);
-  if (!G.paid && f.z === 2 && f.w && f.h) {   // anteprima piccola (600 px): la allargo a tutto il riquadro, i dettagli arrivano col zoom a tasselli
-    const r = st.getBoundingClientRect(), k = Math.min(r.width / f.w, r.height / f.h);
+  st.classList.toggle("two", two());
+  if (!G.paid && f.z === 2 && f.w && f.h) {   // anteprima piccola (600 px)
+    // telefono: la allargo a tutto il riquadro. PC: "incorniciata" alla sua misura vera, nitida (allargata a tutto schermo si impasta)
+    const r = st.getBoundingClientRect(), k = two() ? Math.min(FRAME_PX / Math.max(f.w, f.h), r.width * .9 / f.w, r.height * .9 / f.h) : Math.min(r.width / f.w, r.height / f.h);
     m.style.width = Math.round(f.w * k) + "px"; m.style.height = Math.round(f.h * k) + "px"; m.style.maxWidth = "none"; m.style.maxHeight = "none";
   }
   resetZ();
@@ -481,7 +487,7 @@ function show() {
     m.after(ph); const done = () => ph.remove(); m.addEventListener("load", done, { once: true }); m.addEventListener("error", done, { once: true });
   }
   for (const d of [1, -1]) { const g = G.files[(idx + d + G.files.length) % G.files.length]; if (g && !isVid(g)) new Image().src = bigURL(g); }   // la prossima e la precedente, pronte prima del clic
-  if (!isVid(f) && !show.hinted) { show.hinted = true; const h = document.createElement("div"); h.className = "zhint"; h.textContent = FINE ? "Scroll or double-click to zoom" : "Pinch or double-tap to zoom"; st.appendChild(h); setTimeout(() => h.style.opacity = 0, 2200); setTimeout(() => h.remove(), 2800); }
+  if (!isVid(f) && !two() && !show.hinted) { show.hinted = true; const h = document.createElement("div"); h.className = "zhint"; h.textContent = FINE ? "Scroll or double-click to zoom" : "Pinch or double-tap to zoom"; st.appendChild(h); setTimeout(() => h.style.opacity = 0, 2200); setTimeout(() => h.remove(), 2800); }
   $("#lbinfo").textContent = `${idx + 1} / ${G.files.length}`;
   const a = $("#lbact"); a.innerHTML = "";
   if (selecting && (!isVid(f) || (mode === "open" && sellV()))) {
@@ -584,10 +590,16 @@ addEventListener("keydown", e => { if (!$("#lb").classList.contains("on")) retur
 /* ---------- zoom: pizzico, doppio tocco, rotella ---------- */
 let lastTouch = 0, Z = { s: 1, x: 0, y: 0 }, pinch = null, pan = null, tx = null, lastTap = 0, hiDone = false;
 const img = () => $("#lbstage img");
-function applyZ() { const m = img(); if (!m) return; m.style.transform = `translate(${Z.x}px,${Z.y}px) scale(${Z.s})`; tiles(m); }
+function applyZ() { const m = img(); if (!m) return; m.style.transform = `translate(${Z.x}px,${Z.y}px) scale(${Z.s})`; const st = $("#lbstage"); st.classList.toggle("zin", Z.s > 1);
+  if (two() && !st.querySelector(".twohint")) { const h = document.createElement("div"); h.className = "twohint"; h.textContent = "Click the photo to see the details at full size"; st.appendChild(h); }
+  tiles(m); }
 /* zoom a tasselli (gallery nuove, f.z = 2): la foto intera grande non esiste online. Quando ingrandisci arrivano
    solo i pezzi da 512 px che stai guardando, sopra l'anteprima piccola. Stessi numeri di Studio (PREV_PX/ZOOM_PX/ZT). */
-const ZOOM_PX = 2400, ZT = 512;
+const ZOOM_PX = 2400, ZT = 512, FRAME_PX = 660;
+// PC + foto protetta: due sole posizioni. Foto intera incorniciata (nitida) ↔ dettaglio al 100% (tasselli nitidi). Niente vie di mezzo sfocate.
+function two() { const f = G.files[idx]; return !!(f && !G.paid && f.z === 2 && !isVid(f) && matchMedia("(pointer:fine)").matches && innerWidth > 900); }
+function detailScale() { const f = G.files[idx], m = img(); const k = Math.min(1, ZOOM_PX / Math.max(f.w, f.h)); return Math.max(2, Math.round(f.w * k) / m.offsetWidth); }
+function twoToggle(cx, cy) { zoomAt(cx, cy, Z.s > 1 ? 1 : detailScale()); }
 let ztRaf = 0, ztShown = "", ztSent = {}, ztWatch = 0;
 function ztDiag(what) {   // qualcosa non va con lo zoom: lo scrivo nello storico della gallery (Studio), una volta per foto
   const f = G.files[idx]; if (!f || ztSent[f.n]) return; ztSent[f.n] = 1;
@@ -638,7 +650,7 @@ function hiRes() {   // al primo zoom carica la versione più grande (con waterm
 }
 function zoomAt(cx, cy, ns) {   // cx,cy: punto dello schermo che resta fermo
   const m = img(); if (!m) return; const r = m.getBoundingClientRect();
-  ns = Math.max(1, Math.min(6, ns));
+  ns = Math.max(1, Math.min(two() ? 8 : 6, ns));
   const px = (cx - r.left) / Z.s, py = (cy - r.top) / Z.s;   // punto nell'immagine
   Z.x += (cx - r.left) - px * ns; Z.y += (cy - r.top) - py * ns;
   Z.s = ns; if (ns === 1) { Z.x = 0; Z.y = 0; } else hiRes();
@@ -664,10 +676,17 @@ stage.addEventListener("touchend", e => {
   if (tx !== null && Z.s === 1) { const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); }
   tx = null;
 });
-stage.addEventListener("wheel", e => { if (!img()) return; e.preventDefault(); zoomAt(e.clientX, e.clientY, Z.s * (e.deltaY < 0 ? 1.25 : 0.8)); }, { passive: false });
-stage.addEventListener("dblclick", e => { if (Date.now() - lastTouch < 800) return; if (e.target.tagName === "IMG") zoomAt(e.clientX, e.clientY, Z.s > 1 ? 1 : 2.5); });
-let mpan = null;
-stage.addEventListener("mousedown", e => { if (Z.s > 1 && e.target.tagName === "IMG") { e.preventDefault(); mpan = { x: e.clientX - Z.x, y: e.clientY - Z.y }; } });
+let wheelAt = 0;
+stage.addEventListener("wheel", e => { if (!img()) return; e.preventDefault();
+  if (two()) { if (Date.now() - wheelAt < 350) return; wheelAt = Date.now(); if ((e.deltaY < 0) !== (Z.s > 1)) twoToggle(e.clientX, e.clientY); return; }
+  zoomAt(e.clientX, e.clientY, Z.s * (e.deltaY < 0 ? 1.25 : 0.8)); }, { passive: false });
+stage.addEventListener("dblclick", e => { if (two() || Date.now() - lastTouch < 800) return; if (e.target.tagName === "IMG") zoomAt(e.clientX, e.clientY, Z.s > 1 ? 1 : 2.5); });
+let mpan = null, mdown = null;
+stage.addEventListener("mousedown", e => { if (e.target.tagName === "IMG") mdown = { x: e.clientX, y: e.clientY }; if (Z.s > 1 && e.target.tagName === "IMG") { e.preventDefault(); mpan = { x: e.clientX - Z.x, y: e.clientY - Z.y }; } });
+stage.addEventListener("click", e => {   // PC protetto: un clic (senza trascinare) = dettaglio / foto intera
+  if (!two() || !mdown || e.target.tagName !== "IMG") return;
+  if (Math.hypot(e.clientX - mdown.x, e.clientY - mdown.y) < 5) twoToggle(e.clientX, e.clientY); mdown = null;
+});
 addEventListener("mousemove", e => { if (mpan) { Z.x = e.clientX - mpan.x; Z.y = e.clientY - mpan.y; applyZ(); } });
 addEventListener("mouseup", () => mpan = null);
 

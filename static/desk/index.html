@@ -802,8 +802,10 @@ async function videoPreview(id, it, W) {
 
 /* ---------- una foto o un video: miniature, anteprime, versioni ---------- */
 const PREV_PX = 600, ZOOM_PX = 2400, ZT = 512;   // stessi numeri nella gallery del cliente (static/gallery-app)
-function denseMark(c, s, k) {   // anteprime: il watermark normale (scritte uguali, in file regolari), sempre grigio con l'ombra (scelta di Flavio)
-  return watermark(c, { ...s, color: "#ffffff", layout: "tile" }, k, 30);
+function denseMark(c, s, k) {   // anteprime: il watermark normale, sempre grigio con l'ombra (scelta di Flavio), a scacchiera:
+  s = { ...s, color: "#ffffff", layout: "tile", stagger: true };   // spazio largo tra le scritte della stessa fila, la fila dopo è sfalsata di mezzo passo
+  const st = stamp(s, k); if (!st) return c;   // così non sembrano righe di testo continue
+  return watermark(c, { ...s, sx: st.w * 1.9 / k, sy: st.h * 2.1 / k }, k, 30);
 }
 async function processItem(id, it, W, isOpen) {
   const tn = base(it.name) + ".jpg";
